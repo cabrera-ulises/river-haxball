@@ -102,14 +102,20 @@ function marcarYo() {
   }
 }
 
+function nombreSala() {
+  const h = document.querySelector('[data-hook="room-name"]') || document.querySelector('[class*="room-view"] h1');
+  return h ? h.textContent.trim().slice(0, 100) : "";
+}
+
 function revisarSala() {
   const hay = listasDeLaSala().length > 0;
   if (hay && !enSala) {  // recién entraste a una sala
     enSala = true;
-    avisar({ tipo: "sala" });
+    avisar({ tipo: "sala", nombre: nombreSala() });
     festejar("bienvenida");
   } else if (!hay && enSala) {
     enSala = false;
+    avisar({ tipo: "salir" });
     miEquipo = null;
     marcador = null;
   }
@@ -134,6 +140,8 @@ function leerMarcador() {
 function revisarGoles() {
   const m = leerMarcador();
   if (!m || Number.isNaN(m.rojo) || Number.isNaN(m.azul)) return;
+  const cambio = !marcador || m.rojo !== marcador.rojo || m.azul !== marcador.azul;
+  if (cambio) avisar({ tipo: "marcador", rojo: m.rojo, azul: m.azul, equipo: miEquipo });  // para Discord
   if (marcador && m.rojo + m.azul === 0) { marcador = m; return; }  // partido nuevo
   if (marcador && m.visible) {
     if (m.rojo === marcador.rojo + 1 && m.azul === marcador.azul) avisar({ tipo: "gol", equipo: "rojo", nuestro: miEquipo === "rojo" });
@@ -184,7 +192,7 @@ function festejar(tipo, prueba = false) {
   finFestejo = Math.max(finFestejo, ahora + dura);
   const cuantos = tipo === "gol" ? 9 : 6;
   for (let i = 0; i < cuantos; i++) setTimeout(() => lanzar(), i * (tipo === "gol" ? 260 : 380));
-  cartel = { texto: tipo === "gol" ? "¡GOL DE RIVER!" : "VAMOS RIVER", desde: ahora, dura: tipo === "gol" ? 2600 : 1800, grande: tipo === "gol" };
+  cartel = { texto: tipo === "gol" ? "GOL" : "VAMOS RIVER", desde: ahora, dura: tipo === "gol" ? 2600 : 1800, grande: tipo === "gol" };
   if (!animando) { animando = true; requestAnimationFrame(dibujar); }
 }
 
@@ -240,7 +248,7 @@ function dibujarCartel(g, W, H, t) {
   if (pasado > cartel.dura) return;
   const entrada = Math.min(1, pasado / 220), salida = Math.min(1, (cartel.dura - pasado) / 300);
   const alfa = Math.min(entrada, salida);
-  const tam = cartel.grande ? Math.min(96, W / 9) : Math.min(46, W / 18);
+  const tam = cartel.grande ? Math.min(150, W / 6) : Math.min(46, W / 18);
   g.save();
   g.globalAlpha = alfa;
   g.translate(W / 2, H * (cartel.grande ? 0.32 : 0.2));

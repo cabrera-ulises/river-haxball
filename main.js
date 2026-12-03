@@ -7,16 +7,20 @@ const fs = require("fs");
 const net = require("net");
 const { spawn } = require("child_process");
 const { pathToFileURL } = require("url");
+const { Presencia } = require("./discord");
 
 const HAXBALL = process.env.RIVERHAX_URL || "https://www.haxball.com/play";  // RIVERHAX_URL solo para probar
 const RIEL = 68, PANEL = 400;
 const PUERTO_BOT = 47555;
 const AUDIO = [".mp3", ".ogg", ".wav", ".m4a", ".aac", ".flac", ".opus", ".webm"];
-const TIPOS = { canciones: ["canciones"], gol: ["efectos", "gol"], bienvenida: ["efectos", "bienvenida"] };
+const TIPOS = { canciones: ["canciones"] };
+const PAGINA = "https://cabrera-ulises.github.io/rivercamp";
+const DATOS_CLUB = process.env.RIVERHAX_DATOS || `${PAGINA}/datos.json`;  // lo que publica River Bot para la página
 
 // ---------- ajustes (se leen antes de arrancar: los FPS ilimitados se prenden al iniciar) ----------
 const AJUSTES_BASE = {
-  volumen: 0.6, volumenEfectos: 0.9, transicion: 3, golAutomatico: true,
+  volumen: 0.6, transicion: 3, bajarEnGoles: true,
+  discordPresencia: true, discordAppId: "", discordMostrarSala: false,
   preset: "equilibrado", fpsIlimitados: false, fuegosBienvenida: true, festejoGol: true,
   carpetaBot: "", nickManual: "", marcarVos: true, salasRecientes: [],
 };
@@ -32,7 +36,26 @@ const guardarAjustes = () => { try { fs.writeFileSync(RUTA_AJUSTES, JSON.stringi
 
 let ventana, interfaz, juego, panelAbierto = false, pantallaCompleta = false;
 
-// ---------- archivos de la hinchada (canciones y efectos que sube el usuario) ----------
+// ---------- Discord: "Jugando River Haxball" en tu perfil ----------
+let estadoDiscord = "apagado";
+const presencia = new Presencia((estado) => { estadoDiscord = estado; interfaz?.webContents.send("discord", estado); });
+let partido = { enSala: false, nombre: "", desde: null, rojo: 0, azul: 0, equipo: null };
+function actualizarPresencia() {
+  const base = { assets: { large_image: `${PAGINA}/img/escudo.png`, large_text: "River Camp #5" },
+                 buttons: [{ label: "River Camp #5", url: PAGINA }] };
+  if (!partido.enSala) return presencia.poner({ ...base, details: "Buscando sala" });
+  const equipo = { rojo: "Rojo", azul: "Azul" }[partido.equipo];
+  const hayPartido = partido.rojo + partido.azul > 0 || equipo;
+  presencia.poner({
+    ...base,
+    details: (ajustes.discordMostrarSala && partido.nombre ? partido.nombre : "En una sala de Haxball").slice(0, 120),
+    state: hayPartido ? `Rojo ${partido.rojo} - ${partido.azul} Azul${equipo ? ` · juega en ${equipo}` : ""}` : "Esperando el partido",
+    timestamps: { start: partido.desde },
+  });
+}
+const configurarDiscord = () => { presencia.configurar(ajustes.discordAppId, ajustes.discordPresencia); actualizarPresencia(); };
+
+// ---------- archivos de la hinchada (las canciones que sube el usuario) ----------
 const carpetaBase = () => path.join(app.getPath("documents"), "River Haxball");
 function carpeta(tipo) {
   const c = path.join(carpetaBase(), ...(TIPOS[tipo] || TIPOS.canciones));
@@ -139,7 +162,7 @@ function anotarSala(url) {
 
 function atajos(evento, tecla) {
   if (tecla.type !== "keyDown") return;
-  const mapa = { F7: "pausa", F8: "siguiente", F9: "gol" };
+  const mapa = { F7: "pausa", F8: "siguiente" };
   if (mapa[tecla.key]) { evento.preventDefault(); interfaz.webContents.send("atajo", mapa[tecla.key]); }
   if (tecla.key === "F11") { evento.preventDefault(); pantallaCompleta = !pantallaCompleta; ventana.setFullScreen(pantallaCompleta); acomodar(); }
 }
@@ -182,6 +205,7 @@ ipcMain.handle("ajustes", () => ({ ...ajustes, fpsActivos: FPS_AL_ARRANCAR }));
 ipcMain.handle("guardar-ajustes", (e, cambios) => {
   Object.assign(ajustes, cambios);
   guardarAjustes();
+  if (["discordPresencia", "discordAppId", "discordMostrarSala"].some((k) => k in cambios)) configurarDiscord();
   aLosMarcos("ajustes", ajustes);
   return { ...ajustes, fpsActivos: FPS_AL_ARRANCAR };
 });
@@ -209,7 +233,16 @@ ipcMain.handle("accion-bot", async (e, orden) => {
 ipcMain.handle("sala", (e, texto) => { abrirSala(texto); juego.webContents.focus(); });
 ipcMain.handle("panel", (e, abierto) => { panelAbierto = !!abierto; acomodar(); if (!abierto) juego.webContents.focus(); });
 ipcMain.handle("enfocar-juego", () => juego.webContents.focus());
-ipcMain.handle("pagina-club", () => shell.openExternal("https://cabrera-ulises.github.io/rivercamp"));
+ipcMain.handle("pagina-club", () => shell.openExternal(PAGINA));
+ipcMain.handle("estado-discord", () => estadoDiscord);
+ipcMain.handle("proximo-partido", async () => {
+  try {
+    const r = await fetch(DATOS_CLUB, { cache: "no-store" });
+    if (!r.ok) return null;
+    const d = await r.json();
+    return (d.proximos || []).find((p) => p.ts * 1000 > Date.now() - 3 * 3600 * 1000) || null;
+  } catch { return null; }
+});
 ipcMain.handle("reiniciar-app", () => { app.relaunch(); app.exit(0); });
 ipcMain.handle("probar-festejo", (e, tipo) => aLosMarcos("festejo", { tipo }));
 ipcMain.handle("diagnostico", async () => {
@@ -228,7 +261,15 @@ ipcMain.handle("diagnostico", async () => {
   shell.showItemInFolder(archivo);
   return archivo;
 });
-ipcMain.on("juego", (e, evento) => interfaz.webContents.send("juego", evento));
+ipcMain.on("juego", (e, evento) => {
+  interfaz.webContents.send("juego", evento);
+  if (evento.tipo === "sala") partido = { enSala: true, nombre: evento.nombre || "", desde: Date.now(), rojo: 0, azul: 0, equipo: partido.equipo };
+  else if (evento.tipo === "salir") partido = { enSala: false, nombre: "", desde: null, rojo: 0, azul: 0, equipo: null };
+  else if (evento.tipo === "marcador") Object.assign(partido, { rojo: evento.rojo, azul: evento.azul, equipo: evento.equipo || partido.equipo });
+  else if (evento.tipo === "equipo") partido.equipo = evento.equipo;
+  else return;
+  actualizarPresencia();
+});
 
 // Graba ~4 segundos de lo que Haxball dibuja en el canvas (círculos, textos, líneas, colores).
 // Corre en el mundo de la página porque ahí es donde Haxball llama al canvas. Después deja todo como estaba.
@@ -253,6 +294,7 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on("second-instance", () => { if (ventana) { if (ventana.isMinimized()) ventana.restore(); ventana.focus(); } });
-  app.whenReady().then(() => { for (const t of Object.keys(TIPOS)) carpeta(t); crearVentana(); });
+  app.whenReady().then(() => { for (const t of Object.keys(TIPOS)) carpeta(t); crearVentana(); configurarDiscord(); });
+  app.on("before-quit", () => presencia.cerrar());
   app.on("window-all-closed", () => app.quit());
 }

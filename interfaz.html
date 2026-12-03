@@ -117,16 +117,6 @@ input[type=range]{accent-color:var(--rojo);width:100%}
 .soltar{border:1.5px dashed #3a3a40;border-radius:var(--r);padding:16px;text-align:center;color:var(--gris);margin-top:10px;transition:border-color .15s,background .15s}
 .soltar b{color:var(--blanco);font-weight:600}
 body.arrastrando .soltar{border-color:var(--rojo);background:rgba(227,6,19,.08)}
-.efecto{background:var(--tarjeta);border-radius:var(--r);padding:12px 14px;margin-bottom:8px}
-.efecto .top{display:flex;align-items:center;gap:8px}
-.efecto .top b{flex:1;font-weight:600}
-.efecto .top small{color:var(--gris);font-weight:400}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.chip{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 4px 0 10px;border-radius:13px;background:var(--tarjeta2);font-size:12.5px;max-width:100%}
-.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chip button{width:20px;height:20px;border-radius:50%;color:var(--gris);display:grid;place-items:center}
-.chip button:hover{background:var(--rojo);color:#fff}
-.chip svg{width:12px;height:12px}
 
 /* gráficos */
 .presets{display:grid;gap:8px}
@@ -142,6 +132,13 @@ body.arrastrando .soltar{border-color:var(--rojo);background:rgba(227,6,19,.08)}
 .reiniciar span{flex:1}
 
 /* jugar */
+.proximo{position:relative;overflow:hidden;border-radius:16px;padding:16px 18px;margin-bottom:18px;background:#0b0b0b;border:1px solid var(--linea)}
+.proximo::after{content:"";position:absolute;top:-20px;bottom:-20px;right:34px;width:26px;background:var(--rojo);transform:skewX(-33deg)}
+.proximo .que{position:relative;z-index:1;color:var(--gris);font-size:12.5px}
+.proximo .vs{position:relative;z-index:1;font:800 30px/1.05 "Barlow Condensed",sans-serif;margin:4px 0 6px;padding-right:60px}
+.proximo .cuando{position:relative;z-index:1;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.proximo .falta{font:600 18px "Barlow Condensed",sans-serif;color:#fff;background:var(--rojo);padding:1px 8px;border-radius:5px}
+.estado-discord.bien{color:var(--verde)}.estado-discord.mal{color:#ff6b73}
 .salas li .nom small{color:var(--gris2);margin-left:6px}
 
 /* river bot */
@@ -194,6 +191,7 @@ kbd{display:inline-block;min-width:30px;text-align:center;padding:2px 6px;border
 
     <!-- JUGAR -->
     <section class="seccion" data-seccion="jugar" data-titulo="Jugar" data-sub="Entrá a una sala con el link o el código.">
+      <div class="proximo" id="proximo" hidden></div>
       <form class="campo" id="formSala">
         <input id="link" placeholder="Link o código de la sala" spellcheck="false" aria-label="Link o código de la sala">
         <button class="btn rojo" type="submit">Entrar</button>
@@ -228,20 +226,12 @@ kbd{display:inline-block;min-width:30px;text-align:center;padding:2px 6px;border
       <ul class="lista" id="canciones"></ul>
       <div class="soltar" id="soltar"><b>Arrastrá canciones acá</b><br>mp3, ogg, wav o m4a</div>
 
-      <h3>Efectos</h3>
-      <div class="efecto" data-tipo="gol">
-        <div class="top"><b>Gol <small>cuando mete River</small></b>
-          <button class="btn chico" data-probar="gol">Probar</button><button class="btn chico" data-agregar="gol">Agregar</button></div>
-        <div class="chips" data-chips="gol"></div>
+      <h3>Sonidos del juego</h3>
+      <div class="tarjeta" style="padding:4px 16px">
+        <label class="opcion"><span class="txt"><b>Bajar la hinchada en los goles</b><small>La canción baja unos segundos para que se escuche el gol del juego, y vuelve sola.</small></span>
+          <span class="switch"><input type="checkbox" id="optGoles"><span></span></span></label>
       </div>
-      <div class="efecto" data-tipo="bienvenida">
-        <div class="top"><b>Bienvenida <small>al entrar a una sala</small></b>
-          <button class="btn chico" data-probar="bienvenida">Probar</button><button class="btn chico" data-agregar="bienvenida">Agregar</button></div>
-        <div class="chips" data-chips="bienvenida"></div>
-      </div>
-      <div class="ajuste-fila"><label for="volEfectos">Volumen efectos</label><input type="range" id="volEfectos" min="0" max="1" step="0.02"><output id="volEfectosVal"></output></div>
-      <label class="opcion" style="margin-top:6px"><span class="txt"><b>Efectos automáticos</b><small>Suenan solos con cada gol de River y al entrar a una sala. Mientras suenan, la canción baja y después vuelve.</small></span>
-        <span class="switch"><input type="checkbox" id="optGol"><span></span></span></label>
+      <p class="nota" style="margin-top:8px">Los sonidos de Haxball (patadas, goles, la tribuna) quedan como en el juego original.</p>
     </section>
 
     <!-- GRÁFICOS -->
@@ -257,7 +247,7 @@ kbd{display:inline-block;min-width:30px;text-align:center;padding:2px 6px;border
           <span class="switch"><input type="checkbox" id="optFps"><span></span></span></label>
         <label class="opcion"><span class="txt"><b>Fuegos artificiales de bienvenida</b><small>Al entrar a una sala.</small></span>
           <span class="switch"><input type="checkbox" id="optFuegos"><span></span></span></label>
-        <label class="opcion"><span class="txt"><b>Festejo de gol</b><small>Fuegos y la banda roja con «¡GOL DE RIVER!» cuando mete tu equipo.</small></span>
+        <label class="opcion"><span class="txt"><b>Festejo de gol</b><small>Fuegos y la banda roja con «GOL» cuando mete tu equipo.</small></span>
           <span class="switch"><input type="checkbox" id="optFestejo"><span></span></span></label>
       </div>
       <div class="reiniciar" id="avisoReiniciar"><span>Los FPS cambian al reiniciar River Haxball.</span><button class="btn chico rojo" id="reiniciarApp">Reiniciar</button></div>
@@ -288,15 +278,27 @@ kbd{display:inline-block;min-width:30px;text-align:center;padding:2px 6px;border
         <label class="opcion"><span class="txt"><b>VOS al lado de mi nick</b><small>En la lista de la sala. El clic en tu nick para la SS sigue igual.</small></span>
           <span class="switch"><input type="checkbox" id="optVos"><span></span></span></label>
       </div>
+      <h3>Discord</h3>
+      <div class="tarjeta" style="padding:4px 16px">
+        <label class="opcion"><span class="txt"><b>Mostrar en Discord que estoy jugando</b><small>Tu perfil dice «Jugando River Haxball» con el marcador. Discord tiene que estar abierto en esta PC.</small></span>
+          <span class="switch"><input type="checkbox" id="optDiscord"><span></span></span></label>
+        <label class="opcion"><span class="txt"><b>Mostrar el nombre de la sala</b><small>Si está apagado, dice «En una sala de Haxball».</small></span>
+          <span class="switch"><input type="checkbox" id="optSalaDiscord"><span></span></span></label>
+        <div style="padding:8px 0 14px">
+          <label for="optAppId" class="nota" style="display:block;margin-bottom:6px">Application ID de la app de Discord</label>
+          <input class="entrada" id="optAppId" style="width:100%" placeholder="Ej.: 1234567890123456789" inputmode="numeric" spellcheck="false">
+          <p class="nota estado-discord" id="estadoDiscord" style="margin:8px 0 0"></p>
+        </div>
+      </div>
       <h3>Mi nick</h3>
       <input class="entrada" id="optNick" style="width:100%" placeholder="Se toma solo de Haxball" spellcheck="false" aria-label="Mi nick">
       <p class="nota" style="margin-top:6px">Escribilo solo si el VOS no aparece, igual que en Haxball.</p>
       <h3>Atajos</h3>
       <div class="atajos"><kbd>F7</kbd><span>Reproducir o pausar la hinchada</span><kbd>F8</kbd><span>Siguiente canción</span>
-        <kbd>F9</kbd><span>Efecto de gol</span><kbd>F11</kbd><span>Pantalla completa</span><kbd>Esc</kbd><span>Cerrar el panel</span></div>
+        <kbd>F11</kbd><span>Pantalla completa</span><kbd>Esc</kbd><span>Cerrar el panel</span></div>
       <h3>Diagnóstico</h3>
       <div class="tarjeta">
-        <p style="margin:0 0 12px" class="nota">Entrá a una sala con un partido andando y tocá Grabar. Tarda unos segundos y guarda cómo arma y dibuja Haxball la pantalla, para sumar pelotas, avatar con imagen, estadio y el «uuu» del palo.</p>
+        <p style="margin:0 0 12px" class="nota">Entrá a una sala con un partido andando y tocá Grabar. Tarda unos segundos y guarda cómo arma y dibuja Haxball la pantalla, para sumar pelotas, avatar con imagen y el estadio alrededor de la cancha.</p>
         <button class="btn rojo" id="diag">Grabar diagnóstico</button>
         <button class="btn" id="carpetaApp" style="margin-left:6px">Abrir carpeta</button>
       </div>
@@ -328,7 +330,7 @@ function abrir(nombre) {
   $("panel").hidden = false;
   river.panel(true);
   if (nombre === "bot") refrescarBot();
-  if (nombre === "jugar") setTimeout(() => $("link").focus(), 30);
+  if (nombre === "jugar") { pintarProximo(); setTimeout(() => $("link").focus(), 30); }
 }
 function cerrar() {
   abierta = null;
@@ -343,7 +345,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && abierta)
 /* ---------- motor de audio: fundidos por volumen ---------- */
 // Cada canción tiene un "nivel" (0 a 1) que sube o baja de a poco; el volumen real es nivel × volumen × "agache"
 // (el agache baja la música mientras suena un efecto y la sube despacio cuando termina).
-let pistas = [], agache = 1, agacheObj = 1, sonando = false, efectosVivos = 0;
+let pistas = [], agache = 1, agacheObj = 1, sonando = false;
 const TIC = 40;
 setInterval(() => {
   agache += Math.max(-0.08, Math.min(0.025, agacheObj - agache));  // baja rápido, sube despacio
@@ -363,6 +365,8 @@ setInterval(() => {
 
 /* aleatorio sin repetir: una "bolsa" mezclada que se rellena cuando se vacía (y nunca arranca con la última) */
 let canciones = [], bolsa = [], ultima = null;
+let tAgache;
+function bajarUnRato(ms) { agacheObj = 0.25; clearTimeout(tAgache); tAgache = setTimeout(() => (agacheObj = 1), ms); }
 function sacarDeLaBolsa() {
   if (!canciones.length) return null;
   bolsa = bolsa.filter((f) => canciones.some((c) => c.archivo === f));
@@ -402,21 +406,6 @@ function pausa() {
 }
 function siguiente() { if (actual) actual.siguienteLanzada = true; sonando = true; tocar(sacarDeLaBolsa()); }
 
-/* efectos: entran rápido, la música baja mientras suenan */
-let efectos = { gol: [], bienvenida: [] };
-function efecto(tipo) {
-  const lista = efectos[tipo] || [];
-  if (!lista.length) return false;
-  const e = new Audio(lista[Math.floor(Math.random() * lista.length)].url);
-  e.volume = 0;
-  efectosVivos++; agacheObj = 0.2;
-  const sube = setInterval(() => { e.volume = Math.min(aj.volumenEfectos ?? 0.9, e.volume + 0.12); }, TIC);
-  const fin = () => { clearInterval(sube); efectosVivos = Math.max(0, efectosVivos - 1); if (!efectosVivos) agacheObj = 1; };
-  e.onended = fin; e.onerror = fin;
-  e.play().catch(fin);
-  return true;
-}
-
 function pintarSonando() {
   const ico = sonando ? '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>' : '<path d="M8 5.5v13l10.5-6.5z"/>';
   document.querySelectorAll(".ico-play").forEach((s) => (s.innerHTML = ico));
@@ -426,26 +415,19 @@ function pintarSonando() {
   document.querySelectorAll("#canciones li").forEach((li) => li.classList.toggle("ahora", li.dataset.archivo === actual?.cancion.archivo));
 }
 
-/* ---------- listas de canciones y efectos ---------- */
+/* ---------- lista de canciones ---------- */
 const SVG_NOTA = '<svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';
 const SVG_TACHO = '<svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3"/></svg>';
 const SVG_SALA = '<svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg>';
-const SVG_X = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 async function cargarListas() {
   canciones = await river.listar("canciones");
-  for (const t of ["gol", "bienvenida"]) efectos[t] = await river.listar(t);
   $("cuentaCanciones").textContent = canciones.length ? `(${canciones.length})` : "";
   $("canciones").innerHTML = canciones.map((c) => `<li data-archivo="${esc(c.archivo)}"><span class="ico">${SVG_NOTA}</span>
     <span class="nom click" title="Tocar esta">${esc(c.nombre)}</span>
     <button class="quitar" aria-label="Quitar ${esc(c.nombre)}" title="Quitar">${SVG_TACHO}</button></li>`).join("");
   $("soltar").innerHTML = canciones.length ? "<b>Arrastrá más canciones acá</b>" : "<b>Arrastrá canciones acá</b><br>mp3, ogg, wav o m4a";
-  for (const t of ["gol", "bienvenida"]) {
-    document.querySelector(`[data-chips="${t}"]`).innerHTML = efectos[t].length
-      ? efectos[t].map((c) => `<span class="chip"><span>${esc(c.nombre)}</span><button data-quitar-efecto="${t}" data-archivo="${esc(c.archivo)}" aria-label="Quitar ${esc(c.nombre)}">${SVG_X}</button></span>`).join("")
-      : '<span class="nota">Sin sonidos todavía</span>';
-  }
   pintarSonando();
 }
 $("canciones").onclick = async (e) => {
@@ -456,13 +438,7 @@ $("canciones").onclick = async (e) => {
     await river.borrar("canciones", c.archivo); await cargarListas(); avisar(`Quité «${c.nombre}» (está en la papelera)`);
   } else if (e.target.closest(".nom")) { tocar(c); }
 };
-document.addEventListener("click", async (e) => {
-  const q = e.target.closest("[data-quitar-efecto]");
-  if (q) { await river.borrar(q.dataset.quitarEfecto, q.dataset.archivo); await cargarListas(); }
-  const ag = e.target.closest("[data-agregar]");
-  if (ag) { const n = await river.agregarDialogo(ag.dataset.agregar); if (n) { await cargarListas(); avisar(`${n} ${n === 1 ? "sonido agregado" : "sonidos agregados"}`); } }
-  const pr = e.target.closest("[data-probar]");
-  if (pr && !efecto(pr.dataset.probar)) avisar("Primero agregá un sonido");
+document.addEventListener("click", (e) => {
   const fe = e.target.closest("[data-festejo]");
   if (fe) river.probarFestejo(fe.dataset.festejo);
 });
@@ -477,20 +453,17 @@ document.addEventListener("dragleave", () => { if (--profundidad <= 0) { profund
 document.addEventListener("dragover", (e) => e.preventDefault());
 document.addEventListener("drop", async (e) => {
   e.preventDefault(); profundidad = 0; document.body.classList.remove("arrastrando");
-  const tipo = e.target.closest(".efecto")?.dataset.tipo || "canciones";
-  const n = await river.agregar(tipo, e.dataTransfer.files);
+  const n = await river.agregar("canciones", e.dataTransfer.files);
   await cargarListas();
-  avisar(n ? `${n} ${tipo === "canciones" ? (n === 1 ? "canción agregada" : "canciones agregadas") : (n === 1 ? "sonido agregado" : "sonidos agregados")}`
-           : "Solo se pueden agregar archivos de audio");
+  avisar(n ? `${n} ${n === 1 ? "canción agregada" : "canciones agregadas"}` : "Solo se pueden agregar archivos de audio");
 });
 
 /* ---------- controles ---------- */
 $("play").onclick = pausa; $("miniPlay").onclick = () => { pausa(); river.enfocarJuego(); };
 $("sig").onclick = siguiente; $("miniSig").onclick = () => { siguiente(); river.enfocarJuego(); };
-river.alAtajo((c) => ({ pausa, siguiente, gol: () => efecto("gol") || avisar("Agregá un sonido de gol en Hinchada") }[c]?.()));
+river.alAtajo((c) => ({ pausa, siguiente }[c]?.()));
 river.alJuego((ev) => {
-  if (ev.tipo === "gol" && ev.nuestro && aj.golAutomatico) efecto("gol");
-  if (ev.tipo === "sala" && aj.golAutomatico) efecto("bienvenida");
+  if (ev.tipo === "gol" && aj.bajarEnGoles && sonando) bajarUnRato(4500);  // que se escuche el gol del juego
 });
 
 /* ---------- ajustes ---------- */
@@ -501,10 +474,11 @@ const PRESETS = {
   espectaculo: { fpsIlimitados: false, fuegosBienvenida: true, festejoGol: true },
 };
 function pintarAjustes() {
-  $("volumen").value = aj.volumen; $("volEfectos").value = aj.volumenEfectos;
-  $("volEfectosVal").textContent = Math.round(aj.volumenEfectos * 100);
+  $("volumen").value = aj.volumen;
   $("transicion").value = aj.transicion; $("transicionVal").textContent = `${aj.transicion} s`;
-  $("optGol").checked = aj.golAutomatico; $("optVos").checked = aj.marcarVos;
+  $("optGoles").checked = aj.bajarEnGoles; $("optVos").checked = aj.marcarVos;
+  $("optDiscord").checked = aj.discordPresencia; $("optSalaDiscord").checked = aj.discordMostrarSala;
+  if (document.activeElement !== $("optAppId")) $("optAppId").value = aj.discordAppId || "";
   $("optFps").checked = aj.fpsIlimitados; $("optFuegos").checked = aj.fuegosBienvenida; $("optFestejo").checked = aj.festejoGol;
   if (document.activeElement !== $("optNick")) $("optNick").value = aj.nickManual || "";
   const preset = Object.keys(PRESETS).find((k) => Object.entries(PRESETS[k]).every(([c, v]) => aj[c] === v));
@@ -519,11 +493,44 @@ function hace(t) { const m = Math.round((Date.now() - t) / 60000);
   return m < 1 ? "recién" : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; }
 $("volumen").oninput = (e) => { aj.volumen = +e.target.value; };
 $("volumen").onchange = () => guardar({ volumen: aj.volumen });
-$("volEfectos").oninput = (e) => { aj.volumenEfectos = +e.target.value; $("volEfectosVal").textContent = Math.round(aj.volumenEfectos * 100); };
-$("volEfectos").onchange = () => guardar({ volumenEfectos: aj.volumenEfectos });
 $("transicion").oninput = (e) => { aj.transicion = +e.target.value; $("transicionVal").textContent = `${aj.transicion} s`; };
 $("transicion").onchange = () => guardar({ transicion: aj.transicion });
-$("optGol").onchange = (e) => guardar({ golAutomatico: e.target.checked });
+$("optGoles").onchange = (e) => guardar({ bajarEnGoles: e.target.checked });
+$("optDiscord").onchange = (e) => guardar({ discordPresencia: e.target.checked });
+$("optSalaDiscord").onchange = (e) => guardar({ discordMostrarSala: e.target.checked });
+$("optAppId").onchange = (e) => guardar({ discordAppId: e.target.value.replace(/\D/g, "") });
+
+/* ---------- Discord ---------- */
+const DISCORD = {
+  conectado: ["Conectado: tu perfil muestra que estás jugando.", "bien"],
+  "sin-discord": ["Discord no está abierto en esta PC. Se conecta solo cuando lo abras.", ""],
+  "falta-id": ["Falta el Application ID. Se saca en discord.com/developers → New Application → «River Haxball» → copiar Application ID.", ""],
+  apagado: ["Apagado.", ""],
+};
+function pintarDiscord(estado) {
+  const [texto, clase] = String(estado).startsWith("error:") ? [String(estado).slice(6), "mal"] : (DISCORD[estado] || ["", ""]);
+  $("estadoDiscord").textContent = texto;
+  $("estadoDiscord").className = "nota estado-discord " + clase;
+}
+river.alDiscord(pintarDiscord);
+
+/* ---------- próximo partido (lo publica River Bot en la página del club) ---------- */
+async function pintarProximo() {
+  const p = await river.proximoPartido();
+  const caja = $("proximo");
+  if (!p) { caja.hidden = true; return; }
+  const fecha = new Date(p.ts * 1000), ahora = Date.now(), min = Math.round((fecha - ahora) / 60000);
+  const hoy = new Date(); const manana = new Date(); manana.setDate(hoy.getDate() + 1);
+  const dia = fecha.toDateString() === hoy.toDateString() ? "Hoy" : fecha.toDateString() === manana.toDateString() ? "Mañana"
+    : fecha.toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "numeric" });
+  const hora = fecha.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const falta = min <= 0 ? "Ya empezó" : min < 60 ? `En ${min} min` : min < 1440 ? `En ${Math.floor(min / 60)} h` : "";
+  const tipo = p.liga || ({ ofi: "Oficial", amistoso: "Amistoso" }[p.tipo] || "Partido");
+  caja.innerHTML = `<div class="que">Próximo partido · ${esc(tipo)}${p.modo ? " · " + esc(p.modo) : ""}</div>
+    <div class="vs">River vs ${esc(p.rival || "rival a confirmar")}</div>
+    <div class="cuando"><span>${esc(dia.charAt(0).toUpperCase() + dia.slice(1))}, ${esc(hora)}</span>${falta ? `<span class="falta">${esc(falta)}</span>` : ""}</div>`;
+  caja.hidden = false;
+}
 $("optVos").onchange = (e) => guardar({ marcarVos: e.target.checked });
 $("optFps").onchange = (e) => guardar({ fpsIlimitados: e.target.checked });
 $("optFuegos").onchange = (e) => guardar({ fuegosBienvenida: e.target.checked });
@@ -571,6 +578,8 @@ document.querySelectorAll("[data-orden]").forEach((b) => (b.onclick = async () =
   pintarAjustes();
   await cargarListas();
   refrescarBot(); setInterval(refrescarBot, 4000);
+  pintarDiscord(await river.estadoDiscord());
+  pintarProximo(); setInterval(pintarProximo, 5 * 60 * 1000);
 })();
 </script>
 </body>
