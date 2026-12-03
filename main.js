@@ -1,25 +1,21 @@
 // River Haxball: el Haxball oficial adentro, con la interfaz de River alrededor
-// (riel a la izquierda con paneles: Jugar, Hinchada, Gráficos, River Bot y Ajustes).
+// (riel a la izquierda con paneles: Jugar, Gráficos, River Bot y Ajustes).
 // El juego en sí no se toca: las salas, el clic en tu nick y el cartel del medio para la SS quedan igual.
 const { app, BaseWindow, WebContentsView, ipcMain, shell, dialog, nativeImage } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const net = require("net");
 const { spawn } = require("child_process");
-const { pathToFileURL } = require("url");
 const { Presencia } = require("./discord");
 
 const HAXBALL = process.env.RIVERHAX_URL || "https://www.haxball.com/play";  // RIVERHAX_URL solo para probar
 const RIEL = 68, PANEL = 400;
 const PUERTO_BOT = 47555;
-const AUDIO = [".mp3", ".ogg", ".wav", ".m4a", ".aac", ".flac", ".opus", ".webm"];
-const TIPOS = { canciones: ["canciones"] };
 const PAGINA = "https://cabrera-ulises.github.io/rivercamp";
 const DATOS_CLUB = process.env.RIVERHAX_DATOS || `${PAGINA}/datos.json`;  // lo que publica River Bot para la página
 
 // ---------- ajustes (se leen antes de arrancar: los FPS ilimitados se prenden al iniciar) ----------
 const AJUSTES_BASE = {
-  volumen: 0.6, transicion: 3, bajarEnGoles: true,
   discordPresencia: true, discordAppId: "", discordMostrarSala: false,
   preset: "equilibrado", fpsIlimitados: false, fuegosBienvenida: true, festejoGol: true,
   carpetaBot: "", nickManual: "", marcarVos: true, salasRecientes: [],
@@ -55,37 +51,7 @@ function actualizarPresencia() {
 }
 const configurarDiscord = () => { presencia.configurar(ajustes.discordAppId, ajustes.discordPresencia); actualizarPresencia(); };
 
-// ---------- archivos de la hinchada (las canciones que sube el usuario) ----------
-const carpetaBase = () => path.join(app.getPath("documents"), "River Haxball");
-function carpeta(tipo) {
-  const c = path.join(carpetaBase(), ...(TIPOS[tipo] || TIPOS.canciones));
-  fs.mkdirSync(c, { recursive: true });
-  return c;
-}
-function listar(tipo) {
-  const c = carpeta(tipo);
-  return fs.readdirSync(c)
-    .filter((f) => AUDIO.includes(path.extname(f).toLowerCase()))
-    .sort((a, b) => a.localeCompare(b, "es"))
-    .map((f) => ({ nombre: path.parse(f).name, archivo: f, url: pathToFileURL(path.join(c, f)).href }));
-}
-function nombreLibre(c, archivo) {
-  const { name, ext } = path.parse(archivo);
-  let destino = path.join(c, archivo), n = 2;
-  while (fs.existsSync(destino)) destino = path.join(c, `${name} (${n++})${ext}`);
-  return destino;
-}
-function agregar(tipo, rutas) {
-  const c = carpeta(tipo);
-  let ok = 0;
-  for (const r of rutas || []) {
-    if (!r || !AUDIO.includes(path.extname(r).toLowerCase()) || !fs.existsSync(r)) continue;
-    if (path.dirname(path.resolve(r)) === path.resolve(c)) continue;  // ya está
-    fs.copyFileSync(r, nombreLibre(c, path.basename(r)));
-    ok++;
-  }
-  return ok;
-}
+const carpetaBase = () => path.join(app.getPath("documents"), "River Haxball");  // ahí queda el diagnóstico
 
 // ---------- River Bot (habla con la app RiverBot por el puerto local) ----------
 function hablarConBot(orden) {
@@ -162,8 +128,6 @@ function anotarSala(url) {
 
 function atajos(evento, tecla) {
   if (tecla.type !== "keyDown") return;
-  const mapa = { F7: "pausa", F8: "siguiente" };
-  if (mapa[tecla.key]) { evento.preventDefault(); interfaz.webContents.send("atajo", mapa[tecla.key]); }
   if (tecla.key === "F11") { evento.preventDefault(); pantallaCompleta = !pantallaCompleta; ventana.setFullScreen(pantallaCompleta); acomodar(); }
 }
 
@@ -209,22 +173,7 @@ ipcMain.handle("guardar-ajustes", (e, cambios) => {
   aLosMarcos("ajustes", ajustes);
   return { ...ajustes, fpsActivos: FPS_AL_ARRANCAR };
 });
-ipcMain.handle("listar", (e, tipo) => listar(tipo));
-ipcMain.handle("agregar", (e, tipo, rutas) => agregar(tipo, rutas));
-ipcMain.handle("agregar-dialogo", async (e, tipo) => {
-  const r = await dialog.showOpenDialog(ventana, {
-    title: tipo === "canciones" ? "Agregar canciones de la hinchada" : "Agregar sonido",
-    properties: ["openFile", "multiSelections"], filters: [{ name: "Audio", extensions: AUDIO.map((x) => x.slice(1)) }],
-  });
-  return r.canceled ? 0 : agregar(tipo, r.filePaths);
-});
-ipcMain.handle("borrar", async (e, tipo, archivo) => {
-  const ruta = path.join(carpeta(tipo), path.basename(String(archivo)));  // solo dentro de su carpeta
-  if (!fs.existsSync(ruta)) return false;
-  await shell.trashItem(ruta);  // va a la papelera, por si te arrepentís
-  return true;
-});
-ipcMain.handle("abrir-carpeta", (e, tipo) => shell.openPath(carpeta(tipo)));
+ipcMain.handle("abrir-carpeta", () => { fs.mkdirSync(carpetaBase(), { recursive: true }); return shell.openPath(carpetaBase()); });
 ipcMain.handle("estado-bot", () => estadoBot());
 ipcMain.handle("accion-bot", async (e, orden) => {
   if ((await estadoBot()).estado === "cerrado") return orden === "prender" || orden === "mostrar" ? abrirRiverBot() : false;
@@ -294,7 +243,7 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on("second-instance", () => { if (ventana) { if (ventana.isMinimized()) ventana.restore(); ventana.focus(); } });
-  app.whenReady().then(() => { for (const t of Object.keys(TIPOS)) carpeta(t); crearVentana(); configurarDiscord(); });
+  app.whenReady().then(() => { crearVentana(); configurarDiscord(); });
   app.on("before-quit", () => presencia.cerrar());
   app.on("window-all-closed", () => app.quit());
 }

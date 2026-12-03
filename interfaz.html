@@ -34,11 +34,6 @@ svg.lleno{fill:currentColor;stroke:none}
 .nav.activo::before{content:"";position:absolute;left:-10px;top:12px;bottom:12px;width:4px;border-radius:0 3px 3px 0;background:var(--rojo)}
 .nav .punto{position:absolute;right:8px;bottom:8px;width:11px;height:11px;border-radius:50%;border:2px solid var(--negro);background:var(--gris2)}
 .espacio{flex:1}
-.mini{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0;border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);margin-bottom:6px;width:48px}
-.mini .play{width:42px;height:42px;border-radius:50%;background:var(--rojo);color:#fff;display:grid;place-items:center}
-.mini .play:hover{background:var(--rojo2)}
-.mini .sig{width:36px;height:30px;border-radius:8px;color:var(--gris);display:grid;place-items:center}
-.mini .sig:hover{color:var(--blanco);background:var(--tarjeta)}
 .punto.conectado{background:var(--verde)}.punto.prendiendo,.punto.reconectando{background:var(--ambar)}
 .punto.caido,.punto.error{background:var(--rojo)}
 
@@ -83,40 +78,6 @@ h3 .acc{margin-left:auto;font:600 13px "Segoe UI",system-ui,sans-serif}
 .switch input:checked+span::after{transform:translateX(17px)}
 .switch input:focus-visible+span{outline:2px solid var(--blanco);outline-offset:2px}
 input[type=range]{accent-color:var(--rojo);width:100%}
-
-/* hinchada */
-.sonando{position:relative;overflow:hidden;background:linear-gradient(160deg,#1d1d21,#141416);border-radius:16px;padding:18px}
-.sonando .tema{font:600 26px/1.1 "Barlow Condensed",sans-serif;margin:2px 0 12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:57px}
-.barra-tiempo{height:4px;border-radius:2px;background:#2e2e33;overflow:hidden}
-.barra-tiempo i{display:block;height:100%;width:0;background:var(--rojo)}
-.tiempos{display:flex;justify-content:space-between;color:var(--gris2);font-size:11.5px;margin-top:4px;font-variant-numeric:tabular-nums}
-.controles{display:flex;align-items:center;gap:10px;margin-top:10px}
-.controles .play{width:54px;height:54px;border-radius:50%;background:var(--rojo);color:#fff;display:grid;place-items:center;flex:none}
-.controles .play:hover{background:var(--rojo2)}
-.controles .play svg{width:24px;height:24px}
-.controles .sig{width:42px;height:42px;border-radius:50%;background:var(--tarjeta2);display:grid;place-items:center;flex:none}
-.controles .vol{flex:1;display:flex;align-items:center;gap:8px;color:var(--gris)}
-.modo{display:flex;align-items:center;gap:8px;margin-top:14px;color:var(--gris);font-size:12.5px}
-.modo svg{width:16px;height:16px;color:var(--rojo)}
-.ajuste-fila{display:flex;align-items:center;gap:12px;margin-top:12px}
-.ajuste-fila label{flex:none;color:var(--gris);font-size:13px;width:92px}
-.ajuste-fila output{flex:none;width:34px;text-align:right;font-variant-numeric:tabular-nums;color:var(--gris)}
-
-.lista{list-style:none;margin:0;padding:0}
-.lista li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px}
-.lista li:hover{background:var(--tarjeta)}
-.lista li .nom{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lista li .nom.click{cursor:pointer}
-.lista li.ahora{background:var(--tarjeta2)}
-.lista li.ahora .nom{color:#fff;font-weight:600}
-.lista li .ico{color:var(--gris2);display:grid;place-items:center;width:20px}
-.lista li.ahora .ico{color:var(--rojo)}
-.quitar{width:30px;height:30px;border-radius:8px;color:var(--gris2);display:grid;place-items:center;opacity:0}
-.lista li:hover .quitar,.quitar:focus-visible{opacity:1}
-.quitar:hover{color:var(--rojo);background:var(--tarjeta2)}
-.soltar{border:1.5px dashed #3a3a40;border-radius:var(--r);padding:16px;text-align:center;color:var(--gris);margin-top:10px;transition:border-color .15s,background .15s}
-.soltar b{color:var(--blanco);font-weight:600}
-body.arrastrando .soltar{border-color:var(--rojo);background:rgba(227,6,19,.08)}
 
 /* gráficos */
 .presets{display:grid;gap:8px}
@@ -168,24 +129,18 @@ kbd{display:inline-block;min-width:30px;text-align:center;padding:2px 6px;border
   <div class="escudo"><img src="recursos/escudo.png" alt="River Camp #5"></div>
   <button class="nav" data-panel="jugar" title="Jugar" aria-label="Jugar">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5l3.6 2.6-1.4 4.2H9.8L8.4 10.1z"/><path d="M12 3v4.5M20.5 9.5l-4.9.6M17.3 19.3l-3.1-5M6.7 19.3l3.1-5M3.5 9.5l4.9.6"/></svg></button>
-  <button class="nav" data-panel="hinchada" title="Hinchada" aria-label="Hinchada">
-    <svg viewBox="0 0 24 24"><path d="M3 10v4h3l6 5V5L6 10z"/><path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/></svg></button>
   <button class="nav" data-panel="graficos" title="Gráficos" aria-label="Gráficos">
     <svg viewBox="0 0 24 24"><path d="M12 3l1.6 4.9L18.5 9.5l-4.9 1.6L12 16l-1.6-4.9L5.5 9.5l4.9-1.6z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></button>
   <button class="nav" data-panel="bot" title="River Bot" aria-label="River Bot">
     <svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9.5 16.5h5"/></svg>
     <span class="punto" id="puntoRiel"></span></button>
   <div class="espacio"></div>
-  <div class="mini" aria-label="Hinchada">
-    <button class="play" id="miniPlay" title="Reproducir / pausar (F7)" aria-label="Reproducir"><svg class="lleno ico-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>
-    <button class="sig" id="miniSig" title="Siguiente (F8)" aria-label="Siguiente canción"><svg class="lleno" viewBox="0 0 24 24"><path d="M5 5.5v13l9-6.5zM16 5.5h3v13h-3z"/></svg></button>
-  </div>
   <button class="nav" data-panel="ajustes" title="Ajustes" aria-label="Ajustes">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
 </nav>
 
 <aside class="panel" id="panel" hidden aria-labelledby="panelTitulo">
-  <div class="cabeza"><h2 id="panelTitulo">Hinchada</h2><p id="panelSub"></p>
+  <div class="cabeza"><h2 id="panelTitulo">Jugar</h2><p id="panelSub"></p>
     <button class="cerrar" id="cerrar" aria-label="Cerrar panel" title="Cerrar (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="cuerpo">
 
@@ -202,36 +157,6 @@ kbd{display:inline-block;min-width:30px;text-align:center;padding:2px 6px;border
       </div>
       <h3>Salas recientes</h3>
       <ul class="lista salas" id="salas"></ul>
-    </section>
-
-    <!-- HINCHADA -->
-    <section class="seccion" data-seccion="hinchada" data-titulo="Hinchada" data-sub="Las canciones van mezcladas y en bucle.">
-      <div class="sonando">
-        <div class="nota" id="sonandoLbl">Listo para alentar</div>
-        <div class="tema" id="tema">Agregá canciones para empezar</div>
-        <div class="barra-tiempo"><i id="progreso"></i></div>
-        <div class="tiempos"><span id="tActual">0:00</span><span id="tTotal">0:00</span></div>
-        <div class="controles">
-          <button class="play" id="play" aria-label="Reproducir"><svg class="lleno ico-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>
-          <button class="sig" id="sig" aria-label="Siguiente canción" title="Siguiente (F8)"><svg class="lleno" viewBox="0 0 24 24"><path d="M5 5.5v13l9-6.5zM16 5.5h3v13h-3z"/></svg></button>
-          <div class="vol"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10z"/><path d="M15.5 9a4 4 0 010 6"/></svg>
-            <input type="range" id="volumen" min="0" max="1" step="0.02" aria-label="Volumen de las canciones"></div>
-        </div>
-        <div class="modo"><svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>Aleatorio, sin repetir hasta pasar por todas, y en bucle</div>
-        <div class="ajuste-fila"><label for="transicion">Transición</label><input type="range" id="transicion" min="0" max="8" step="0.5"><output id="transicionVal"></output></div>
-      </div>
-
-      <h3>Canciones <span class="cuenta" id="cuentaCanciones"></span>
-        <button class="btn chico rojo acc" id="agregarCanciones"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Agregar</button></h3>
-      <ul class="lista" id="canciones"></ul>
-      <div class="soltar" id="soltar"><b>Arrastrá canciones acá</b><br>mp3, ogg, wav o m4a</div>
-
-      <h3>Sonidos del juego</h3>
-      <div class="tarjeta" style="padding:4px 16px">
-        <label class="opcion"><span class="txt"><b>Bajar la hinchada en los goles</b><small>La canción baja unos segundos para que se escuche el gol del juego, y vuelve sola.</small></span>
-          <span class="switch"><input type="checkbox" id="optGoles"><span></span></span></label>
-      </div>
-      <p class="nota" style="margin-top:8px">Los sonidos de Haxball (patadas, goles, la tribuna) quedan como en el juego original.</p>
     </section>
 
     <!-- GRÁFICOS -->
@@ -294,8 +219,7 @@ kbd{display:inline-block;min-width:30px;text-align:center;padding:2px 6px;border
       <input class="entrada" id="optNick" style="width:100%" placeholder="Se toma solo de Haxball" spellcheck="false" aria-label="Mi nick">
       <p class="nota" style="margin-top:6px">Escribilo solo si el VOS no aparece, igual que en Haxball.</p>
       <h3>Atajos</h3>
-      <div class="atajos"><kbd>F7</kbd><span>Reproducir o pausar la hinchada</span><kbd>F8</kbd><span>Siguiente canción</span>
-        <kbd>F11</kbd><span>Pantalla completa</span><kbd>Esc</kbd><span>Cerrar el panel</span></div>
+      <div class="atajos"><kbd>F11</kbd><span>Pantalla completa</span><kbd>Esc</kbd><span>Cerrar el panel</span></div>
       <h3>Diagnóstico</h3>
       <div class="tarjeta">
         <p style="margin:0 0 12px" class="nota">Entrá a una sala con un partido andando y tocá Grabar. Tarda unos segundos y guarda cómo arma y dibuja Haxball la pantalla, para sumar pelotas, avatar con imagen y el estadio alrededor de la cancha.</p>
@@ -309,8 +233,9 @@ kbd{display:inline-block;min-width:30px;text-align:center;padding:2px 6px;border
 
 <script>
 const $ = (id) => document.getElementById(id);
-const fmt = (s) => !isFinite(s) ? "0:00" : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-let aj = {}, actual = null;
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const SVG_SALA = '<svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg>';
+let aj = {};
 
 /* ---------- aviso ---------- */
 let tAviso;
@@ -342,130 +267,6 @@ document.querySelectorAll(".nav[data-panel]").forEach((b) => (b.onclick = () => 
 $("cerrar").onclick = cerrar;
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && abierta) cerrar(); });
 
-/* ---------- motor de audio: fundidos por volumen ---------- */
-// Cada canción tiene un "nivel" (0 a 1) que sube o baja de a poco; el volumen real es nivel × volumen × "agache"
-// (el agache baja la música mientras suena un efecto y la sube despacio cuando termina).
-let pistas = [], agache = 1, agacheObj = 1, sonando = false;
-const TIC = 40;
-setInterval(() => {
-  agache += Math.max(-0.08, Math.min(0.025, agacheObj - agache));  // baja rápido, sube despacio
-  const paso = aj.transicion > 0 ? TIC / (aj.transicion * 1000) : 1;
-  for (const p of pistas) {
-    p.nivel += Math.max(-paso, Math.min(paso, p.obj - p.nivel));
-    p.audio.volume = Math.max(0, Math.min(1, p.nivel * (aj.volumen ?? 0.6) * agache));
-    if (p.obj === 0 && p.nivel <= 0.001) { p.audio.pause(); p.muerta = true; }
-  }
-  pistas = pistas.filter((p) => !p.muerta);
-  const a = actual?.audio;
-  if (a && a.duration) {
-    $("progreso").style.width = `${(a.currentTime / a.duration) * 100}%`;
-    $("tActual").textContent = fmt(a.currentTime); $("tTotal").textContent = fmt(a.duration);
-  }
-}, TIC);
-
-/* aleatorio sin repetir: una "bolsa" mezclada que se rellena cuando se vacía (y nunca arranca con la última) */
-let canciones = [], bolsa = [], ultima = null;
-let tAgache;
-function bajarUnRato(ms) { agacheObj = 0.25; clearTimeout(tAgache); tAgache = setTimeout(() => (agacheObj = 1), ms); }
-function sacarDeLaBolsa() {
-  if (!canciones.length) return null;
-  bolsa = bolsa.filter((f) => canciones.some((c) => c.archivo === f));
-  if (!bolsa.length) {
-    bolsa = canciones.map((c) => c.archivo);
-    for (let i = bolsa.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bolsa[i], bolsa[j]] = [bolsa[j], bolsa[i]]; }
-    if (bolsa.length > 1 && bolsa[0] === ultima) bolsa.push(bolsa.shift());
-  }
-  const f = bolsa.shift();
-  return canciones.find((c) => c.archivo === f);
-}
-
-function tocar(cancion) {
-  if (!cancion) { avisar("Agregá canciones en Hinchada"); return abrir("hinchada"); }
-  for (const p of pistas) p.obj = 0;  // la que suena se va apagando...
-  const audio = new Audio(cancion.url);
-  const p = { audio, cancion, nivel: 0, obj: 1, siguienteLanzada: false };
-  audio.volume = 0;
-  audio.ontimeupdate = () => {  // ...y la próxima arranca antes de que termine, para que se crucen
-    if (!p.siguienteLanzada && p === actual && audio.duration && audio.duration - audio.currentTime <= Math.max(0.3, aj.transicion)) {
-      p.siguienteLanzada = true; tocar(sacarDeLaBolsa());
-    }
-  };
-  audio.onended = () => { if (!p.siguienteLanzada && p === actual) { p.siguienteLanzada = true; tocar(sacarDeLaBolsa()); } };
-  audio.onerror = () => { p.obj = 0; p.nivel = 0; if (p === actual) { avisar(`No pude reproducir «${cancion.nombre}»`); tocar(sacarDeLaBolsa()); } };
-  audio.play().catch(() => {});
-  pistas.push(p);
-  actual = p; ultima = cancion.archivo; sonando = true;
-  pintarSonando();
-}
-function pausa() {
-  if (!canciones.length) { avisar("Agregá canciones en Hinchada"); return abrir("hinchada"); }
-  if (!actual) return tocar(sacarDeLaBolsa());
-  if (sonando) { for (const p of pistas) p.audio.pause(); sonando = false; }
-  else { for (const p of pistas) if (p.obj > 0) p.audio.play().catch(() => {}); sonando = true; }
-  pintarSonando();
-}
-function siguiente() { if (actual) actual.siguienteLanzada = true; sonando = true; tocar(sacarDeLaBolsa()); }
-
-function pintarSonando() {
-  const ico = sonando ? '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>' : '<path d="M8 5.5v13l10.5-6.5z"/>';
-  document.querySelectorAll(".ico-play").forEach((s) => (s.innerHTML = ico));
-  for (const b of [$("play"), $("miniPlay")]) b.setAttribute("aria-label", sonando ? "Pausar" : "Reproducir");
-  $("tema").textContent = actual ? actual.cancion.nombre : (canciones.length ? "Tocá play" : "Agregá canciones para empezar");
-  $("sonandoLbl").textContent = actual ? (sonando ? "Sonando ahora" : "En pausa") : "Listo para alentar";
-  document.querySelectorAll("#canciones li").forEach((li) => li.classList.toggle("ahora", li.dataset.archivo === actual?.cancion.archivo));
-}
-
-/* ---------- lista de canciones ---------- */
-const SVG_NOTA = '<svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';
-const SVG_TACHO = '<svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3"/></svg>';
-const SVG_SALA = '<svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg>';
-const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-async function cargarListas() {
-  canciones = await river.listar("canciones");
-  $("cuentaCanciones").textContent = canciones.length ? `(${canciones.length})` : "";
-  $("canciones").innerHTML = canciones.map((c) => `<li data-archivo="${esc(c.archivo)}"><span class="ico">${SVG_NOTA}</span>
-    <span class="nom click" title="Tocar esta">${esc(c.nombre)}</span>
-    <button class="quitar" aria-label="Quitar ${esc(c.nombre)}" title="Quitar">${SVG_TACHO}</button></li>`).join("");
-  $("soltar").innerHTML = canciones.length ? "<b>Arrastrá más canciones acá</b>" : "<b>Arrastrá canciones acá</b><br>mp3, ogg, wav o m4a";
-  pintarSonando();
-}
-$("canciones").onclick = async (e) => {
-  const li = e.target.closest("li"); if (!li) return;
-  const c = canciones.find((x) => x.archivo === li.dataset.archivo);
-  if (e.target.closest(".quitar")) {
-    if (actual?.cancion.archivo === c.archivo) siguiente();
-    await river.borrar("canciones", c.archivo); await cargarListas(); avisar(`Quité «${c.nombre}» (está en la papelera)`);
-  } else if (e.target.closest(".nom")) { tocar(c); }
-};
-document.addEventListener("click", (e) => {
-  const fe = e.target.closest("[data-festejo]");
-  if (fe) river.probarFestejo(fe.dataset.festejo);
-});
-$("agregarCanciones").onclick = async () => {
-  const n = await river.agregarDialogo("canciones");
-  if (n) { await cargarListas(); avisar(`${n} ${n === 1 ? "canción agregada" : "canciones agregadas"}`); }
-};
-// arrastrar y soltar: a la lista de canciones, o arriba de un efecto para ese efecto
-let profundidad = 0;
-document.addEventListener("dragenter", (e) => { e.preventDefault(); profundidad++; document.body.classList.add("arrastrando"); });
-document.addEventListener("dragleave", () => { if (--profundidad <= 0) { profundidad = 0; document.body.classList.remove("arrastrando"); } });
-document.addEventListener("dragover", (e) => e.preventDefault());
-document.addEventListener("drop", async (e) => {
-  e.preventDefault(); profundidad = 0; document.body.classList.remove("arrastrando");
-  const n = await river.agregar("canciones", e.dataTransfer.files);
-  await cargarListas();
-  avisar(n ? `${n} ${n === 1 ? "canción agregada" : "canciones agregadas"}` : "Solo se pueden agregar archivos de audio");
-});
-
-/* ---------- controles ---------- */
-$("play").onclick = pausa; $("miniPlay").onclick = () => { pausa(); river.enfocarJuego(); };
-$("sig").onclick = siguiente; $("miniSig").onclick = () => { siguiente(); river.enfocarJuego(); };
-river.alAtajo((c) => ({ pausa, siguiente }[c]?.()));
-river.alJuego((ev) => {
-  if (ev.tipo === "gol" && aj.bajarEnGoles && sonando) bajarUnRato(4500);  // que se escuche el gol del juego
-});
-
 /* ---------- ajustes ---------- */
 const guardar = async (cambios) => { aj = await river.guardarAjustes(cambios); pintarAjustes(); };
 const PRESETS = {
@@ -474,9 +275,7 @@ const PRESETS = {
   espectaculo: { fpsIlimitados: false, fuegosBienvenida: true, festejoGol: true },
 };
 function pintarAjustes() {
-  $("volumen").value = aj.volumen;
-  $("transicion").value = aj.transicion; $("transicionVal").textContent = `${aj.transicion} s`;
-  $("optGoles").checked = aj.bajarEnGoles; $("optVos").checked = aj.marcarVos;
+  $("optVos").checked = aj.marcarVos;
   $("optDiscord").checked = aj.discordPresencia; $("optSalaDiscord").checked = aj.discordMostrarSala;
   if (document.activeElement !== $("optAppId")) $("optAppId").value = aj.discordAppId || "";
   $("optFps").checked = aj.fpsIlimitados; $("optFuegos").checked = aj.fuegosBienvenida; $("optFestejo").checked = aj.festejoGol;
@@ -491,11 +290,6 @@ function pintarAjustes() {
 }
 function hace(t) { const m = Math.round((Date.now() - t) / 60000);
   return m < 1 ? "recién" : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; }
-$("volumen").oninput = (e) => { aj.volumen = +e.target.value; };
-$("volumen").onchange = () => guardar({ volumen: aj.volumen });
-$("transicion").oninput = (e) => { aj.transicion = +e.target.value; $("transicionVal").textContent = `${aj.transicion} s`; };
-$("transicion").onchange = () => guardar({ transicion: aj.transicion });
-$("optGoles").onchange = (e) => guardar({ bajarEnGoles: e.target.checked });
 $("optDiscord").onchange = (e) => guardar({ discordPresencia: e.target.checked });
 $("optSalaDiscord").onchange = (e) => guardar({ discordMostrarSala: e.target.checked });
 $("optAppId").onchange = (e) => guardar({ discordAppId: e.target.value.replace(/\D/g, "") });
@@ -540,7 +334,12 @@ document.querySelectorAll(".preset").forEach((b) => (b.onclick = () => guardar(P
 $("reiniciarApp").onclick = () => river.reiniciarApp();
 $("diag").onclick = async () => { $("diag").disabled = true; avisar("Grabando… seguí jugando unos segundos");
   await river.diagnostico(); $("diag").disabled = false; avisar("Listo: quedó diagnostico.html en Documentos\\River Haxball"); };
-$("carpetaApp").onclick = () => river.abrirCarpeta("canciones");
+$("carpetaApp").onclick = () => river.abrirCarpeta();
+
+document.addEventListener("click", (e) => {
+  const fe = e.target.closest("[data-festejo]");
+  if (fe) river.probarFestejo(fe.dataset.festejo);
+});
 
 /* ---------- jugar ---------- */
 $("formSala").onsubmit = (e) => { e.preventDefault(); river.sala($("link").value); $("link").value = ""; cerrar(); };
@@ -576,7 +375,6 @@ document.querySelectorAll("[data-orden]").forEach((b) => (b.onclick = async () =
   aj = await river.ajustes();
   river.alAjustes((a) => { aj = { ...aj, ...a }; pintarAjustes(); });
   pintarAjustes();
-  await cargarListas();
   refrescarBot(); setInterval(refrescarBot, 4000);
   pintarDiscord(await river.estadoDiscord());
   pintarProximo(); setInterval(pintarProximo, 5 * 60 * 1000);

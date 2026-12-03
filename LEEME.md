@@ -1,7 +1,7 @@
 # River Haxball
 
 Haxball **oficial** adentro de una app con la interfaz de River alrededor: un riel a la izquierda con paneles
-que se abren encima del juego (Jugar, Hinchada, Gráficos, River Bot y Ajustes). Con los paneles cerrados,
+que se abren encima del juego (Jugar, Gráficos, River Bot y Ajustes). Con los paneles cerrados,
 el juego ocupa toda la pantalla. Las salas, el clic en tu nick y el cartel del medio para la SS quedan
 igual que en Haxball normal.
 
@@ -9,13 +9,7 @@ igual que en Haxball normal.
 
 - **Jugar**: el **próximo partido** del club (lo saca de lo que River Bot publica en la página), entrar con el link
   o el código de la sala, la lista de salas y tus salas recientes.
-- **Hinchada**
-  - Las canciones van **mezcladas y en bucle**: suenan todas sin repetirse y después se vuelven a mezclar.
-  - **Transiciones**: una canción baja mientras la próxima sube (de 0 a 8 segundos, se elige en el panel).
-  - **Subir canciones desde la app**: botón «Agregar» o arrastrando los archivos al panel.
-    Para sacar una, el tachito (va a la papelera de reciclaje).
-  - Los **sonidos del juego** (patadas, goles, la tribuna) quedan como en Haxball. En cada gol la canción
-    baja unos segundos para que se escuche el del juego, y vuelve sola (se puede apagar).
+- **Sonidos**: los de Haxball (patadas, goles, la tribuna), como en el juego original.
 - **Gráficos**
   - Presets: **Competitivo** (FPS ilimitados, sin festejos), **Equilibrado** y **Espectáculo**.
   - **FPS ilimitados** (se aplica al reiniciar la app).
@@ -28,18 +22,17 @@ igual que en Haxball normal.
   copiá el **Application ID** y pegalo en Ajustes → Discord. No es secreto y no usa tu cuenta ni el token del bot;
   anda cuando Discord está abierto en la misma PC.
 - **Ajustes**: el **VOS** al lado de tu nick, Discord, tu nick a mano si hace falta, atajos y diagnóstico.
-- Atajos: **F7** pausa · **F8** siguiente · **F11** pantalla completa · **Esc** cierra el panel.
+- Atajos: **F11** pantalla completa · **Esc** cierra el panel.
 
 ## Instalarla
 
 1. Hace falta **Node.js** (ya lo tenés por el analizador de recs).
 2. Doble clic en **`armar_app.bat`**. La primera vez baja Electron y tarda unos minutos.
-3. En `dist` queda **`River Haxball Setup 1.2.0.exe`**: instalalo y te deja el acceso directo en el escritorio.
+3. En `dist` queda **`River Haxball Setup 1.3.0.exe`**: instalalo y te deja el acceso directo en el escritorio.
    Windows puede decir "protegió su PC" porque no está firmada: «Más información» → «Ejecutar de todas formas».
 
 Para probar cambios sin instalar: `probar_app.bat`.
 
-Las canciones quedan en **Documentos\River Haxball\canciones**.
 
 ## Lo que falta: necesita un diagnóstico
 
