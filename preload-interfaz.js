@@ -21,6 +21,8 @@ contextBridge.exposeInMainWorld("river", {
   favorita: (codigo) => ipcRenderer.invoke("favorita", codigo),
   auth: (accion) => ipcRenderer.invoke("auth", accion),
   alAbrirPanel: (fn) => ipcRenderer.on("abrir-panel", (e, nombre) => fn(nombre)),
+  alRec: (fn) => ipcRenderer.on("rec", (e, rec) => fn(rec)),
+  mandarRec: (ruta, tipo) => ipcRenderer.invoke("mandar-rec", ruta, tipo),
   alDiscord: (fn) => ipcRenderer.on("discord", (e, estado) => fn(estado)),
   alJuego: (fn) => ipcRenderer.on("juego", (e, evento) => fn(evento)),
   alAjustes: (fn) => ipcRenderer.on("ajustes", (e, a) => fn(a)),

@@ -229,6 +229,7 @@ function crearVentana() {
   ventana.contentView.addChildView(juego);
   ventana.contentView.addChildView(interfaz);
   interfaz.webContents.loadFile(path.join(__dirname, "interfaz.html"));
+  vigilarDescargas(juego.webContents.session);
   juego.webContents.session.webRequest.onBeforeRequest(FILTRO_ANUNCIOS, (detalle, responder) =>
     responder({ cancel: ajustes.sinAnuncios !== false }));
   juego.webContents.loadURL(HAXBALL);
@@ -433,12 +434,12 @@ async function pintarEstadoBot() {
 }
 
 // ---------- avisos antes de los partidos (30 y 5 minutos antes) ----------
-let proximos = [];
+let proximos = [], datosClub = null;
 const avisados = new Set();
 async function traerProximos() {
   try {
     const r = await fetch(DATOS_CLUB, { cache: "no-store" });
-    if (r.ok) proximos = (await r.json()).proximos || [];
+    if (r.ok) { datosClub = await r.json(); proximos = datosClub.proximos || []; }
   } catch { /* sin internet: quedan los de antes */ }
   return proximos;
 }
@@ -469,6 +470,65 @@ function avisarPartido(p, min) {
   n.on("click", () => { mostrarVentana(); setTimeout(() => interfaz?.webContents.send("abrir-panel", "jugar"), 800); });
   n.show();
 }
+
+// ---------- la rec del partido: cuando Haxball la baja, la app pregunta qué hacer ----------
+// En la PC donde corre River Bot, la deja en su carpeta recs_entrantes y el bot la sube a #recs y la analiza.
+// En las demás abre #recs en Discord y la carpeta con la rec, para arrastrarla (la app no lleva ninguna clave).
+const carpetaRecs = () => path.join(carpetaBase(), "Recs");
+const TITULOS_REC = { ofi: "🏆 Rec del ofi", amistoso: "🤝 Rec del amistoso", entrenamiento: "🏋️ Rec del entrenamiento" };
+let descargasVigiladas = false;
+function vigilarDescargas(sesion) {
+  if (descargasVigiladas) return;
+  descargasVigiladas = true;
+  sesion.on("will-download", (e, item) => {
+    const nombre = item.getFilename();
+    if (!/\.hbr2?$/i.test(nombre)) return;  // sólo las recs; lo demás se baja como siempre
+    fs.mkdirSync(carpetaRecs(), { recursive: true });
+    let destino = path.join(carpetaRecs(), nombre);
+    for (let n = 2; fs.existsSync(destino); n++) destino = path.join(carpetaRecs(), nombre.replace(/(\.hbr2?)$/i, ` (${n})$1`));
+    item.setSavePath(destino);  // sin el cartel de "Guardar como"
+    item.once("done", (ev, estado) => {
+      if (estado !== "completed") return;
+      if (process.env.RIVERHAX_DEBUG) console.log("[rec]", destino);
+      interfaz?.webContents.send("rec", { ruta: destino, nombre: path.basename(destino) });
+      if (ventana && !ventana.isFocused()) ventana.flashFrame(true);
+    });
+  });
+}
+async function miNickEnHaxball() {
+  if (ajustes.nickManual) return ajustes.nickManual;
+  const m = (await marcosDelJuego()).find((x) => x.nick);
+  try { const v = JSON.parse(m.nick); if (typeof v === "string") return v; } catch { /* no era JSON */ }
+  return m ? m.nick : "";
+}
+async function mandarRec(ruta, tipo) {
+  if (!ruta || !fs.existsSync(ruta) || !carpetaBase() || !path.resolve(ruta).startsWith(path.resolve(carpetaRecs()))) {
+    return { ok: false, mensaje: "No encontré la rec." };
+  }
+  if (tipo === "guardar") { shell.showItemInFolder(ruta); return { ok: true, mensaje: "Quedó guardada en Documentos\\River Haxball\\Recs." }; }
+  if (!TITULOS_REC[tipo]) return { ok: false };
+  const quien = (await miNickEnHaxball()) || "alguien";
+  const c = buscarCarpetaBot(), { estado } = await estadoBot();
+  if (c && ["conectado", "prendiendo", "reconectando"].includes(estado)) {
+    const entrantes = path.join(c, "recs_entrantes");
+    fs.mkdirSync(entrantes, { recursive: true });
+    const destino = path.join(entrantes, path.basename(ruta));
+    fs.writeFileSync(destino + ".json", JSON.stringify({ tipo, quien }));
+    fs.copyFileSync(ruta, destino);
+    return { ok: true, mensaje: "Listo: River Bot la sube a #recs y la analiza en unos segundos." };
+  }
+  // a mano: el título copiado, la carpeta con la rec y #recs abierto en Discord
+  if (!datosClub) await traerProximos();
+  clipboard.writeText(TITULOS_REC[tipo]);
+  shell.showItemInFolder(ruta);
+  const g = datosClub?.discord?.id, r = datosClub?.discord?.recs;
+  if (g && r && /^\d+$/.test(g) && /^\d+$/.test(r)) {
+    await shell.openExternal(`discord://-/channels/${g}/${r}`).catch(() => shell.openExternal(`https://discord.com/channels/${g}/${r}`));
+    return { ok: true, manual: true, mensaje: "Te abrí #recs en Discord y la carpeta con la rec: arrastrala al canal y pegá el título con Ctrl+V (ya está copiado)." };
+  }
+  return { ok: true, manual: true, mensaje: "Te abrí la carpeta con la rec: subila a #recs en Discord y pegá el título con Ctrl+V (ya está copiado)." };
+}
+ipcMain.handle("mandar-rec", (e, ruta, tipo) => mandarRec(ruta, tipo));
 
 // ---------- tu clave de Haxball (auth): verla, copiarla, guardarla y restaurarla ----------
 // Haxball la guarda en el navegador de la app. Si se borra, Haxball te da una nueva y las salas con

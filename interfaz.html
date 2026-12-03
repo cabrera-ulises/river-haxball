@@ -193,6 +193,22 @@ body[data-tema=rojo] .nav .punto{border-color:#c4050f}
       <ul class="lista salas" id="salas"></ul>
     </section>
 
+    <!-- REC NUEVA (se abre sola cuando Haxball baja una rec) -->
+    <section class="seccion" data-seccion="rec" data-titulo="Rec del partido" data-sub="Haxball bajó la rec. ¿Qué hacemos con ella?">
+      <div class="tarjeta">
+        <p class="nota" id="recNombre" style="margin:0 0 12px;overflow-wrap:anywhere"></p>
+        <p style="margin:0 0 4px">Mandala a River Bot para que la analice y publique el resultado:</p>
+        <div class="grilla">
+          <button class="btn rojo" data-rec="ofi">Ofi</button>
+          <button class="btn" data-rec="amistoso">Amistoso</button>
+          <button class="btn" data-rec="entrenamiento">Entrenamiento</button>
+          <button class="btn" data-rec="guardar">Solo guardarla</button>
+        </div>
+        <p class="aviso-bot esperando" id="recAviso" hidden></p>
+      </div>
+      <p class="nota" style="margin-top:12px">Los entrenamientos se analizan pero no se publican como resultado. Todas las recs quedan en Documentos\River Haxball\Recs.</p>
+    </section>
+
     <!-- GRÁFICOS -->
     <section class="seccion" data-seccion="graficos" data-titulo="Gráficos" data-sub="Rendimiento y festejos en la cancha.">
       <div class="presets" id="presets">
@@ -456,6 +472,26 @@ document.addEventListener("click", (e) => {
   const fe = e.target.closest("[data-festejo]");
   if (fe) river.probarFestejo(fe.dataset.festejo);
 });
+
+/* ---------- la rec que bajó Haxball ---------- */
+let recActual = null;
+river.alRec((rec) => {
+  recActual = rec;
+  $("recNombre").textContent = rec.nombre;
+  $("recAviso").hidden = true;
+  document.querySelectorAll("[data-rec]").forEach((b) => (b.disabled = false));
+  if (abierta !== "rec") abrir("rec");
+});
+document.querySelectorAll("[data-rec]").forEach((b) => (b.onclick = async () => {
+  if (!recActual) return;
+  document.querySelectorAll("[data-rec]").forEach((x) => (x.disabled = true));
+  const r = await river.mandarRec(recActual.ruta, b.dataset.rec);
+  $("recAviso").textContent = r.mensaje || (r.ok ? "Listo." : "No pude.");
+  $("recAviso").classList.toggle("esperando", !!r.ok);
+  $("recAviso").hidden = false;
+  if (!r.ok || r.manual) document.querySelectorAll("[data-rec]").forEach((x) => (x.disabled = false));
+  else setTimeout(() => { if (abierta === "rec") cerrar(); }, 3500);
+}));
 
 /* ---------- jugar ---------- */
 $("formSala").onsubmit = (e) => { e.preventDefault(); river.sala($("link").value); $("link").value = ""; cerrar(); };

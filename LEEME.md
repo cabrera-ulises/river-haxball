@@ -9,6 +9,10 @@ igual que en Haxball normal.
 
 - **Jugar**: el **próximo partido** del club (lo saca de lo que River Bot publica en la página), entrar con el link
   o el código de la sala, la lista de salas, tus salas recientes (con el nombre de la sala) y tus **favoritas** (la estrella).
+- **La rec del partido**: cuando tocás «Rec» en Haxball, se guarda sola en Documentos\River Haxball\Recs y la app
+  pregunta: Ofi, Amistoso, Entrenamiento o Solo guardarla. En la PC donde corre River Bot, el bot la sube a #recs y la
+  analiza solo; en las demás, la app abre #recs en Discord y la carpeta con la rec para arrastrarla, con el título ya
+  copiado. Los entrenamientos se analizan pero no se publican como resultado.
 - **Avisos de partido**: una notificación de Windows 30 y 5 minutos antes de cada oficial y amistoso del club;
   a los 5 minutos el ícono de la barra de tareas titila si estás en otra cosa.
 - **Barra de tareas de Windows**: clic derecho en River Haxball → **Volver a la última sala**, **Prender River Bot**
