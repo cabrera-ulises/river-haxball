@@ -175,7 +175,7 @@ function riverCampHost(cfg) {
   room.onPlayerBallKick = (p) => {
     tocar(p);
     const b = room.getDiscProperties(0);
-    if (b) velocidades[p.id] = Math.hypot(b.xspeed, b.yspeed);
+    if (b) velocidades[p.id] = { v: Math.hypot(b.xspeed, b.yspeed), t: Date.now() };
   };
   room.onGameTick = () => {
     const b = room.getDiscProperties(0);
@@ -196,7 +196,8 @@ function riverCampHost(cfg) {
       texto = `⚽ Gol en contra de ${u.nombre}`;
     } else {
       const pase = [...toques].reverse().slice(1).find((t) => t.equipo === equipo && t.id !== u.id && u.t - t.t <= ASISTENCIA_MS);
-      const kmh = velocidades[u.id] ? Math.round(velocidades[u.id] * 60 * METROS_POR_UNIDAD * 3.6) : null;
+      const pateo = velocidades[u.id], reciente = pateo && Date.now() - pateo.t < 3000;  // si entró de rebote, sin km/h
+      const kmh = reciente ? Math.round(pateo.v * 60 * METROS_POR_UNIDAD * 3.6) : null;
       texto = `⚽ GOL de ${u.nombre}${pase ? ` · asistencia de ${pase.nombre}` : ""}${kmh ? ` · ${kmh} km/h` : ""}`;
     }
     decir(texto, null, equipo === ROJO ? 0xFF8A8A : 0x8AB4FF, "bold", 2);

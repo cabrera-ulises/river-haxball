@@ -479,7 +479,16 @@ setInterval(vigilarChat, 1500);
 const CLIP_SEG = 30, CLIP_FPS = 30, CLIP_W = 1280, CLIP_H = 720;
 let codificador = null, lienzoClip = null, pedazos = [], descripcion = null, cuadroClip = 0, ultimoCuadro = 0, origenClip = 0, clipActivo = false;
 
+let canchaGuardada = null, canchaRevisada = 0;
 function canchaDelJuego() {
+  // se busca una vez por segundo (no en cada cuadro): Haxball casi nunca cambia el canvas de la cancha
+  const ahora = performance.now();
+  if (canchaGuardada && canchaGuardada.isConnected && ahora - canchaRevisada < 1000) return canchaGuardada;
+  canchaRevisada = ahora;
+  canchaGuardada = buscarCancha();
+  return canchaGuardada;
+}
+function buscarCancha() {
   let mejor = null;
   for (const c of document.querySelectorAll("canvas")) {
     if (c === capa || !c.width || !c.height || !c.getClientRects().length) continue;
@@ -529,7 +538,10 @@ function grabarCuadro(ahora) {
   const w = cancha.width * escala, h = cancha.height * escala;
   g.fillStyle = "#000"; g.fillRect(0, 0, CLIP_W, CLIP_H);
   g.drawImage(cancha, (CLIP_W - w) / 2, (CLIP_H - h) / 2, w, h);
-  if (capa && animando) g.drawImage(capa, 0, 0, capa.width, capa.height, (CLIP_W - w) / 2, (CLIP_H - h) / 2, w, h);  // con el festejo
+  if (capa && animando) {  // con el festejo: la capa cubre toda la ventana, se toma sólo el pedazo de la cancha
+    const r = cancha.getBoundingClientRect(), dpr = capa.width / innerWidth;
+    g.drawImage(capa, r.left * dpr, r.top * dpr, r.width * dpr, r.height * dpr, (CLIP_W - w) / 2, (CLIP_H - h) / 2, w, h);
+  }
   const cuadro = new VideoFrame(lienzoClip, { timestamp: Math.round((ahora - origenClip) * 1000) });
   codificador.encode(cuadro, { keyFrame: cuadroClip % CLIP_FPS === 0 });  // un cuadro clave por segundo
   cuadro.close();
@@ -538,7 +550,7 @@ function grabarCuadro(ahora) {
 function revisarClips() {
   const quiero = ajustes.clips !== false && enSala && !!canchaDelJuego();
   if (quiero && !codificador) prenderClips();
-  else if (!quiero && codificador && !enSala) apagarClips();
+  else if (!quiero && codificador && (!enSala || ajustes.clips === false)) apagarClips();  // también si lo apagan en Ajustes
 }
 setInterval(revisarClips, 2000);
 

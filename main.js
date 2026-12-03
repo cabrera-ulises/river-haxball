@@ -518,7 +518,8 @@ async function mandarRec(ruta, tipo) {
     fs.mkdirSync(entrantes, { recursive: true });
     const destino = path.join(entrantes, path.basename(ruta));
     fs.writeFileSync(destino + ".json", JSON.stringify({ tipo, quien }));
-    fs.copyFileSync(ruta, destino);
+    fs.copyFileSync(ruta, destino + ".parte");  // primero con otro nombre: el bot no la agarra a medio copiar
+    fs.renameSync(destino + ".parte", destino);
     return { ok: true, mensaje: "Listo: River Bot la sube a #recs y la analiza en unos segundos." };
   }
   // a mano: el título copiado, la carpeta con la rec y #recs abierto en Discord
