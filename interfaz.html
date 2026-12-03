@@ -25,9 +25,8 @@ svg.lleno{fill:currentColor;stroke:none}
 /* ---------- riel ---------- */
 .riel{position:fixed;left:0;top:0;bottom:0;width:var(--riel);background:var(--negro);display:flex;flex-direction:column;
   align-items:center;padding:14px 0 12px;gap:6px;border-right:1px solid #000;z-index:3}
-.escudo{position:relative;width:var(--riel);height:58px;display:grid;place-items:center;overflow:hidden;margin-bottom:8px}
-.escudo::before{content:"";position:absolute;top:-20px;bottom:-20px;left:31px;width:16px;background:var(--rojo);transform:skewX(-33deg)}
-.escudo img{position:relative;width:42px;height:42px}
+.escudo{width:var(--riel);height:58px;display:grid;place-items:center;margin-bottom:8px}
+.escudo img{width:44px;height:44px}
 .nav{position:relative;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;color:var(--gris);transition:background .15s,color .15s}
 .nav:hover{background:var(--tarjeta);color:var(--blanco)}
 .nav.activo{background:var(--tarjeta2);color:var(--blanco)}
@@ -126,7 +125,7 @@ kbd{display:inline-block;min-width:30px;text-align:center;padding:2px 6px;border
 </head>
 <body>
 <nav class="riel" aria-label="River Haxball">
-  <div class="escudo"><img src="recursos/escudo.png" alt="River Camp #5"></div>
+  <div class="escudo"><img src="recursos/logo.png" alt="River Haxball"></div>
   <button class="nav" data-panel="jugar" title="Jugar" aria-label="Jugar">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5l3.6 2.6-1.4 4.2H9.8L8.4 10.1z"/><path d="M12 3v4.5M20.5 9.5l-4.9.6M17.3 19.3l-3.1-5M6.7 19.3l3.1-5M3.5 9.5l4.9.6"/></svg></button>
   <button class="nav" data-panel="graficos" title="Gráficos" aria-label="Gráficos">

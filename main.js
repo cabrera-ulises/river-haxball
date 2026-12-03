@@ -37,7 +37,7 @@ let estadoDiscord = "apagado";
 const presencia = new Presencia((estado) => { estadoDiscord = estado; interfaz?.webContents.send("discord", estado); });
 let partido = { enSala: false, nombre: "", desde: null, rojo: 0, azul: 0, equipo: null };
 function actualizarPresencia() {
-  const base = { assets: { large_image: `${PAGINA}/img/escudo.png`, large_text: "River Camp #5" },
+  const base = { assets: { large_image: `${PAGINA}/img/river-haxball.png`, large_text: "River Haxball · River Camp #5" },
                  buttons: [{ label: "River Camp #5", url: PAGINA }] };
   if (!partido.enSala) return presencia.poner({ ...base, details: "Buscando sala" });
   const equipo = { rojo: "Rojo", azul: "Azul" }[partido.equipo];
