@@ -381,3 +381,37 @@ function mostrarSilenciados() {  // al cambiar la lista se revisa todo de nuevo
     p.classList.toggle("river-silenciado", lista.includes(quienDijo(p)));
   }
 }
+
+// ---------- tu ping al chat: doble clic en el gráfico de ping (abajo, al lado del chat) ----------
+// Sirve para reclamar en un ofi: manda ping, ping máximo, FPS y los paquetes perdidos (las barritas rojas del gráfico).
+function paquetesPerdidos(vista) {
+  const lienzo = vista.querySelector("canvas");
+  if (!lienzo || !lienzo.width) return null;
+  try {
+    const g = lienzo.getContext("2d"), alto = lienzo.height;
+    const fila = g.getImageData(0, alto - 1, lienzo.width, 1).data;  // la base de cada barra
+    let rojas = 0, antes = false;
+    for (let x = 0; x < lienzo.width; x++) {
+      const [r, v, a] = [fila[x * 4], fila[x * 4 + 1], fila[x * 4 + 2]];
+      const roja = r > 150 && v < 90 && a < 90;
+      if (roja && !antes) rojas++;  // cuenta barras, no píxeles
+      antes = roja;
+    }
+    return rojas;
+  } catch { return null; }
+}
+document.addEventListener("dblclick", (e) => {
+  const vista = e.target.closest?.(".stats-view");
+  if (!vista) return;
+  const dato = (hook) => vista.querySelector(`[data-hook="${hook}"]`)?.textContent.trim();
+  const ping = dato("ping"), max = dato("max-ping"), fps = dato("fps"), perdidos = paquetesPerdidos(vista);
+  const partes = ping ? [`Ping ${ping}`, max && `máx ${max}`, fps && `FPS ${fps}`] : [vista.innerText.replace(/\s+/g, " ").trim()];
+  if (perdidos !== null) partes.push(`paquetes perdidos ${perdidos}`);
+  const texto = partes.filter(Boolean).join(" · ").slice(0, 140);
+  const campo = document.querySelector(ENTRADA_CHAT);
+  if (!campo || !texto) return;
+  campo.value = texto;
+  const mandar = document.querySelector('[data-hook="send"]');
+  if (mandar) mandar.click();
+  else campo.focus();  // si Haxball no tiene el botón, queda escrito y lo mandás con Enter
+}, true);
