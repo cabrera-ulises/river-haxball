@@ -94,26 +94,36 @@ async function estadoBot() {
 }
 
 // Dónde está River Bot: primero lo que dejó anotado él mismo al abrirse (%APPDATA%\RiverBot\ubicacion.json),
-// después la carpeta elegida en Ajustes y las carpetas de al lado de esta app.
+// después la carpeta elegida en Ajustes, donde lo deja el instalador y las carpetas de al lado de esta app.
+// Sirve la carpeta del programa instalado (RiverBot.exe y bot\bot.py) o la de antes (todo suelto, con bot.py).
+const esCarpetaBot = (c) => fs.existsSync(path.join(c, "bot", "bot.py")) || fs.existsSync(path.join(c, "bot.py"));
 function ubicacionAnotada() {
   try {
     const u = JSON.parse(fs.readFileSync(path.join(app.getPath("appData"), "RiverBot", "ubicacion.json"), "utf8"));
-    if (u.carpeta && fs.existsSync(path.join(u.carpeta, "bot.py"))) return u;
+    if (u.carpeta && esCarpetaBot(u.carpeta)) return u;
   } catch { /* todavía no se abrió nunca */ }
   return null;
 }
 function buscarCarpetaBot() {
   const anotada = ubicacionAnotada();
-  const candidatos = [ajustes.carpetaBot, anotada?.carpeta, path.dirname(app.getAppPath()), path.dirname(path.dirname(app.getAppPath())),
+  const instalado = process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, "Programs", "River Bot") : null;
+  const candidatos = [ajustes.carpetaBot, anotada?.carpeta, instalado, path.dirname(app.getAppPath()), path.dirname(path.dirname(app.getAppPath())),
                       path.dirname(process.execPath)].filter(Boolean);
-  return candidatos.find((c) => fs.existsSync(path.join(c, "bot.py"))) || null;
+  return candidatos.find(esCarpetaBot) || null;
+}
+// La carpeta donde River Bot agarra las recs para subirlas: la que anotó él (Documentos\River Bot\Recs para subir)
+// o, en un River Bot de antes, recs_entrantes al lado de bot.py.
+function carpetaRecsParaSubir(c) {
+  const anotada = ubicacionAnotada();
+  if (anotada?.recs_para_subir && path.resolve(anotada.carpeta) === path.resolve(c)) return anotada.recs_para_subir;
+  return path.join(c, "recs_entrantes");
 }
 async function elegirCarpetaBot() {
-  const r = await dialog.showOpenDialog(ventana, { title: "¿Dónde está la carpeta de River Bot? (la que tiene bot.py)", properties: ["openDirectory"] });
+  const r = await dialog.showOpenDialog(ventana, { title: "¿Dónde está River Bot? (la carpeta donde está instalado)", properties: ["openDirectory"] });
   if (r.canceled || !r.filePaths[0]) return null;
   const c = r.filePaths[0];
-  if (!fs.existsSync(path.join(c, "bot.py"))) {
-    dialog.showMessageBox(ventana, { type: "warning", message: "En esa carpeta no está bot.py.", detail: "Elegí la carpeta donde tenés River Bot (bot.py, RiverBot.pyw, el .env…)." });
+  if (!esCarpetaBot(c)) {
+    dialog.showMessageBox(ventana, { type: "warning", message: "Ahí no está River Bot.", detail: "Elegí la carpeta donde está instalado River Bot (la que tiene RiverBot.exe). Si lo instalaste con el setup, está en AppData\\Local\\Programs\\River Bot." });
     return null;
   }
   ajustes.carpetaBot = c;
@@ -128,9 +138,10 @@ function formasDeAbrir(c) {
   if (anotada && path.resolve(anotada.carpeta) === path.resolve(c) && Array.isArray(anotada.comando) && anotada.comando[0]) {
     formas.push(anotada.comando);  // el mismo Python (o el .exe) con el que River Bot ya se abrió bien
   }
-  const exe = path.join(c, "RiverBot.exe"), pyw = path.join(c, "RiverBot.pyw");
+  const exe = path.join(c, "RiverBot.exe");
+  const pyw = [path.join(c, "escritorio", "RiverBot.pyw"), path.join(c, "RiverBot.pyw")].find((x) => fs.existsSync(x)) || "";
   if (fs.existsSync(exe)) formas.push([exe]);
-  if (fs.existsSync(pyw)) {
+  if (pyw) {
     if (process.platform === "win32") formas.push(["pythonw", pyw], ["pyw", pyw]);
     else formas.push(["python3", pyw]);
   }
@@ -168,9 +179,9 @@ async function abrirRiverBot(verVentana) {
       await esperar(1000);
       if ((await estadoBot()).estado !== "cerrado") return { ok: true };
     }
-    return { ok: false, mensaje: "River Bot no se abrió. Abrilo una vez con doble clic en RiverBot.pyw (o RiverBot.exe) para ver qué pasa; si hay un error queda en logs/error_app.log." };
+    return { ok: false, mensaje: "River Bot no se abrió. Abrilo una vez desde su acceso directo para ver qué pasa; si hay un error queda en Documentos\\River Bot\\Registros\\error_app.log." };
   }
-  return { ok: false, mensaje: "No pude abrir River Bot (" + errores.join(" · ") + "). ¿Está instalado Python? Probá abrir RiverBot.pyw con doble clic." };
+  return { ok: false, mensaje: "No pude abrir River Bot (" + errores.join(" · ") + "). Probá abrirlo desde su acceso directo, o reinstalalo con RiverBot-Setup.exe." };
 }
 
 // ---------- ventana ----------
@@ -476,7 +487,7 @@ function avisarPartido(p, min) {
 }
 
 // ---------- la rec del partido: cuando Haxball la baja, la app pregunta qué hacer ----------
-// En la PC donde corre River Bot, la deja en su carpeta recs_entrantes y el bot la sube a #recs y la analiza.
+// En la PC donde corre River Bot, la deja en su carpeta «Recs para subir» y el bot la sube a #recs y la analiza.
 // En las demás abre #recs en Discord y la carpeta con la rec, para arrastrarla (la app no lleva ninguna clave).
 const carpetaRecs = () => path.join(carpetaBase(), "Recs");
 const TITULOS_REC = { ofi: "🏆 Rec del ofi", amistoso: "🤝 Rec del amistoso", entrenamiento: "🏋️ Rec del entrenamiento" };
@@ -514,7 +525,7 @@ async function mandarRec(ruta, tipo) {
   const quien = (await miNickEnHaxball()) || "alguien";
   const c = buscarCarpetaBot(), { estado } = await estadoBot();
   if (c && ["conectado", "prendiendo", "reconectando"].includes(estado)) {
-    const entrantes = path.join(c, "recs_entrantes");
+    const entrantes = carpetaRecsParaSubir(c);
     fs.mkdirSync(entrantes, { recursive: true });
     const destino = path.join(entrantes, path.basename(ruta));
     fs.writeFileSync(destino + ".json", JSON.stringify({ tipo, quien }));
