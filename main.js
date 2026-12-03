@@ -1,5 +1,6 @@
-// River Haxball: Haxball oficial adentro, con la barra de River arriba (hinchada y River Bot).
-// El juego no se toca: el clic en tu nick y el cartel del medio para la SS quedan como en Haxball normal.
+// River Haxball: el Haxball oficial adentro, con la interfaz de River alrededor
+// (riel a la izquierda con paneles: Jugar, Hinchada, Gráficos, River Bot y Ajustes).
+// El juego en sí no se toca: las salas, el clic en tu nick y el cartel del medio para la SS quedan igual.
 const { app, BaseWindow, WebContentsView, ipcMain, shell, dialog, nativeImage } = require("electron");
 const path = require("path");
 const fs = require("fs");
@@ -8,44 +9,59 @@ const { spawn } = require("child_process");
 const { pathToFileURL } = require("url");
 
 const HAXBALL = process.env.RIVERHAX_URL || "https://www.haxball.com/play";  // RIVERHAX_URL solo para probar
-const ALTO_BARRA = 46;
+const RIEL = 68, PANEL = 400;
 const PUERTO_BOT = 47555;
-const EXTENSIONES = [".mp3", ".ogg", ".wav", ".m4a", ".aac", ".flac", ".opus"];
+const AUDIO = [".mp3", ".ogg", ".wav", ".m4a", ".aac", ".flac", ".opus", ".webm"];
+const TIPOS = { canciones: ["canciones"], gol: ["efectos", "gol"], bienvenida: ["efectos", "bienvenida"] };
 
-let ventana, barra, juego, pantallaCompleta = false, desplegada = false;
-const ALTO_DESPLEGADA = 420;  // mientras hay un menú abierto, la barra (transparente) baja sobre el juego
-
-// ---------- ajustes (se guardan en la carpeta de datos de la app) ----------
-const ARCHIVO_AJUSTES = () => path.join(app.getPath("userData"), "ajustes.json");
-const AJUSTES_BASE = { volumen: 0.6, golAutomatico: true, mezclar: true, carpetaBot: "", nickManual: "", marcarVos: true };
+// ---------- ajustes (se leen antes de arrancar: los FPS ilimitados se prenden al iniciar) ----------
+const AJUSTES_BASE = {
+  volumen: 0.6, volumenEfectos: 0.9, transicion: 3, golAutomatico: true,
+  preset: "equilibrado", fpsIlimitados: false, fuegosBienvenida: true, festejoGol: true,
+  carpetaBot: "", nickManual: "", marcarVos: true, salasRecientes: [],
+};
+const RUTA_AJUSTES = path.join(app.getPath("userData"), "ajustes.json");
 let ajustes = { ...AJUSTES_BASE };
-
-function leerAjustes() {
-  try { ajustes = { ...AJUSTES_BASE, ...JSON.parse(fs.readFileSync(ARCHIVO_AJUSTES(), "utf8")) }; } catch { /* primera vez */ }
+try { ajustes = { ...AJUSTES_BASE, ...JSON.parse(fs.readFileSync(RUTA_AJUSTES, "utf8")) }; } catch { /* primera vez */ }
+const FPS_AL_ARRANCAR = ajustes.fpsIlimitados;
+if (FPS_AL_ARRANCAR) {  // sin tope de cuadros (como "FPS ilimitados" de otros clientes); usa más placa de video
+  app.commandLine.appendSwitch("disable-frame-rate-limit");
+  app.commandLine.appendSwitch("disable-gpu-vsync");
 }
-function guardarAjustes() {
-  try { fs.writeFileSync(ARCHIVO_AJUSTES(), JSON.stringify(ajustes, null, 2)); } catch { /* no es grave */ }
-}
+const guardarAjustes = () => { try { fs.writeFileSync(RUTA_AJUSTES, JSON.stringify(ajustes, null, 2)); } catch { /* no es grave */ } };
 
-// ---------- canciones de la hinchada (las pone el usuario) ----------
-function carpetaCanciones() {
-  const c = path.join(app.getPath("documents"), "River Haxball", "canciones");
-  if (!fs.existsSync(c)) {
-    fs.mkdirSync(c, { recursive: true });
-    fs.writeFileSync(path.join(c, "LEEME.txt"),
-      "Poné acá tus canciones de la hinchada (mp3, ogg, wav o m4a).\r\n" +
-      "Las que empiecen con \"gol\" (por ejemplo gol-river.mp3) suenan cuando mete tu equipo.\r\n" +
-      "Después tocá el botón de recargar en la barra de River Haxball.\r\n");
-  }
+let ventana, interfaz, juego, panelAbierto = false, pantallaCompleta = false;
+
+// ---------- archivos de la hinchada (canciones y efectos que sube el usuario) ----------
+const carpetaBase = () => path.join(app.getPath("documents"), "River Haxball");
+function carpeta(tipo) {
+  const c = path.join(carpetaBase(), ...(TIPOS[tipo] || TIPOS.canciones));
+  fs.mkdirSync(c, { recursive: true });
   return c;
 }
-function listarCanciones() {
-  const c = carpetaCanciones();
+function listar(tipo) {
+  const c = carpeta(tipo);
   return fs.readdirSync(c)
-    .filter((f) => EXTENSIONES.includes(path.extname(f).toLowerCase()))
+    .filter((f) => AUDIO.includes(path.extname(f).toLowerCase()))
     .sort((a, b) => a.localeCompare(b, "es"))
-    .map((f) => ({ nombre: path.parse(f).name, url: pathToFileURL(path.join(c, f)).href,
-                   gol: /^gol/i.test(f) }));
+    .map((f) => ({ nombre: path.parse(f).name, archivo: f, url: pathToFileURL(path.join(c, f)).href }));
+}
+function nombreLibre(c, archivo) {
+  const { name, ext } = path.parse(archivo);
+  let destino = path.join(c, archivo), n = 2;
+  while (fs.existsSync(destino)) destino = path.join(c, `${name} (${n++})${ext}`);
+  return destino;
+}
+function agregar(tipo, rutas) {
+  const c = carpeta(tipo);
+  let ok = 0;
+  for (const r of rutas || []) {
+    if (!r || !AUDIO.includes(path.extname(r).toLowerCase()) || !fs.existsSync(r)) continue;
+    if (path.dirname(path.resolve(r)) === path.resolve(c)) continue;  // ya está
+    fs.copyFileSync(r, nombreLibre(c, path.basename(r)));
+    ok++;
+  }
+  return ok;
 }
 
 // ---------- River Bot (habla con la app RiverBot por el puerto local) ----------
@@ -56,48 +72,39 @@ function hablarConBot(orden) {
     s.setTimeout(1500);
     s.on("connect", () => s.write(orden + "\n"));
     s.on("data", (d) => (respuesta += d));
-    s.on("end", () => listo(respuesta));
     s.on("close", () => listo(respuesta || null));
     s.on("timeout", () => { s.destroy(); listo(null); });
     s.on("error", () => listo(null));
   });
 }
-
 async function estadoBot() {
   const r = await hablarConBot("estado");
-  if (!r) return { estado: "cerrado", texto: "River Bot cerrado" };
-  try { return JSON.parse(r); } catch { return { estado: "cerrado", texto: "River Bot cerrado" }; }
+  try { return r ? JSON.parse(r) : { estado: "cerrado" }; } catch { return { estado: "cerrado" }; }
 }
-
 function buscarCarpetaBot() {
   const candidatos = [ajustes.carpetaBot, path.dirname(app.getAppPath()), path.dirname(path.dirname(app.getAppPath())),
                       path.dirname(process.execPath)].filter(Boolean);
   return candidatos.find((c) => fs.existsSync(path.join(c, "bot.py"))) || null;
 }
-
 async function abrirRiverBot() {
-  let carpeta = buscarCarpetaBot();
-  if (!carpeta) {
-    const r = await dialog.showOpenDialog(ventana, {
-      title: "¿Dónde está la carpeta de River Bot?", properties: ["openDirectory"],
-      message: "Elegí la carpeta donde está bot.py (y RiverBot.exe o RiverBot.pyw).",
-    });
+  let c = buscarCarpetaBot();
+  if (!c) {
+    const r = await dialog.showOpenDialog(ventana, { title: "¿Dónde está la carpeta de River Bot?", properties: ["openDirectory"] });
     if (r.canceled || !r.filePaths[0]) return false;
-    carpeta = r.filePaths[0];
-    if (!fs.existsSync(path.join(carpeta, "bot.py"))) {
+    c = r.filePaths[0];
+    if (!fs.existsSync(path.join(c, "bot.py"))) {
       dialog.showMessageBox(ventana, { type: "warning", message: "En esa carpeta no está bot.py." });
       return false;
     }
-    ajustes.carpetaBot = carpeta;
+    ajustes.carpetaBot = c;
     guardarAjustes();
   }
-  const exe = path.join(carpeta, "RiverBot.exe");
-  const pyw = path.join(carpeta, "RiverBot.pyw");
-  const opciones = { cwd: carpeta, detached: true, stdio: "ignore", windowsHide: true };
+  const exe = path.join(c, "RiverBot.exe"), pyw = path.join(c, "RiverBot.pyw");
+  const opciones = { cwd: c, detached: true, stdio: "ignore", windowsHide: true };
   try {
     if (fs.existsSync(exe)) spawn(exe, ["--bandeja"], opciones).unref();
     else if (fs.existsSync(pyw)) spawn(process.platform === "win32" ? "pythonw" : "python3", [pyw, "--bandeja"], opciones).unref();
-    else throw new Error("No encontré RiverBot.exe ni RiverBot.pyw en " + carpeta);
+    else throw new Error("No encontré RiverBot.exe ni RiverBot.pyw en " + c);
     return true;
   } catch (e) {
     dialog.showMessageBox(ventana, { type: "error", message: "No pude abrir River Bot.", detail: String(e.message || e) });
@@ -108,15 +115,11 @@ async function abrirRiverBot() {
 // ---------- ventana ----------
 function acomodar() {
   const [ancho, alto] = ventana.getContentSize();
-  const arriba = pantallaCompleta ? 0 : ALTO_BARRA;
-  barra.setBounds({ x: 0, y: 0, width: ancho, height: pantallaCompleta ? 0 : desplegada ? Math.min(alto, ALTO_DESPLEGADA) : ALTO_BARRA });
-  juego.setBounds({ x: 0, y: arriba, width: ancho, height: Math.max(0, alto - arriba) });
+  const izquierda = pantallaCompleta ? 0 : RIEL;
+  interfaz.setBounds({ x: 0, y: 0, width: pantallaCompleta ? 0 : (panelAbierto ? RIEL + PANEL : RIEL), height: alto });
+  juego.setBounds({ x: izquierda, y: 0, width: Math.max(0, ancho - izquierda), height: alto });
 }
-
-function esHaxball(url) {
-  try { return /(^|\.)haxball\.com$/i.test(new URL(url).hostname) || url.startsWith(HAXBALL); }
-  catch { return false; }
-}
+const esHaxball = (url) => { try { return /(^|\.)haxball\.com$/i.test(new URL(url).hostname) || url.startsWith(HAXBALL); } catch { return false; } };
 
 function abrirSala(texto) {
   const t = String(texto || "").trim();
@@ -125,89 +128,131 @@ function abrirSala(texto) {
   if (codigo) return juego.webContents.loadURL(`https://www.haxball.com/play?c=${codigo}`);
   if (esHaxball(t)) return juego.webContents.loadURL(t);
 }
+function anotarSala(url) {
+  const codigo = String(url).match(/[?&]c=([\w-]+)/)?.[1];
+  if (!codigo) return;
+  ajustes.salasRecientes = [{ codigo, cuando: Date.now(), nombre: ajustes.salasRecientes.find((s) => s.codigo === codigo)?.nombre || "" },
+                            ...ajustes.salasRecientes.filter((s) => s.codigo !== codigo)].slice(0, 10);
+  guardarAjustes();
+  interfaz.webContents.send("ajustes", ajustes);
+}
 
 function atajos(evento, tecla) {
   if (tecla.type !== "keyDown") return;
   const mapa = { F7: "pausa", F8: "siguiente", F9: "gol" };
-  if (mapa[tecla.key]) { evento.preventDefault(); barra.webContents.send("atajo", mapa[tecla.key]); }
+  if (mapa[tecla.key]) { evento.preventDefault(); interfaz.webContents.send("atajo", mapa[tecla.key]); }
   if (tecla.key === "F11") { evento.preventDefault(); pantallaCompleta = !pantallaCompleta; ventana.setFullScreen(pantallaCompleta); acomodar(); }
 }
 
-function crearVentana() {
-  const icono = nativeImage.createFromPath(path.join(__dirname, "recursos", "icono.png"));
-  ventana = new BaseWindow({ width: 1366, height: 820, minWidth: 960, minHeight: 600, backgroundColor: "#0b0b0b",
-                             title: "River Haxball", icon: icono, autoHideMenuBar: true });
-  ventana.setMenu?.(null);
+function aLosMarcos(canal, dato) {  // el juego vive en un iframe: hay que mandarle a cada marco
+  for (const marco of juego.webContents.mainFrame.framesInSubtree) { try { marco.send(canal, dato); } catch { /* se fue */ } }
+}
 
-  barra = new WebContentsView({ webPreferences: { preload: path.join(__dirname, "preload-barra.js"),
-                                                  contextIsolation: true, sandbox: true } });
-  barra.setBackgroundColor("#00000000");  // transparente: así los menús pueden bajar sobre el juego
-  juego = new WebContentsView({ webPreferences: { preload: path.join(__dirname, "preload-juego.js"),
-                                                  contextIsolation: true, sandbox: true,
-                                                  nodeIntegrationInSubFrames: true } });  // el preload entra también al iframe del juego
+function crearVentana() {
+  ventana = new BaseWindow({ width: 1440, height: 860, minWidth: 1000, minHeight: 620, backgroundColor: "#0b0b0b",
+                             title: "River Haxball", autoHideMenuBar: true,
+                             icon: nativeImage.createFromPath(path.join(__dirname, "recursos", "icono.png")) });
+  ventana.setMenu?.(null);
+  interfaz = new WebContentsView({ webPreferences: { preload: path.join(__dirname, "preload-interfaz.js"), contextIsolation: true, sandbox: true,
+                                                     backgroundThrottling: false } });  // los fundidos siguen aunque la ventana quede atrás
+  interfaz.setBackgroundColor("#00000000");
+  juego = new WebContentsView({ webPreferences: { preload: path.join(__dirname, "preload-juego.js"), contextIsolation: true, sandbox: true,
+                                                  nodeIntegrationInSubFrames: true, backgroundThrottling: false } });
   ventana.contentView.addChildView(juego);
-  ventana.contentView.addChildView(barra);
-  barra.webContents.loadFile(path.join(__dirname, "barra.html"));
+  ventana.contentView.addChildView(interfaz);
+  interfaz.webContents.loadFile(path.join(__dirname, "interfaz.html"));
   juego.webContents.loadURL(HAXBALL);
   acomodar();
   ventana.on("resize", acomodar);
   ventana.on("closed", () => app.quit());
 
-  // links de afuera (Discord, YouTube...) se abren en el navegador; Haxball queda adentro
   const afuera = (url) => { if (!esHaxball(url)) { shell.openExternal(url); return true; } return false; };
   juego.webContents.setWindowOpenHandler(({ url }) => { if (!afuera(url)) juego.webContents.loadURL(url); return { action: "deny" }; });
   juego.webContents.on("will-navigate", (e, url) => { if (afuera(url)) e.preventDefault(); });
-  barra.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: "deny" }; });
+  juego.webContents.on("did-navigate", (e, url) => anotarSala(url));
+  juego.webContents.on("did-navigate-in-page", (e, url) => anotarSala(url));
+  interfaz.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: "deny" }; });
   juego.webContents.on("before-input-event", atajos);
-  barra.webContents.on("before-input-event", atajos);
-  juego.webContents.on("page-title-updated", (e, titulo) => ventana.setTitle(titulo ? `River Haxball · ${titulo}` : "River Haxball"));
+  interfaz.webContents.on("before-input-event", atajos);
+  juego.webContents.on("page-title-updated", (e, t) => ventana.setTitle(t ? `River Haxball · ${t}` : "River Haxball"));
 }
 
-// ---------- lo que pide la barra y el juego ----------
-ipcMain.handle("ajustes", () => ajustes);
+// ---------- lo que piden la interfaz y el juego ----------
+ipcMain.handle("ajustes", () => ({ ...ajustes, fpsActivos: FPS_AL_ARRANCAR }));
 ipcMain.handle("guardar-ajustes", (e, cambios) => {
   Object.assign(ajustes, cambios);
   guardarAjustes();
-  for (const marco of juego.webContents.mainFrame.framesInSubtree) {  // el juego vive en un iframe adentro
-    try { marco.send("ajustes", ajustes); } catch { /* marco que se fue */ }
-  }
-  return ajustes;
+  aLosMarcos("ajustes", ajustes);
+  return { ...ajustes, fpsActivos: FPS_AL_ARRANCAR };
 });
-ipcMain.handle("canciones", () => listarCanciones());
-ipcMain.handle("abrir-canciones", () => shell.openPath(carpetaCanciones()));
+ipcMain.handle("listar", (e, tipo) => listar(tipo));
+ipcMain.handle("agregar", (e, tipo, rutas) => agregar(tipo, rutas));
+ipcMain.handle("agregar-dialogo", async (e, tipo) => {
+  const r = await dialog.showOpenDialog(ventana, {
+    title: tipo === "canciones" ? "Agregar canciones de la hinchada" : "Agregar sonido",
+    properties: ["openFile", "multiSelections"], filters: [{ name: "Audio", extensions: AUDIO.map((x) => x.slice(1)) }],
+  });
+  return r.canceled ? 0 : agregar(tipo, r.filePaths);
+});
+ipcMain.handle("borrar", async (e, tipo, archivo) => {
+  const ruta = path.join(carpeta(tipo), path.basename(String(archivo)));  // solo dentro de su carpeta
+  if (!fs.existsSync(ruta)) return false;
+  await shell.trashItem(ruta);  // va a la papelera, por si te arrepentís
+  return true;
+});
+ipcMain.handle("abrir-carpeta", (e, tipo) => shell.openPath(carpeta(tipo)));
 ipcMain.handle("estado-bot", () => estadoBot());
 ipcMain.handle("accion-bot", async (e, orden) => {
-  const estado = await estadoBot();
-  if (estado.estado === "cerrado") {
-    if (orden === "prender" || orden === "mostrar") return abrirRiverBot();
-    return false;
-  }
+  if ((await estadoBot()).estado === "cerrado") return orden === "prender" || orden === "mostrar" ? abrirRiverBot() : false;
   return !!(await hablarConBot(orden));
 });
 ipcMain.handle("sala", (e, texto) => { abrirSala(texto); juego.webContents.focus(); });
+ipcMain.handle("panel", (e, abierto) => { panelAbierto = !!abierto; acomodar(); if (!abierto) juego.webContents.focus(); });
 ipcMain.handle("enfocar-juego", () => juego.webContents.focus());
-ipcMain.handle("desplegar", (e, abierto) => { desplegada = !!abierto; acomodar(); });
+ipcMain.handle("pagina-club", () => shell.openExternal("https://cabrera-ulises.github.io/rivercamp"));
+ipcMain.handle("reiniciar-app", () => { app.relaunch(); app.exit(0); });
+ipcMain.handle("probar-festejo", (e, tipo) => aLosMarcos("festejo", { tipo }));
 ipcMain.handle("diagnostico", async () => {
-  // Guarda cómo está armada la pantalla de Haxball, para arreglar el VOS o el gol si un día cambia el juego.
-  const partes = [];
+  // Guarda cómo arma Haxball la pantalla (HTML) y qué dibuja en la cancha durante unos segundos.
+  // Con eso se puede cambiar la cara de las pantallas de Haxball y hacer pelotas, avatar con imagen, estadio y palo.
+  const partes = [`<!-- River Haxball · diagnóstico · ${new Date().toISOString()} -->`];
   for (const marco of juego.webContents.mainFrame.framesInSubtree) {
-    try { partes.push(`<!-- ${marco.url} -->\n` + await marco.executeJavaScript("document.documentElement.outerHTML.slice(0, 300000)")); }
-    catch (err) { partes.push(`<!-- ${marco.url}: ${err} -->`); }
+    try { partes.push(`<!-- MARCO ${marco.url} -->\n` + await marco.executeJavaScript("document.documentElement.outerHTML.slice(0, 400000)")); }
+    catch (err) { partes.push(`<!-- MARCO ${marco.url}: ${err} -->`); }
+    try { partes.push(`<!-- DIBUJO ${marco.url} -->\n` + await marco.executeJavaScript(GRABADOR, true)); }
+    catch (err) { partes.push(`<!-- DIBUJO ${marco.url}: ${err} -->`); }
   }
-  const archivo = path.join(app.getPath("documents"), "River Haxball", "diagnostico.html");
-  fs.mkdirSync(path.dirname(archivo), { recursive: true });
+  const archivo = path.join(carpetaBase(), "diagnostico.html");
+  fs.mkdirSync(carpetaBase(), { recursive: true });
   fs.writeFileSync(archivo, partes.join("\n\n"));
   shell.showItemInFolder(archivo);
   return archivo;
 });
-// eventos del juego (desde el preload): gol, mi equipo
-ipcMain.on("juego", (e, evento) => barra.webContents.send("juego", evento));
+ipcMain.on("juego", (e, evento) => interfaz.webContents.send("juego", evento));
+
+// Graba ~4 segundos de lo que Haxball dibuja en el canvas (círculos, textos, líneas, colores).
+// Corre en el mundo de la página porque ahí es donde Haxball llama al canvas. Después deja todo como estaba.
+const GRABADOR = `new Promise((listo) => {
+  if (!document.querySelector("canvas")) return listo("sin canvas");
+  const P = CanvasRenderingContext2D.prototype, nombres = ["arc","fillText","strokeText","moveTo","lineTo","drawImage",
+    "setTransform","translate","scale","rotate","fill","stroke","beginPath","save","restore","clearRect","fillRect","bezierCurveTo","arcTo"];
+  const orig = {}, log = []; let cuadro = 0;
+  const redondo = (v) => typeof v === "number" ? Math.round(v * 100) / 100 : (typeof v === "string" ? v.slice(0, 40) : (v && v.constructor ? v.constructor.name : v));
+  for (const n of nombres) { orig[n] = P[n]; P[n] = function (...a) {
+    if (log.length < 60000) log.push([cuadro, n, this.canvas.width + "x" + this.canvas.height, String(this.fillStyle), String(this.strokeStyle),
+      this.lineWidth, this.font, ...a.map(redondo)]);
+    return orig[n].apply(this, a); }; }
+  const contar = () => { cuadro++; if (cuadro < 240) requestAnimationFrame(contar); else terminar(); };
+  const terminar = () => { for (const n of nombres) P[n] = orig[n]; listo(JSON.stringify({ cuadros: cuadro, llamadas: log.length, log })); };
+  requestAnimationFrame(contar);
+  setTimeout(terminar, 8000);
+})`;
 
 // ---------- arranque ----------
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on("second-instance", () => { if (ventana) { if (ventana.isMinimized()) ventana.restore(); ventana.focus(); } });
-  app.whenReady().then(() => { leerAjustes(); carpetaCanciones(); crearVentana(); });
+  app.whenReady().then(() => { for (const t of Object.keys(TIPOS)) carpeta(t); crearVentana(); });
   app.on("window-all-closed", () => app.quit());
 }

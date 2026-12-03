@@ -14,7 +14,7 @@ call npm run armar || goto :falla
 echo.
 echo  ======================================================================
 echo   LISTO. El instalador quedo en la carpeta dist:
-echo     dist\River Haxball Setup 1.0.0.exe
+echo     dist\River Haxball Setup 1.1.0.exe
 echo   Instalalo con doble clic: te deja el acceso directo en el escritorio.
 echo  ======================================================================
 echo.

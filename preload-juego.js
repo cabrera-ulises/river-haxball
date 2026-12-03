@@ -2,9 +2,10 @@
 // solo suma el "VOS" al lado de tu nick (sin tapar el clic de la SS) y avisa cuando hay gol.
 const { ipcRenderer } = require("electron");
 
-let ajustes = { marcarVos: true, nickManual: "" };
+let ajustes = { marcarVos: true, nickManual: "", festejoGol: true, fuegosBienvenida: true };
 ipcRenderer.invoke("ajustes").then((a) => { ajustes = a; revisar(); }).catch(() => {});
 ipcRenderer.on("ajustes", (e, a) => { ajustes = a; limpiarVos(); revisar(); });
+ipcRenderer.on("festejo", (e, { tipo }) => { if (document.querySelector("canvas") || listasDeLaSala().length) festejar(tipo, true); });
 
 const avisar = (evento) => ipcRenderer.send("juego", evento);
 
@@ -70,7 +71,7 @@ function equipoDeLista(lista, todas) {
   return todas.length === 3 ? ["rojo", "espectador", "azul"][i] : null;
 }
 
-let miEquipo = null;
+let miEquipo = null, enSala = false;
 
 function marcarYo() {
   const nick = miNick();
@@ -101,6 +102,19 @@ function marcarYo() {
   }
 }
 
+function revisarSala() {
+  const hay = listasDeLaSala().length > 0;
+  if (hay && !enSala) {  // recién entraste a una sala
+    enSala = true;
+    avisar({ tipo: "sala" });
+    festejar("bienvenida");
+  } else if (!hay && enSala) {
+    enSala = false;
+    miEquipo = null;
+    marcador = null;
+  }
+}
+
 // ---------- el marcador (para la canción de gol) ----------
 let marcador = null;
 
@@ -124,6 +138,8 @@ function revisarGoles() {
   if (marcador && m.visible) {
     if (m.rojo === marcador.rojo + 1 && m.azul === marcador.azul) avisar({ tipo: "gol", equipo: "rojo", nuestro: miEquipo === "rojo" });
     if (m.azul === marcador.azul + 1 && m.rojo === marcador.rojo) avisar({ tipo: "gol", equipo: "azul", nuestro: miEquipo === "azul" });
+    const deQuien = m.rojo > marcador.rojo ? "rojo" : m.azul > marcador.azul ? "azul" : null;
+    if (deQuien && deQuien === miEquipo) festejar("gol");
   }
   marcador = m;
 }
@@ -132,7 +148,7 @@ function revisarGoles() {
 let pendiente = false;
 function revisar() {
   pendiente = false;
-  try { ponerEstilos(); marcarYo(); revisarGoles(); } catch { /* que nunca rompa el juego */ }
+  try { ponerEstilos(); revisarSala(); marcarYo(); revisarGoles(); } catch { /* que nunca rompa el juego */ }
 }
 function programar() {
   if (pendiente) return;
@@ -148,3 +164,98 @@ function arrancar() {
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", arrancar);
 else arrancar();
+
+
+// ---------- festejos: fuegos artificiales y la banda de River (capa transparente: no tapa ni un clic) ----------
+let capa = null, particulas = [], cohetes = [], cartel = null, animando = false, finFestejo = 0;
+const COLORES = ["#e30613", "#ffffff", "#ff3b47", "#ffd166", "#ffffff"];
+
+function festejar(tipo, prueba = false) {
+  if (!prueba && tipo === "gol" && !ajustes.festejoGol) return;
+  if (!prueba && tipo === "bienvenida" && !ajustes.fuegosBienvenida) return;
+  if (!document.body) return;
+  if (!capa) {
+    capa = document.createElement("canvas");
+    capa.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483000";
+    document.body.appendChild(capa);
+  }
+  const ahora = performance.now();
+  const dura = tipo === "gol" ? 3800 : 3200;
+  finFestejo = Math.max(finFestejo, ahora + dura);
+  const cuantos = tipo === "gol" ? 9 : 6;
+  for (let i = 0; i < cuantos; i++) setTimeout(() => lanzar(), i * (tipo === "gol" ? 260 : 380));
+  cartel = { texto: tipo === "gol" ? "¡GOL DE RIVER!" : "VAMOS RIVER", desde: ahora, dura: tipo === "gol" ? 2600 : 1800, grande: tipo === "gol" };
+  if (!animando) { animando = true; requestAnimationFrame(dibujar); }
+}
+
+function lanzar() {
+  const W = innerWidth, H = innerHeight;
+  cohetes.push({ x: W * (0.15 + Math.random() * 0.7), y: H + 10, vx: (Math.random() - 0.5) * 1.5,
+                 vy: -(H * 0.012 + Math.random() * H * 0.006), objetivo: H * (0.15 + Math.random() * 0.3),
+                 color: COLORES[Math.floor(Math.random() * COLORES.length)] });
+}
+
+function explotar(c) {
+  const n = 46 + Math.floor(Math.random() * 20);
+  for (let i = 0; i < n && particulas.length < 700; i++) {
+    const ang = (Math.PI * 2 * i) / n + Math.random() * 0.2, vel = 2 + Math.random() * 3.2;
+    particulas.push({ x: c.x, y: c.y, vx: Math.cos(ang) * vel, vy: Math.sin(ang) * vel, vida: 1,
+                      color: Math.random() < 0.7 ? c.color : "#ffffff", r: 1.6 + Math.random() * 1.4 });
+  }
+}
+
+function dibujar(t) {
+  const dpr = devicePixelRatio || 1, W = innerWidth, H = innerHeight;
+  if (capa.width !== Math.round(W * dpr)) { capa.width = Math.round(W * dpr); capa.height = Math.round(H * dpr); }
+  const g = capa.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  g.globalCompositeOperation = "lighter";
+  for (const c of cohetes) {
+    c.x += c.vx; c.y += c.vy; c.vy += 0.05;
+    g.fillStyle = c.color; g.globalAlpha = 0.9;
+    g.beginPath(); g.arc(c.x, c.y, 2.2, 0, Math.PI * 2); g.fill();
+    if (c.y <= c.objetivo || c.vy >= 0) { c.listo = true; explotar(c); }
+  }
+  cohetes = cohetes.filter((c) => !c.listo);
+  for (const p of particulas) {
+    p.x += p.vx; p.y += p.vy; p.vy += 0.045; p.vx *= 0.985; p.vy *= 0.985; p.vida -= 0.012;
+    g.globalAlpha = Math.max(0, p.vida);
+    g.fillStyle = p.color;
+    g.beginPath(); g.arc(p.x, p.y, p.r, 0, Math.PI * 2); g.fill();
+  }
+  particulas = particulas.filter((p) => p.vida > 0);
+  g.globalCompositeOperation = "source-over";
+  if (cartel) dibujarCartel(g, W, H, t);
+  if (cohetes.length || particulas.length || (cartel && t - cartel.desde < cartel.dura) || t < finFestejo) {
+    requestAnimationFrame(dibujar);
+  } else {
+    g.clearRect(0, 0, W, H);
+    animando = false; cartel = null;
+  }
+}
+
+function dibujarCartel(g, W, H, t) {
+  const pasado = t - cartel.desde;
+  if (pasado > cartel.dura) return;
+  const entrada = Math.min(1, pasado / 220), salida = Math.min(1, (cartel.dura - pasado) / 300);
+  const alfa = Math.min(entrada, salida);
+  const tam = cartel.grande ? Math.min(96, W / 9) : Math.min(46, W / 18);
+  g.save();
+  g.globalAlpha = alfa;
+  g.translate(W / 2, H * (cartel.grande ? 0.32 : 0.2));
+  g.font = `900 ${tam}px Impact, "Arial Black", sans-serif`;
+  const ancho = g.measureText(cartel.texto).width;
+  // la banda roja de la camiseta, cruzando por atrás del texto
+  g.save();
+  g.transform(1, 0, -0.55, 1, 0, 0);
+  g.fillStyle = "#e30613";
+  const desliza = (1 - entrada) * -60;
+  g.fillRect(-ancho / 2 - tam * 0.5 + desliza, -tam * 0.78, ancho + tam, tam * 1.15);
+  g.restore();
+  g.fillStyle = "#ffffff";
+  g.textAlign = "center"; g.textBaseline = "middle";
+  g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = 10;
+  g.fillText(cartel.texto, 0, -tam * 0.2);
+  g.restore();
+}
