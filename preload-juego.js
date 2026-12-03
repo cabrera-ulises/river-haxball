@@ -238,7 +238,8 @@ function festejar(tipo, prueba = false) {
   finFestejo = Math.max(finFestejo, ahora + dura);
   const cuantos = tipo === "gol" ? 9 : 6;
   for (let i = 0; i < cuantos; i++) setTimeout(() => lanzar(), i * (tipo === "gol" ? 260 : 380));
-  cartel = { texto: tipo === "gol" ? "GOL" : "VAMOS RIVER", desde: ahora, dura: tipo === "gol" ? 2600 : 1800, grande: tipo === "gol" };
+  cartel = { texto: tipo === "gol" ? "GOL" : "VAMOS RIVER", desde: ahora, dura: tipo === "gol" ? 2600 : 1800, grande: tipo === "gol",
+             gol: tipo === "gol", inicio: Date.now() };
   if (!animando) { animando = true; requestAnimationFrame(dibujar); }
 }
 
@@ -311,6 +312,12 @@ function dibujarCartel(g, W, H, t) {
   g.textAlign = "center"; g.textBaseline = "middle";
   g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = 10;
   g.fillText(cartel.texto, 0, -tam * 0.2);
+  // quién la metió y quién asistió (si la sala lo anunció en el chat hace poco)
+  const sub = cartel.gol ? textoDelGol(cartel.inicio) : "";
+  if (sub) {
+    g.font = `800 ${Math.round(tam * 0.3)}px "Segoe UI", Arial, sans-serif`;
+    g.fillText(sub, 0, tam * 0.58);
+  }
   g.restore();
 }
 
@@ -415,3 +422,51 @@ document.addEventListener("dblclick", (e) => {
   if (mandar) mandar.click();
   else campo.focus();  // si Haxball no tiene el botón, queda escrito y lo mandás con Enter
 }, true);
+
+
+// ---------- quién hizo el gol: lo que anuncia la sala en el chat ----------
+// La sala de River Camp anuncia «⚽ GOL de X · asistencia de Y · 51 km/h»; muchas salas de ligas anuncian algo parecido.
+// Sólo se leen los anuncios de la sala, no lo que escriben los jugadores.
+let ultimoGol = null;
+const GOL_DE = /\b(?:gol(?:azo)?|goal)\b\s*(?:de|del|by|:)\s*/i;
+const ASIST_DE = /\b(?:asistencia|asist\.?|assist(?:ed)?(?:\s+by)?)\s*(?:de|:)?\s*/i;
+// corta el nombre en el primer separador con espacios (« · », « | », « (», « - », «, »); si no hay, en «! »
+function hastaSeparador(t) {
+  const fuertes = [" · ", " | ", " (", " - ", ", ", " ⚽", " 🅰"].map((x) => t.indexOf(x)).filter((x) => x > 0);
+  let fin = fuertes.length ? Math.min(...fuertes) : -1;
+  if (fin < 0) { const m = t.match(/!\s/); fin = m ? m.index : t.length; }
+  return t.slice(0, fin).replace(/[(:]\s*$/, "").trim().slice(0, 40);
+}
+function leerGol(texto) {
+  const m = texto.match(GOL_DE);
+  if (!m) return null;
+  const resto = texto.slice(m.index + m[0].length);
+  const autor = hastaSeparador(resto.split(ASIST_DE)[0]);
+  const a = resto.match(ASIST_DE);
+  const asist = a ? hastaSeparador(resto.slice(a.index + a[0].length)).replace(/\)$/, "") : "";
+  return autor ? { autor, asist } : null;
+}
+const limpiarNombre = (t) => String(t || "").replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}]/gu, "").replace(/\s+/g, " ").trim();
+function revisarAnuncioDeGol(p) {
+  const texto = (p.textContent || "").trim();
+  if (!texto || p.classList.contains("river-nota")) return;
+  const deJugador = /^[^:]{1,30}: /.test(texto) && !p.style.color;  // «Nick: mensaje» = lo escribió alguien
+  if (deJugador || /\ben contra\b|own goal/i.test(texto)) return;
+  const g = leerGol(texto);
+  if (!g) return;
+  const autor = limpiarNombre(g.autor), asist = limpiarNombre(g.asist);
+  if (autor) ultimoGol = { autor, asist, t: Date.now() };
+}
+function textoDelGol(inicio) {
+  if (!ultimoGol || Math.abs(ultimoGol.t - inicio) > 3000) return "";
+  return ultimoGol.asist ? `${ultimoGol.autor}  ·  asist. ${ultimoGol.asist}` : ultimoGol.autor;
+}
+function vigilarChat() {
+  const log = document.querySelector('[data-hook="log-contents"]');
+  if (!log || log.dataset.riverGoles) return;
+  log.dataset.riverGoles = "1";
+  new MutationObserver((cambios) => {
+    for (const c of cambios) for (const n of c.addedNodes) if (n.nodeType === 1 && n.tagName === "P") revisarAnuncioDeGol(n);
+  }).observe(log, { childList: true });
+}
+setInterval(vigilarChat, 1500);
