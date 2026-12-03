@@ -127,6 +127,16 @@ input[type=range]{accent-color:var(--rojo);width:100%}
 .grilla{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
 .grilla .btn{justify-content:center}
 
+/* sala */
+.modos{display:grid;gap:8px}
+.campos{display:grid;gap:12px}
+.campos label{display:grid;gap:6px;font-size:13px;color:var(--gris)}
+.campos label[hidden]{display:none}
+.campos label.opcion{display:flex;color:var(--blanco);font-size:14px}
+.campos .entrada{width:100%;color:var(--blanco)}
+.fila-campos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+select.entrada{appearance:none;background:var(--negro) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%239b9ea6' fill='none' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center}
+
 /* ajustes */
 kbd{display:inline-block;min-width:30px;text-align:center;padding:2px 6px;border-radius:5px;background:var(--tarjeta2);border-bottom:2px solid #000;font:600 12px "Segoe UI",sans-serif}
 .atajos{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;color:var(--gris)}
@@ -162,6 +172,9 @@ body[data-tema=rojo] .nav .punto{border-color:#c4050f}
   <div class="escudo"><img src="recursos/logo.png" alt="River Haxball"></div>
   <button class="nav" data-panel="jugar" title="Jugar" aria-label="Jugar">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5l3.6 2.6-1.4 4.2H9.8L8.4 10.1z"/><path d="M12 3v4.5M20.5 9.5l-4.9.6M17.3 19.3l-3.1-5M6.7 19.3l3.1-5M3.5 9.5l4.9.6"/></svg></button>
+  <button class="nav" data-panel="sala" title="Crear sala" aria-label="Crear sala">
+    <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14M3 9.5h3v5H3M21 9.5h-3v5h3"/><circle cx="12" cy="12" r="2.2"/></svg>
+    <span class="punto" id="puntoSala" hidden></span></button>
   <button class="nav" data-panel="graficos" title="Gráficos" aria-label="Gráficos">
     <svg viewBox="0 0 24 24"><path d="M12 3l1.6 4.9L18.5 9.5l-4.9 1.6L12 16l-1.6-4.9L5.5 9.5l4.9-1.6z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></button>
   <button class="nav" data-panel="bot" title="River Bot" aria-label="River Bot">
@@ -191,6 +204,45 @@ body[data-tema=rojo] .nav .punto{border-color:#c4050f}
       <div id="bloqueFavoritas" hidden><h3>Favoritas</h3><ul class="lista salas" id="favoritas"></ul></div>
       <h3>Salas recientes</h3>
       <ul class="lista salas" id="salas"></ul>
+    </section>
+
+    <!-- SALA (script de host de River Camp) -->
+    <section class="seccion" data-seccion="sala" data-titulo="Crear sala" data-sub="Una sala hosteada desde tu PC, con el script de River Camp.">
+      <form id="formCrearSala">
+        <div class="modos" role="radiogroup" aria-label="Modo de la sala">
+          <button type="button" class="preset" data-modo="ofis" aria-pressed="true"><span class="marca"></span><span><b>Ofis</b><small>Equipos bloqueados, camiseta de River y la rec de todo el partido.</small></span></button>
+          <button type="button" class="preset" data-modo="amis" aria-pressed="false"><span class="marca"></span><span><b>Amis</b><small>Igual que Ofis, para los amistosos.</small></span></button>
+          <button type="button" class="preset" data-modo="trains" aria-pressed="false"><span class="marca"></span><span><b>Trains</b><small>!armar reparte equipos parejos por posición, con un arquero en cada uno.</small></span></button>
+          <button type="button" class="preset" data-modo="sin" aria-pressed="false"><span class="marca"></span><span><b>Sin script</b><small>Una sala común, sin grabar ni anunciar nada.</small></span></button>
+        </div>
+        <h3>La sala</h3>
+        <div class="tarjeta campos">
+          <label>Nombre<input class="entrada" id="salaNombre" maxlength="60" spellcheck="false"></label>
+          <label><span>Contraseña <span class="nota">(opcional)</span></span><input class="entrada" id="salaClave" maxlength="30" spellcheck="false" autocomplete="off"></label>
+          <div class="fila-campos">
+            <label>Lugares<input class="entrada" id="salaMax" type="number" min="2" max="30" value="16"></label>
+            <label id="campoRiver">River juega de<select class="entrada" id="salaRiver"><option value="rojo">Rojo</option><option value="azul">Azul</option></select></label>
+            <label id="campoPorEquipo" hidden>Por equipo<select class="entrada" id="salaPorEquipo"><option>3</option><option>4</option><option selected>5</option><option>7</option></select></label>
+          </div>
+          <label class="opcion" style="border:0;padding-bottom:0"><span class="txt"><b>Pública</b><small>Que aparezca en la lista de salas de Haxball.</small></span>
+            <span class="switch"><input type="checkbox" id="salaPublica"><span></span></span></label>
+        </div>
+        <button class="btn rojo" type="submit" id="crearSala" style="margin-top:14px;width:100%;justify-content:center;height:42px">Crear sala</button>
+        <p class="nota" style="margin-top:10px">Se abre una ventanita de Haxball: pasá el captcha y listo. La sala vive mientras River Haxball esté abierto, y Haxball deja hostear pocas salas por conexión.</p>
+      </form>
+      <div id="salaAbierta" hidden>
+        <div class="tarjeta">
+          <div class="estado-bot"><span class="grande" id="salaPunto"></span><span><b id="salaTitulo">Esperando el captcha</b><small id="salaDetalle"></small></span></div>
+          <div class="clave" id="salaLinkFila" hidden style="margin-top:14px"><code id="salaLink"></code><button class="btn chico" id="copiarLink">Copiar</button></div>
+          <div class="grilla" id="salaBotones">
+            <button class="btn rojo" id="entrarSala" disabled>Entrar a mi sala</button>
+            <button class="btn" id="cerrarSala">Cerrar sala</button>
+          </div>
+          <p class="aviso-bot esperando" id="salaAdmin" hidden></p>
+        </div>
+        <h3>Comandos en el chat</h3>
+        <p class="nota" id="salaComandos" style="margin:0"></p>
+      </div>
     </section>
 
     <!-- REC NUEVA (se abre sola cuando Haxball baja una rec) -->
@@ -366,7 +418,7 @@ function pintarAjustes() {
   $("optFps").checked = aj.fpsIlimitados; $("optFuegos").checked = aj.fuegosBienvenida; $("optFestejo").checked = aj.festejoGol;
   if (document.activeElement !== $("optNick")) $("optNick").value = aj.nickManual || "";
   const preset = Object.keys(PRESETS).find((k) => Object.entries(PRESETS[k]).every(([c, v]) => aj[c] === v));
-  document.querySelectorAll(".preset").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.preset === preset)));
+  document.querySelectorAll("#presets .preset").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.preset === preset)));
   $("avisoReiniciar").classList.toggle("visible", aj.fpsIlimitados !== aj.fpsActivos);
   document.body.dataset.tema = aj.tema || "noche";
   document.querySelectorAll(".tema").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tema === (aj.tema || "noche"))));
@@ -431,7 +483,7 @@ $("optFps").onchange = (e) => guardar({ fpsIlimitados: e.target.checked });
 $("optFuegos").onchange = (e) => guardar({ fuegosBienvenida: e.target.checked });
 $("optFestejo").onchange = (e) => guardar({ festejoGol: e.target.checked });
 $("optNick").onchange = (e) => guardar({ nickManual: e.target.value.trim() });
-document.querySelectorAll(".preset").forEach((b) => (b.onclick = () => guardar(PRESETS[b.dataset.preset])));
+document.querySelectorAll("#presets .preset").forEach((b) => (b.onclick = () => guardar(PRESETS[b.dataset.preset])));
 $("reiniciarApp").onclick = () => river.reiniciarApp();
 $("optAvisos").onchange = (e) => guardar({ avisosPartido: e.target.checked });
 $("optArranque").onchange = (e) => guardar({ arrancarConWindows: e.target.checked });
@@ -473,11 +525,62 @@ document.addEventListener("click", (e) => {
   if (fe) river.probarFestejo(fe.dataset.festejo);
 });
 
+/* ---------- crear sala (script de host de River Camp) ---------- */
+let modoSala = "ofis";
+const NOMBRES_MODO = { ofis: "Ofis", amis: "Amis", trains: "Trains", sin: "Sin script" };
+const COMANDOS_MODO = {
+  ofis: "Todos: !ayuda · !poss · !bb. Admin: !river rojo o !river azul (cambia la camiseta de River, por ejemplo en el entretiempo) · !rec (guarda la rec y sigue grabando).",
+  trains: "Todos: !ayuda · !poss · !afk · !bb. Admin: !armar (equipos parejos por posición) · !rec (guarda la rec).",
+  sin: "Todos: !ayuda · !bb. La sala no graba ni anuncia goles.",
+};
+COMANDOS_MODO.amis = COMANDOS_MODO.ofis;
+function elegirModo(m) {
+  modoSala = m;
+  document.querySelectorAll("[data-modo]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.modo === m)));
+  $("campoRiver").hidden = !(m === "ofis" || m === "amis");
+  $("campoPorEquipo").hidden = m !== "trains";
+  if (!$("salaNombre").dataset.tocado) $("salaNombre").value = `River Camp #5 · ${NOMBRES_MODO[m]}`;
+}
+document.querySelectorAll("[data-modo]").forEach((b) => (b.onclick = () => elegirModo(b.dataset.modo)));
+$("salaNombre").oninput = () => ($("salaNombre").dataset.tocado = "1");
+elegirModo("ofis");
+$("formCrearSala").onsubmit = async (e) => {
+  e.preventDefault();
+  $("crearSala").disabled = true;
+  const r = await river.crearSala({ modo: modoSala, nombre: $("salaNombre").value, clave: $("salaClave").value,
+    maxJugadores: $("salaMax").value, riverEs: $("salaRiver").value, porEquipo: $("salaPorEquipo").value, publica: $("salaPublica").checked });
+  $("crearSala").disabled = false;
+  if (!r.ok) avisar(r.mensaje || "No pude crear la sala.");
+};
+function pintarSala(s) {
+  $("formCrearSala").hidden = !!s;
+  $("salaAbierta").hidden = !s;
+  $("puntoSala").hidden = !s;
+  $("puntoSala").className = "punto " + (s && s.link ? "conectado" : "prendiendo");
+  if (!s) return;
+  $("salaPunto").className = "grande " + (s.link ? "conectado" : "prendiendo");
+  $("salaTitulo").textContent = s.link ? `Sala abierta · ${NOMBRES_MODO[s.modo]}` : "Esperando el captcha";
+  $("salaDetalle").textContent = s.link ? `${s.nombre} · ${s.jugadores} ${s.jugadores === 1 ? "jugador" : "jugadores"}${s.clave ? " · con contraseña" : ""}`
+    : "Pasá el captcha en la ventanita de Haxball que se abrió.";
+  $("salaLinkFila").hidden = !s.link;
+  $("salaLink").textContent = s.link || "";
+  $("entrarSala").disabled = !s.link;
+  $("salaAdmin").hidden = !s.link;
+  $("salaAdmin").textContent = `Sos admin si entrás primero. Si no, escribí !admin ${s.claveAdmin} en el chat (esta clave la ves sólo vos).`;
+  $("salaComandos").textContent = COMANDOS_MODO[s.modo] || "";
+}
+river.alSala(pintarSala);
+river.salaActual().then(pintarSala);
+$("copiarLink").onclick = async () => { await river.copiar($("salaLink").textContent); avisar("Link copiado"); };
+$("entrarSala").onclick = () => { river.sala($("salaLink").textContent); cerrar(); };
+$("cerrarSala").onclick = async () => { $("cerrarSala").disabled = true; await river.cerrarSala(); $("cerrarSala").disabled = false; avisar("Sala cerrada"); };
+
 /* ---------- la rec que bajó Haxball ---------- */
 let recActual = null;
 river.alRec((rec) => {
   recActual = rec;
-  $("recNombre").textContent = rec.nombre;
+  $("recNombre").textContent = rec.nombre + (rec.tipo ? " · grabada por tu sala" : "");
+  document.querySelectorAll("[data-rec]").forEach((b) => b.classList.toggle("rojo", rec.tipo ? b.dataset.rec === rec.tipo : b.dataset.rec === "ofi"));
   $("recAviso").hidden = true;
   document.querySelectorAll("[data-rec]").forEach((b) => (b.disabled = false));
   if (abierta !== "rec") abrir("rec");

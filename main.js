@@ -1,7 +1,7 @@
 // River Haxball: el Haxball oficial adentro, con la interfaz de River alrededor
 // (riel a la izquierda con paneles: Jugar, Gráficos, River Bot y Ajustes).
 // El juego en sí no se toca: las salas, el clic en tu nick y el cartel del medio para la SS quedan igual.
-const { app, BaseWindow, WebContentsView, ipcMain, shell, dialog, nativeImage, nativeTheme, Notification, Tray, Menu, clipboard } = require("electron");
+const { app, BaseWindow, BrowserWindow, WebContentsView, ipcMain, shell, dialog, nativeImage, nativeTheme, Notification, Tray, Menu, clipboard } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const net = require("net");
@@ -13,6 +13,7 @@ const RIEL = 68, PANEL = 400;
 const PUERTO_BOT = 47555;
 const PAGINA = "https://cabrera-ulises.github.io/rivercamp";
 const DATOS_CLUB = process.env.RIVERHAX_DATOS || `${PAGINA}/datos.json`;  // lo que publica River Bot para la página
+const HEADLESS = process.env.RIVERHAX_HEADLESS || "https://www.haxball.com/headless";  // la página oficial para hostear
 
 // ---------- ajustes (se leen antes de arrancar: los FPS ilimitados se prenden al iniciar) ----------
 const AJUSTES_BASE = {
@@ -38,6 +39,8 @@ const RUTA_AJUSTES = path.join(app.getPath("userData"), "ajustes.json");
 let ajustes = { ...AJUSTES_BASE };
 try { ajustes = { ...AJUSTES_BASE, ...JSON.parse(fs.readFileSync(RUTA_AJUSTES, "utf8")) }; } catch { /* primera vez */ }
 const FPS_AL_ARRANCAR = ajustes.fpsIlimitados;
+// Lo recomienda la wiki del headless de Haxball: sin esto a algunos jugadores les cuesta conectarse a la sala que hostea la PC
+app.commandLine.appendSwitch("disable-features", "WebRtcHideLocalIpsWithMdns");
 if (FPS_AL_ARRANCAR) {  // sin tope de cuadros (como "FPS ilimitados" de otros clientes); usa más placa de video
   app.commandLine.appendSwitch("disable-frame-rate-limit");
   app.commandLine.appendSwitch("disable-gpu-vsync");
@@ -530,6 +533,89 @@ async function mandarRec(ruta, tipo) {
 }
 ipcMain.handle("mandar-rec", (e, ruta, tipo) => mandarRec(ruta, tipo));
 
+// ---------- la sala de River Camp (script de host) ----------
+// Se abre la página headless oficial en una ventana chica para que la persona pase el captcha; cuando aparece el link,
+// la ventana se esconde y la sala sigue andando mientras River Haxball esté abierta. Una sola sala a la vez.
+let ventanaSala = null, sala = null;
+const TIPO_DE_MODO = { ofis: "ofi", amis: "amistoso", trains: "entrenamiento" };
+const avisarSala = () => interfaz?.webContents.send("sala", sala);
+const fechaRec = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}-${String(d.getHours()).padStart(2, "0")}h${String(d.getMinutes()).padStart(2, "0")}m`;
+
+async function crearSala(pedido) {
+  if (ventanaSala) return { ok: false, mensaje: "Ya hay una sala abierta: cerrala antes de crear otra." };
+  const modo = ["ofis", "amis", "trains", "sin"].includes(pedido.modo) ? pedido.modo : "sin";
+  if (!datosClub) await traerProximos();
+  const config = {
+    modo, nombre: String(pedido.nombre || "").trim().slice(0, 60) || "River Camp #5",
+    clave: String(pedido.clave || "").trim().slice(0, 30) || null, publica: !!pedido.publica,
+    maxJugadores: Math.max(2, Math.min(30, parseInt(pedido.maxJugadores, 10) || 16)),
+    riverEs: pedido.riverEs === "azul" ? "azul" : "rojo",
+    porEquipo: Math.max(1, Math.min(8, parseInt(pedido.porEquipo, 10) || 5)),
+    claveAdmin: String(1000 + require("crypto").randomInt(9000)),
+    plantel: (datosClub?.plantel || []).map((j) => ({ nombre: j.nombre, posiciones: j.posiciones || [] })),
+  };
+  ventanaSala = new BrowserWindow({
+    width: 480, height: 680, title: "River Haxball · pasá el captcha para crear la sala", autoHideMenuBar: true,
+    backgroundColor: "#121214", icon: nativeImage.createFromPath(RECURSO("icono.png")),
+    webPreferences: { preload: path.join(__dirname, "preload-sala.js"), contextIsolation: true, sandbox: true, backgroundThrottling: false },
+  });
+  ventanaSala.setMenu?.(null);
+  ventanaSala.webContents.on("page-title-updated", (e) => e.preventDefault());
+  ventanaSala.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: "deny" }; });
+  ventanaSala.on("closed", () => { ventanaSala = null; sala = null; avisarSala(); });
+  sala = { modo, nombre: config.nombre, clave: config.clave, claveAdmin: config.claveAdmin, link: null, jugadores: 0, riverEs: config.riverEs };
+  avisarSala();
+  try {
+    await ventanaSala.loadURL(HEADLESS);
+    await ventanaSala.webContents.executeJavaScript(`new Promise((listo, error) => { let n = 0;
+      (function esperar() { if (window.HBInit) return listo(true); if (++n > 300) return error(new Error("no cargó")); setTimeout(esperar, 100); })(); })`);
+    const fuente = fs.readFileSync(path.join(__dirname, "anfitrion.js"), "utf8");
+    await ventanaSala.webContents.executeJavaScript(`${fuente}\nriverCampHost(${JSON.stringify(config)}); true`);
+  } catch (e) {
+    ventanaSala?.destroy();
+    return { ok: false, mensaje: "No pude abrir la página de Haxball para hostear. ¿Hay internet? Probá de nuevo en un rato." };
+  }
+  return { ok: true };
+}
+
+async function cerrarSala() {
+  if (!ventanaSala) return;
+  try { await ventanaSala.webContents.executeJavaScript("window.riverCerrar ? window.riverCerrar() : false"); } catch { /* ya no anda */ }
+  await esperar(600);  // que llegue la rec
+  ventanaSala?.destroy();
+}
+
+function guardarRecDeSala(datos, modo) {
+  if (!(datos instanceof Uint8Array) || datos.length < 200 || datos.length > 60 * 1024 * 1024) return;
+  fs.mkdirSync(carpetaRecs(), { recursive: true });
+  // el mismo formato de nombre que usa Haxball (el bot saca la fecha de ahí)
+  let ruta = path.join(carpetaRecs(), `HBReplay-${fechaRec()}-${modo}.hbr2`);
+  for (let n = 2; fs.existsSync(ruta); n++) ruta = path.join(carpetaRecs(), `HBReplay-${fechaRec()}-${modo} (${n}).hbr2`);
+  fs.writeFileSync(ruta, Buffer.from(datos));
+  if (process.env.RIVERHAX_DEBUG) console.log("[sala] rec", ruta, datos.length);
+  interfaz?.webContents.send("rec", { ruta, nombre: path.basename(ruta), tipo: TIPO_DE_MODO[modo] || null });
+}
+
+ipcMain.on("sala-evento", (e, evento) => {
+  if (!ventanaSala || e.sender !== ventanaSala.webContents || !sala || !evento) return;  // sólo la ventana de la sala
+  if (process.env.RIVERHAX_DEBUG && evento.tipo !== "rec") console.log("[sala]", JSON.stringify(evento));
+  if (evento.tipo === "link" && typeof evento.link === "string" && esHaxball(evento.link)) {
+    sala.link = evento.link;
+    ventanaSala.hide();  // la sala sigue andando escondida
+    mostrarVentana();
+    avisarSala();
+  } else if (evento.tipo === "jugadores") {
+    sala.jugadores = Number(evento.cantidad) || 0;
+    avisarSala();
+  } else if (evento.tipo === "rec") {
+    guardarRecDeSala(evento.datos, sala.modo);
+  }
+});
+ipcMain.handle("crear-sala", (e, pedido) => crearSala(pedido || {}));
+ipcMain.handle("cerrar-sala", async () => { await cerrarSala(); return true; });
+ipcMain.handle("sala-actual", () => sala);
+ipcMain.handle("copiar", (e, texto) => { clipboard.writeText(String(texto || "").slice(0, 500)); return true; });
+
 // ---------- tu clave de Haxball (auth): verla, copiarla, guardarla y restaurarla ----------
 // Haxball la guarda en el navegador de la app. Si se borra, Haxball te da una nueva y las salas con
 // registro (las de las ligas) dejan de reconocerte. Por eso conviene tener una copia.
@@ -620,6 +706,14 @@ if (!app.requestSingleInstanceLock()) {
     setInterval(revisarAvisos, 30 * 1000);
     setInterval(pintarEstadoBot, 10 * 1000);
   });
-  app.on("before-quit", () => presencia.cerrar());
+  let saliendo = false;
+  app.on("before-quit", (e) => {
+    presencia.cerrar();
+    if (ventanaSala && !saliendo) {  // primero se guarda la rec de la sala
+      e.preventDefault();
+      saliendo = true;
+      cerrarSala().finally(() => app.quit());
+    }
+  });
   app.on("window-all-closed", () => { if (!bandeja) app.quit(); });
 }

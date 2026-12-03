@@ -1,7 +1,7 @@
 # River Haxball
 
 Haxball **oficial** adentro de una app con la interfaz de River alrededor: un riel a la izquierda con paneles
-que se abren encima del juego (Jugar, Gráficos, River Bot y Ajustes). Con los paneles cerrados,
+que se abren encima del juego (Jugar, Crear sala, Gráficos, River Bot y Ajustes). Con los paneles cerrados,
 el juego ocupa toda la pantalla. Las salas, el clic en tu nick y el cartel del medio para la SS quedan
 igual que en Haxball normal.
 
@@ -13,6 +13,19 @@ igual que en Haxball normal.
   pregunta: Ofi, Amistoso, Entrenamiento o Solo guardarla. En la PC donde corre River Bot, el bot la sube a #recs y la
   analiza solo; en las demás, la app abre #recs en Discord y la carpeta con la rec para arrastrarla, con el título ya
   copiado. Los entrenamientos se analizan pero no se publican como resultado.
+- **Crear sala** (el ícono de la cancha en el riel): una sala hosteada desde tu PC con el script de River Camp.
+  Elegís el modo, el nombre, la contraseña y los lugares; se abre una ventanita de Haxball, pasás el captcha y la app te
+  da el link para copiar o entrar. La sala vive mientras River Haxball esté abierto (también minimizado o en la bandeja).
+  - **Ofis** y **Amis**: equipos bloqueados, la camiseta de River (blanca con la banda roja) del lado que elijas
+    (`!river rojo` / `!river azul` para cambiarla en el entretiempo) y la rec de todo el partido.
+  - **Trains**: `!armar` reparte equipos parejos por las posiciones del Discord, con un arquero en cada uno; `!afk` te
+    saca del reparto.
+  - **Sin script**: una sala común.
+  - En todos menos Sin script se anuncian los goles con autor, asistencia y km/h, y la rec se graba sola desde el primer
+    partido hasta `!rec` o hasta que cerrás la sala; después sale el cartel de la rec con el tipo ya marcado.
+  - Para todos: `!ayuda`, `!poss` (posesión) y `!bb` (salir). El que entra primero es admin; si no, `!admin` con la clave
+    que te muestra la app (sólo a vos).
+  - Haxball deja hostear pocas salas por conexión: la app abre una a la vez.
 - **Avisos de partido**: una notificación de Windows 30 y 5 minutos antes de cada oficial y amistoso del club;
   a los 5 minutos el ícono de la barra de tareas titila si estás en otra cosa.
 - **Barra de tareas de Windows**: clic derecho en River Haxball → **Volver a la última sala**, **Prender River Bot**
@@ -48,7 +61,7 @@ igual que en Haxball normal.
 
 1. Hace falta **Node.js** (ya lo tenés por el analizador de recs).
 2. Doble clic en **`armar_app.bat`**. La primera vez baja Electron y tarda unos minutos.
-3. En `dist` queda **`River Haxball Setup 1.5.0.exe`**: instalalo y te deja el acceso directo en el escritorio.
+3. En `dist` queda **`River Haxball Setup 1.6.0.exe`**: instalalo y te deja el acceso directo en el escritorio.
    Windows puede decir "protegió su PC" porque no está firmada: «Más información» → «Ejecutar de todas formas».
 
 Para probar cambios sin instalar: `probar_app.bat`.
