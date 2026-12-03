@@ -1,0 +1,46 @@
+{
+  "name": "river-haxball",
+  "productName": "River Haxball",
+  "version": "1.0.0",
+  "description": "Haxball con la barra de River Camp #5: hinchada, VOS y River Bot",
+  "main": "main.js",
+  "author": "River Camp #5",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "armar": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^45.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "ar.rivercamp5.riverhaxball",
+    "productName": "River Haxball",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload-barra.js",
+      "preload-juego.js",
+      "barra.html",
+      "recursos/**"
+    ],
+    "win": {
+      "icon": "recursos/icono.ico",
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "River Haxball",
+      "installerIcon": "recursos/icono.ico",
+      "uninstallerIcon": "recursos/icono.ico"
+    },
+    "publish": null
+  }
+}
