@@ -34,7 +34,7 @@ svg.lleno{fill:currentColor;stroke:none}
 .nav .punto{position:absolute;right:8px;bottom:8px;width:11px;height:11px;border-radius:50%;border:2px solid var(--negro);background:var(--gris2)}
 .espacio{flex:1}
 .punto.conectado{background:var(--verde)}.punto.prendiendo,.punto.reconectando{background:var(--ambar)}
-.punto.caido,.punto.error{background:var(--rojo)}
+.punto.caido,.punto.error{background:var(--rojo)}.punto.viejo{background:var(--ambar)}
 
 /* ---------- panel ---------- */
 .panel{position:fixed;left:var(--riel);top:0;bottom:0;width:var(--panel);background:var(--fondo);border-right:1px solid #000;
@@ -105,10 +105,14 @@ input[type=range]{accent-color:var(--rojo);width:100%}
 .estado-bot{display:flex;align-items:center;gap:14px}
 .estado-bot .grande{width:16px;height:16px;border-radius:50%;background:var(--gris2);flex:none;box-shadow:0 0 0 5px rgba(255,255,255,.04)}
 .estado-bot .grande.conectado{background:var(--verde);box-shadow:0 0 0 5px rgba(35,165,89,.18)}
-.estado-bot .grande.prendiendo,.estado-bot .grande.reconectando{background:var(--ambar);box-shadow:0 0 0 5px rgba(240,178,50,.15)}
+.estado-bot .grande.prendiendo,.estado-bot .grande.reconectando,.estado-bot .grande.viejo{background:var(--ambar);box-shadow:0 0 0 5px rgba(240,178,50,.15)}
 .estado-bot .grande.caido,.estado-bot .grande.error{background:var(--rojo);box-shadow:0 0 0 5px rgba(227,6,19,.18)}
 .estado-bot b{display:block;font:800 28px/1 "Barlow Condensed",sans-serif}
 .estado-bot small{color:var(--gris)}
+.aviso-bot{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:rgba(227,6,19,.12);color:#ffb3b8;font-size:13px;line-height:1.4}
+.aviso-bot.esperando{background:rgba(240,178,50,.12);color:#ffe2a6}
+.carpeta-bot{display:flex;align-items:center;gap:10px}
+.carpeta-bot span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--gris);font-size:13px;direction:rtl;text-align:left}
 .grilla{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
 .grilla .btn{justify-content:center}
 
@@ -192,7 +196,10 @@ kbd{display:inline-block;min-width:30px;text-align:center;padding:2px 6px;border
           <button class="btn" data-orden="apagar">Apagar</button>
           <button class="btn" data-orden="mostrar">Abrir ventana</button>
         </div>
+        <p class="aviso-bot" id="botAviso" hidden></p>
       </div>
+      <h3>Carpeta de River Bot</h3>
+      <div class="carpeta-bot"><span id="carpetaBot">Buscando…</span><button class="btn" id="cambiarCarpetaBot">Cambiar…</button></div>
       <p class="nota" style="margin-top:12px">River Bot es una app aparte: sigue andando aunque cierres River Haxball.</p>
     </section>
 
@@ -201,6 +208,8 @@ kbd{display:inline-block;min-width:30px;text-align:center;padding:2px 6px;border
       <div class="tarjeta" style="padding:4px 16px">
         <label class="opcion"><span class="txt"><b>VOS al lado de mi nick</b><small>En la lista de la sala. El clic en tu nick para la SS sigue igual.</small></span>
           <span class="switch"><input type="checkbox" id="optVos"><span></span></span></label>
+        <label class="opcion"><span class="txt"><b>Sin anuncios</b><small>Saca la columna de publicidad de Haxball y no descarga anuncios.</small></span>
+          <span class="switch"><input type="checkbox" id="optAnuncios"><span></span></span></label>
       </div>
       <h3>Discord</h3>
       <div class="tarjeta" style="padding:4px 16px">
@@ -253,7 +262,7 @@ function abrir(nombre) {
   $("panelSub").textContent = sec.dataset.sub;
   $("panel").hidden = false;
   river.panel(true);
-  if (nombre === "bot") refrescarBot();
+  if (nombre === "bot") { refrescarBot(); pintarCarpetaBot(); }
   if (nombre === "jugar") { pintarProximo(); setTimeout(() => $("link").focus(), 30); }
 }
 function cerrar() {
@@ -274,7 +283,7 @@ const PRESETS = {
   espectaculo: { fpsIlimitados: false, fuegosBienvenida: true, festejoGol: true },
 };
 function pintarAjustes() {
-  $("optVos").checked = aj.marcarVos;
+  $("optVos").checked = aj.marcarVos; $("optAnuncios").checked = aj.sinAnuncios !== false;
   $("optDiscord").checked = aj.discordPresencia; $("optSalaDiscord").checked = aj.discordMostrarSala;
   if (document.activeElement !== $("optAppId")) $("optAppId").value = aj.discordAppId || "";
   $("optFps").checked = aj.fpsIlimitados; $("optFuegos").checked = aj.fuegosBienvenida; $("optFestejo").checked = aj.festejoGol;
@@ -325,6 +334,7 @@ async function pintarProximo() {
   caja.hidden = false;
 }
 $("optVos").onchange = (e) => guardar({ marcarVos: e.target.checked });
+$("optAnuncios").onchange = (e) => guardar({ sinAnuncios: e.target.checked });
 $("optFps").onchange = (e) => guardar({ fpsIlimitados: e.target.checked });
 $("optFuegos").onchange = (e) => guardar({ fuegosBienvenida: e.target.checked });
 $("optFestejo").onchange = (e) => guardar({ festejoGol: e.target.checked });
@@ -355,8 +365,21 @@ const BOT = {
   error: ["No pudo arrancar", (e) => e.problema || "Mirá la ventana de River Bot."],
   apagado: ["Apagado", () => "La app está abierta, el bot está apagado."],
   cerrado: ["Cerrado", () => "La app de River Bot no está abierta. Prender la abre."],
+  viejo: ["Versión vieja", () => "River Bot está abierto pero es de antes: cerralo y abrilo de nuevo."],
 };
+let ocupado = false;  // mientras se está abriendo River Bot no pisar el cartel
+function avisoBot(texto, esperando) {
+  const a = $("botAviso");
+  a.hidden = !texto; a.textContent = texto || ""; a.classList.toggle("esperando", !!esperando);
+}
+async function pintarCarpetaBot() {
+  const c = await river.carpetaBot();
+  $("carpetaBot").textContent = c ? "\u200E" + c + "\u200E" : "No la encontré: elegila con Cambiar…";
+  $("carpetaBot").title = c || "";
+}
+$("cambiarCarpetaBot").onclick = async () => { await river.elegirCarpetaBot(); pintarCarpetaBot(); };
 async function refrescarBot() {
+  if (ocupado) return;
   const e = await river.estadoBot(), k = BOT[e.estado] ? e.estado : "cerrado";
   $("puntoRiel").className = "punto " + k; $("puntoBot").className = "grande " + k;
   $("botTitulo").textContent = BOT[k][0]; $("botDetalle").textContent = BOT[k][1](e);
@@ -364,10 +387,23 @@ async function refrescarBot() {
   document.querySelector('[data-orden="prender"]').disabled = vivo;
   document.querySelector('[data-orden="reiniciar"]').disabled = k === "cerrado";
   document.querySelector('[data-orden="apagar"]').disabled = !vivo && k !== "caido";
+  document.querySelector('[data-orden="mostrar"]').disabled = false;  // abrir la ventana siempre se puede (si está cerrado, lo abre)
 }
 document.querySelectorAll("[data-orden]").forEach((b) => (b.onclick = async () => {
-  b.disabled = true; await river.accionBot(b.dataset.orden);
-  setTimeout(refrescarBot, 900); setTimeout(refrescarBot, 3500);
+  if (ocupado) return;
+  const botones = document.querySelectorAll("[data-orden]");
+  const antes = (await river.estadoBot()).estado;
+  ocupado = true; botones.forEach((x) => (x.disabled = true));
+  if (antes === "cerrado" && (b.dataset.orden === "prender" || b.dataset.orden === "mostrar")) {
+    avisoBot("Abriendo River Bot… (la primera vez puede tardar unos segundos)", true);
+    $("botTitulo").textContent = "Abriendo"; $("puntoBot").className = "grande prendiendo";
+  } else avisoBot("");
+  let r;
+  try { r = await river.accionBot(b.dataset.orden); } catch (err) { r = { ok: false, mensaje: String(err.message || err) }; }
+  ocupado = false;
+  avisoBot(r && r.ok === false ? r.mensaje : "");
+  refrescarBot(); pintarCarpetaBot();
+  setTimeout(refrescarBot, 1500); setTimeout(refrescarBot, 4000);
 }));
 
 (async () => {

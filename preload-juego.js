@@ -2,7 +2,7 @@
 // solo suma el "VOS" al lado de tu nick (sin tapar el clic de la SS) y avisa cuando hay gol.
 const { ipcRenderer } = require("electron");
 
-let ajustes = { marcarVos: true, nickManual: "", festejoGol: true, fuegosBienvenida: true };
+let ajustes = { marcarVos: true, nickManual: "", festejoGol: true, fuegosBienvenida: true, sinAnuncios: true };
 ipcRenderer.invoke("ajustes").then((a) => { ajustes = a; revisar(); }).catch(() => {});
 ipcRenderer.on("ajustes", (e, a) => { ajustes = a; limpiarVos(); revisar(); });
 ipcRenderer.on("festejo", (e, { tipo }) => { if (document.querySelector("canvas") || listasDeLaSala().length) festejar(tipo, true); });
@@ -21,7 +21,25 @@ function miNick() {
 }
 
 // ---------- estilos del VOS ----------
+// la columna de publicidad de Haxball (.rightbar, a la derecha de la página) y los anuncios de Google
+const SIN_ANUNCIOS = `
+  .rightbar, ins.adsbygoogle, [id^="google_ads"], [id^="div-gpt-ad"], .adsbygoogle,
+  iframe[src*="doubleclick.net"], iframe[src*="googlesyndication.com"], iframe[src*="amazon-adsystem.com"]{display:none!important}`;
+
+function ponerSinAnuncios() {
+  if (!document.head) return;
+  let s = document.getElementById("river-hax-sin-anuncios");
+  const quiero = ajustes.sinAnuncios !== false;
+  if (quiero && !s) {
+    s = document.createElement("style");
+    s.id = "river-hax-sin-anuncios";
+    s.textContent = SIN_ANUNCIOS;
+    document.head.appendChild(s);
+  } else if (!quiero && s) s.remove();
+}
+
 function ponerEstilos() {
+  ponerSinAnuncios();
   if (document.getElementById("river-hax-estilos") || !document.head) return;
   const s = document.createElement("style");
   s.id = "river-hax-estilos";
@@ -107,18 +125,42 @@ function nombreSala() {
   return h ? h.textContent.trim().slice(0, 100) : "";
 }
 
+// Estás en una sala si se ve la cancha, el marcador, el chat o la lista de jugadores.
+// Ojo: cuando cerrás el menú (Esc) Haxball saca las listas pero seguís adentro, así que no alcanza con mirar las listas.
+const PARTES_DE_SALA = '[class*="game-view"], [class*="game-state-view"], [class*="chatbox-view"], [class*="room-view"]';
+let sinSalaDesde = 0, festejoHecho = false, nombreAvisado = "";
+
 function revisarSala() {
-  const hay = listasDeLaSala().length > 0;
-  if (hay && !enSala) {  // recién entraste a una sala
-    enSala = true;
-    avisar({ tipo: "sala", nombre: nombreSala() });
-    festejar("bienvenida");
-  } else if (!hay && enSala) {
-    enSala = false;
-    avisar({ tipo: "salir" });
-    miEquipo = null;
-    marcador = null;
+  const hay = !!document.querySelector(PARTES_DE_SALA) || listasDeLaSala().length > 0;
+  if (hay) {
+    sinSalaDesde = 0;
+    const nombre = nombreSala();
+    if (!enSala) {  // recién entraste a una sala
+      enSala = true;
+      nombreAvisado = nombre;
+      avisar({ tipo: "sala", nombre });
+    } else if (nombre && nombre !== nombreAvisado) {  // el nombre aparece recién cuando se ve el menú
+      nombreAvisado = nombre;
+      avisar({ tipo: "nombre", nombre });
+    }
+    // los fuegos: una sola vez por sala (al entrar), nunca al abrir o cerrar el menú
+    if (!festejoHecho) {
+      festejoHecho = true;
+      festejar("bienvenida");
+    }
+    return;
   }
+  if (!enSala) return;
+  // sólo cuenta como que saliste si no queda nada de la sala por 3 segundos seguidos
+  if (!sinSalaDesde) { sinSalaDesde = Date.now(); setTimeout(programar, 3100); return; }
+  if (Date.now() - sinSalaDesde < 3000) return;
+  enSala = false;
+  festejoHecho = false;
+  sinSalaDesde = 0;
+  nombreAvisado = "";
+  avisar({ tipo: "salir" });
+  miEquipo = null;
+  marcador = null;
 }
 
 // ---------- el marcador (para la canción de gol) ----------
@@ -182,6 +224,7 @@ function festejar(tipo, prueba = false) {
   if (!prueba && tipo === "gol" && !ajustes.festejoGol) return;
   if (!prueba && tipo === "bienvenida" && !ajustes.fuegosBienvenida) return;
   if (!document.body) return;
+  avisar({ tipo: "festejo", cual: tipo, prueba });
   if (!capa) {
     capa = document.createElement("canvas");
     capa.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483000";

@@ -1,7 +1,7 @@
 // River Haxball: el Haxball oficial adentro, con la interfaz de River alrededor
 // (riel a la izquierda con paneles: Jugar, Gráficos, River Bot y Ajustes).
 // El juego en sí no se toca: las salas, el clic en tu nick y el cartel del medio para la SS quedan igual.
-const { app, BaseWindow, WebContentsView, ipcMain, shell, dialog, nativeImage } = require("electron");
+const { app, BaseWindow, WebContentsView, ipcMain, shell, dialog, nativeImage, nativeTheme } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const net = require("net");
@@ -18,8 +18,20 @@ const DATOS_CLUB = process.env.RIVERHAX_DATOS || `${PAGINA}/datos.json`;  // lo 
 const AJUSTES_BASE = {
   discordPresencia: true, discordAppId: "", discordMostrarSala: false,
   preset: "equilibrado", fpsIlimitados: false, fuegosBienvenida: true, festejoGol: true,
-  carpetaBot: "", nickManual: "", marcarVos: true, salasRecientes: [],
+  carpetaBot: "", nickManual: "", marcarVos: true, salasRecientes: [], sinAnuncios: true,
 };
+
+// ---------- sin anuncios: no se descargan (los de Haxball y los que meten otras redes) ----------
+// Nunca se bloquea haxball.com ni el captcha de Google (google.com/recaptcha, gstatic.com): sin eso no se puede entrar a algunas salas.
+const REDES_DE_ANUNCIOS = [
+  "doubleclick.net", "googlesyndication.com", "googleadservices.com", "googletagservices.com", "adservice.google.com",
+  "fundingchoicesmessages.google.com", "googletagmanager.com", "google-analytics.com", "2mdn.net",
+  "amazon-adsystem.com", "adnxs.com", "pubmatic.com", "rubiconproject.com", "criteo.com", "criteo.net", "casalemedia.com",
+  "openx.net", "adsrvr.org", "taboola.com", "outbrain.com", "moatads.com", "smartadserver.com", "adinplay.com",
+  "venatus.com", "venatusmedia.com", "playwire.com", "media.net", "33across.com", "sharethrough.com", "teads.tv",
+  "yieldmo.com", "indexww.com", "quantserve.com", "scorecardresearch.com", "adform.net", "lijit.com", "sovrn.com",
+];
+const FILTRO_ANUNCIOS = { urls: REDES_DE_ANUNCIOS.map((d) => `*://*.${d}/*`) };
 const RUTA_AJUSTES = path.join(app.getPath("userData"), "ajustes.json");
 let ajustes = { ...AJUSTES_BASE };
 try { ajustes = { ...AJUSTES_BASE, ...JSON.parse(fs.readFileSync(RUTA_AJUSTES, "utf8")) }; } catch { /* primera vez */ }
@@ -68,37 +80,88 @@ function hablarConBot(orden) {
 }
 async function estadoBot() {
   const r = await hablarConBot("estado");
-  try { return r ? JSON.parse(r) : { estado: "cerrado" }; } catch { return { estado: "cerrado" }; }
+  if (!r) return { estado: "cerrado" };
+  try { return JSON.parse(r); } catch { return { estado: "viejo" }; }  // contesta, pero es un River Bot de antes
+}
+
+// Dónde está River Bot: primero lo que dejó anotado él mismo al abrirse (%APPDATA%\RiverBot\ubicacion.json),
+// después la carpeta elegida en Ajustes y las carpetas de al lado de esta app.
+function ubicacionAnotada() {
+  try {
+    const u = JSON.parse(fs.readFileSync(path.join(app.getPath("appData"), "RiverBot", "ubicacion.json"), "utf8"));
+    if (u.carpeta && fs.existsSync(path.join(u.carpeta, "bot.py"))) return u;
+  } catch { /* todavía no se abrió nunca */ }
+  return null;
 }
 function buscarCarpetaBot() {
-  const candidatos = [ajustes.carpetaBot, path.dirname(app.getAppPath()), path.dirname(path.dirname(app.getAppPath())),
+  const anotada = ubicacionAnotada();
+  const candidatos = [ajustes.carpetaBot, anotada?.carpeta, path.dirname(app.getAppPath()), path.dirname(path.dirname(app.getAppPath())),
                       path.dirname(process.execPath)].filter(Boolean);
   return candidatos.find((c) => fs.existsSync(path.join(c, "bot.py"))) || null;
 }
-async function abrirRiverBot() {
-  let c = buscarCarpetaBot();
-  if (!c) {
-    const r = await dialog.showOpenDialog(ventana, { title: "¿Dónde está la carpeta de River Bot?", properties: ["openDirectory"] });
-    if (r.canceled || !r.filePaths[0]) return false;
-    c = r.filePaths[0];
-    if (!fs.existsSync(path.join(c, "bot.py"))) {
-      dialog.showMessageBox(ventana, { type: "warning", message: "En esa carpeta no está bot.py." });
-      return false;
-    }
-    ajustes.carpetaBot = c;
-    guardarAjustes();
+async function elegirCarpetaBot() {
+  const r = await dialog.showOpenDialog(ventana, { title: "¿Dónde está la carpeta de River Bot? (la que tiene bot.py)", properties: ["openDirectory"] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  const c = r.filePaths[0];
+  if (!fs.existsSync(path.join(c, "bot.py"))) {
+    dialog.showMessageBox(ventana, { type: "warning", message: "En esa carpeta no está bot.py.", detail: "Elegí la carpeta donde tenés River Bot (bot.py, RiverBot.pyw, el .env…)." });
+    return null;
+  }
+  ajustes.carpetaBot = c;
+  guardarAjustes();
+  return c;
+}
+
+// Las formas de abrir River Bot, de la más segura a la menos.
+function formasDeAbrir(c) {
+  const formas = [];
+  const anotada = ubicacionAnotada();
+  if (anotada && path.resolve(anotada.carpeta) === path.resolve(c) && Array.isArray(anotada.comando) && anotada.comando[0]) {
+    formas.push(anotada.comando);  // el mismo Python (o el .exe) con el que River Bot ya se abrió bien
   }
   const exe = path.join(c, "RiverBot.exe"), pyw = path.join(c, "RiverBot.pyw");
-  const opciones = { cwd: c, detached: true, stdio: "ignore", windowsHide: true };
-  try {
-    if (fs.existsSync(exe)) spawn(exe, ["--bandeja"], opciones).unref();
-    else if (fs.existsSync(pyw)) spawn(process.platform === "win32" ? "pythonw" : "python3", [pyw, "--bandeja"], opciones).unref();
-    else throw new Error("No encontré RiverBot.exe ni RiverBot.pyw en " + c);
-    return true;
-  } catch (e) {
-    dialog.showMessageBox(ventana, { type: "error", message: "No pude abrir River Bot.", detail: String(e.message || e) });
-    return false;
+  if (fs.existsSync(exe)) formas.push([exe]);
+  if (fs.existsSync(pyw)) {
+    if (process.platform === "win32") formas.push(["pythonw", pyw], ["pyw", pyw]);
+    else formas.push(["python3", pyw]);
   }
+  return formas;
+}
+
+function lanzar(comando, cwd) {
+  // Ojo: nada de windowsHide. En Windows eso le dice al programa nuevo que esconda su primera ventana,
+  // y River Bot abría sin que se viera nada.
+  return new Promise((listo) => {
+    let hijo;
+    try { hijo = spawn(comando[0], comando.slice(1), { cwd, detached: true, stdio: "ignore" }); }
+    catch (e) { return listo(e); }
+    hijo.once("error", (e) => listo(e));
+    hijo.once("spawn", () => { hijo.unref(); listo(null); });
+  });
+}
+
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function abrirRiverBot(verVentana) {
+  let c = buscarCarpetaBot();
+  if (!c) {
+    c = await elegirCarpetaBot();
+    if (!c) return { ok: false, mensaje: "No sé dónde está River Bot. Elegí su carpeta en Ajustes." };
+  }
+  const formas = formasDeAbrir(c);
+  if (!formas.length) return { ok: false, mensaje: `En ${c} no están RiverBot.exe ni RiverBot.pyw.` };
+  const errores = [];
+  for (const forma of formas) {
+    const error = await lanzar(verVentana ? [...forma, "--ventana"] : forma, c);
+    if (error) { errores.push(`${path.basename(forma[0])}: ${error.code || error.message}`); continue; }
+    // arrancó: esperar a que conteste (hasta 25 s; la primera vez puede tardar)
+    for (let i = 0; i < 25; i++) {
+      await esperar(1000);
+      if ((await estadoBot()).estado !== "cerrado") return { ok: true };
+    }
+    return { ok: false, mensaje: "River Bot no se abrió. Abrilo una vez con doble clic en RiverBot.pyw (o RiverBot.exe) para ver qué pasa; si hay un error queda en logs/error_app.log." };
+  }
+  return { ok: false, mensaje: "No pude abrir River Bot (" + errores.join(" · ") + "). ¿Está instalado Python? Probá abrir RiverBot.pyw con doble clic." };
 }
 
 // ---------- ventana ----------
@@ -136,6 +199,7 @@ function aLosMarcos(canal, dato) {  // el juego vive en un iframe: hay que manda
 }
 
 function crearVentana() {
+  nativeTheme.themeSource = "dark";  // Windows dibuja la barra de arriba negra (no blanca ni del color de acento)
   ventana = new BaseWindow({ width: 1440, height: 860, minWidth: 1000, minHeight: 620, backgroundColor: "#0b0b0b",
                              title: "River Haxball", autoHideMenuBar: true,
                              icon: nativeImage.createFromPath(path.join(__dirname, "recursos", "icono.png")) });
@@ -148,6 +212,8 @@ function crearVentana() {
   ventana.contentView.addChildView(juego);
   ventana.contentView.addChildView(interfaz);
   interfaz.webContents.loadFile(path.join(__dirname, "interfaz.html"));
+  juego.webContents.session.webRequest.onBeforeRequest(FILTRO_ANUNCIOS, (detalle, responder) =>
+    responder({ cancel: ajustes.sinAnuncios !== false }));
   juego.webContents.loadURL(HAXBALL);
   acomodar();
   ventana.on("resize", acomodar);
@@ -161,7 +227,7 @@ function crearVentana() {
   interfaz.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: "deny" }; });
   juego.webContents.on("before-input-event", atajos);
   interfaz.webContents.on("before-input-event", atajos);
-  juego.webContents.on("page-title-updated", (e, t) => ventana.setTitle(t ? `River Haxball · ${t}` : "River Haxball"));
+  juego.webContents.on("page-title-updated", (e) => { e.preventDefault(); ventana.setTitle("River Haxball"); });
 }
 
 // ---------- lo que piden la interfaz y el juego ----------
@@ -176,9 +242,19 @@ ipcMain.handle("guardar-ajustes", (e, cambios) => {
 ipcMain.handle("abrir-carpeta", () => { fs.mkdirSync(carpetaBase(), { recursive: true }); return shell.openPath(carpetaBase()); });
 ipcMain.handle("estado-bot", () => estadoBot());
 ipcMain.handle("accion-bot", async (e, orden) => {
-  if ((await estadoBot()).estado === "cerrado") return orden === "prender" || orden === "mostrar" ? abrirRiverBot() : false;
-  return !!(await hablarConBot(orden));
+  const { estado } = await estadoBot();
+  if (estado === "cerrado") {
+    if (orden !== "prender" && orden !== "mostrar") return { ok: false, mensaje: "River Bot está cerrado." };
+    return abrirRiverBot(orden === "mostrar");
+  }
+  if (estado === "viejo" && orden !== "mostrar") {
+    return { ok: false, mensaje: "Tu River Bot es de una versión vieja y no entiende esta orden. Cerralo (clic derecho en el escudo, al lado del reloj → Salir) y abrilo de nuevo." };
+  }
+  const r = await hablarConBot(orden);
+  return r ? { ok: true } : { ok: false, mensaje: "River Bot no contestó." };
 });
+ipcMain.handle("elegir-carpeta-bot", async () => (await elegirCarpetaBot()) || ajustes.carpetaBot || "");
+ipcMain.handle("carpeta-bot", () => buscarCarpetaBot() || "");
 ipcMain.handle("sala", (e, texto) => { abrirSala(texto); juego.webContents.focus(); });
 ipcMain.handle("panel", (e, abierto) => { panelAbierto = !!abierto; acomodar(); if (!abierto) juego.webContents.focus(); });
 ipcMain.handle("enfocar-juego", () => juego.webContents.focus());
@@ -211,11 +287,13 @@ ipcMain.handle("diagnostico", async () => {
   return archivo;
 });
 ipcMain.on("juego", (e, evento) => {
+  if (process.env.RIVERHAX_DEBUG) console.log("[juego]", JSON.stringify(evento));
   interfaz.webContents.send("juego", evento);
   if (evento.tipo === "sala") partido = { enSala: true, nombre: evento.nombre || "", desde: Date.now(), rojo: 0, azul: 0, equipo: partido.equipo };
   else if (evento.tipo === "salir") partido = { enSala: false, nombre: "", desde: null, rojo: 0, azul: 0, equipo: null };
   else if (evento.tipo === "marcador") Object.assign(partido, { rojo: evento.rojo, azul: evento.azul, equipo: evento.equipo || partido.equipo });
   else if (evento.tipo === "equipo") partido.equipo = evento.equipo;
+  else if (evento.tipo === "nombre") partido.nombre = evento.nombre || partido.nombre;
   else return;
   actualizarPresencia();
 });

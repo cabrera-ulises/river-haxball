@@ -16,19 +16,21 @@ igual que en Haxball normal.
   - **Fuegos artificiales** al entrar a una sala y **festejo de gol** (fuegos y la banda roja con «GOL»).
     Se dibujan en una capa transparente: no tapan ningún clic.
 - **River Bot**: estado y botones para prender, reiniciar, apagar o abrir su ventana.
-  Si la app de River Bot no está abierta, «Prender» la abre.
+  Si la app de River Bot no está abierta, «Prender» la abre (con su pantalla de carga) y «Abrir ventana» la abre y muestra la ventana.
+  River Haxball la encuentra solo si abriste River Bot alguna vez con doble clic; si no, elegí la carpeta en «Carpeta de River Bot».
 - **Discord**: tu perfil muestra «Jugando River Haxball» con el marcador (y el nombre de la sala si querés).
   Para activarlo, una sola vez: discord.com/developers → **New Application** → nombre **River Haxball** →
   copiá el **Application ID** y pegalo en Ajustes → Discord. No es secreto y no usa tu cuenta ni el token del bot;
   anda cuando Discord está abierto en la misma PC.
-- **Ajustes**: el **VOS** al lado de tu nick, Discord, tu nick a mano si hace falta, atajos y diagnóstico.
+- **Ajustes**: el **VOS** al lado de tu nick, **sin anuncios** (prendido de entrada: saca la columna de publicidad de Haxball),
+  Discord, tu nick a mano si hace falta, atajos y diagnóstico.
 - Atajos: **F11** pantalla completa · **Esc** cierra el panel.
 
 ## Instalarla
 
 1. Hace falta **Node.js** (ya lo tenés por el analizador de recs).
 2. Doble clic en **`armar_app.bat`**. La primera vez baja Electron y tarda unos minutos.
-3. En `dist` queda **`River Haxball Setup 1.3.0.exe`**: instalalo y te deja el acceso directo en el escritorio.
+3. En `dist` queda **`River Haxball Setup 1.4.0.exe`**: instalalo y te deja el acceso directo en el escritorio.
    Windows puede decir "protegió su PC" porque no está firmada: «Más información» → «Ejecutar de todas formas».
 
 Para probar cambios sin instalar: `probar_app.bat`.

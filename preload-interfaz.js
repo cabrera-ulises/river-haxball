@@ -7,6 +7,8 @@ contextBridge.exposeInMainWorld("river", {
   abrirCarpeta: () => ipcRenderer.invoke("abrir-carpeta"),
   estadoBot: () => ipcRenderer.invoke("estado-bot"),
   accionBot: (orden) => ipcRenderer.invoke("accion-bot", orden),
+  carpetaBot: () => ipcRenderer.invoke("carpeta-bot"),
+  elegirCarpetaBot: () => ipcRenderer.invoke("elegir-carpeta-bot"),
   sala: (texto) => ipcRenderer.invoke("sala", texto),
   panel: (abierto) => ipcRenderer.invoke("panel", abierto),
   enfocarJuego: () => ipcRenderer.invoke("enfocar-juego"),
