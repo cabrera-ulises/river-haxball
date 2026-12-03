@@ -8,7 +8,12 @@ igual que en Haxball normal.
 ## Qué tiene
 
 - **Jugar**: el **próximo partido** del club (lo saca de lo que River Bot publica en la página), entrar con el link
-  o el código de la sala, la lista de salas y tus salas recientes.
+  o el código de la sala, la lista de salas, tus salas recientes (con el nombre de la sala) y tus **favoritas** (la estrella).
+- **Avisos de partido**: una notificación de Windows 30 y 5 minutos antes de cada oficial y amistoso del club;
+  a los 5 minutos el ícono de la barra de tareas titila si estás en otra cosa.
+- **Barra de tareas de Windows**: clic derecho en River Haxball → **Volver a la última sala**, **Prender River Bot**
+  o **Página del club**. El ícono muestra un puntito con el estado de River Bot (verde conectado, amarillo conectando,
+  rojo caído) y la miniatura tiene botones para River Bot y la página.
 - **Sonidos**: los de Haxball (patadas, goles, la tribuna), como en el juego original.
 - **Gráficos**
   - Presets: **Competitivo** (FPS ilimitados, sin festejos), **Equilibrado** y **Espectáculo**.
@@ -23,14 +28,22 @@ igual que en Haxball normal.
   copiá el **Application ID** y pegalo en Ajustes → Discord. No es secreto y no usa tu cuenta ni el token del bot;
   anda cuando Discord está abierto en la misma PC.
 - **Ajustes**: el **VOS** al lado de tu nick, **sin anuncios** (prendido de entrada: saca la columna de publicidad de Haxball),
-  Discord, tu nick a mano si hace falta, atajos y diagnóstico.
+  avisos de partido, **arrancar con Windows** (queda en la bandeja al lado del reloj y avisa de los partidos aunque
+  cierres la ventana; para salir del todo, clic derecho en el escudo → Salir), **tema** (Noche, Carbón o Rojo),
+  Discord, tu nick a mano si hace falta y diagnóstico.
+- **Chat**: atajos propios (`atajo = texto`; vienen `/e` → `/extrapolation` y `;vr` → `VAMOS RIVER`)
+  y **silenciar** a alguien sólo para vos: en el chat de la sala `/silenciar Nick` y `/desilenciar Nick`
+  (esas órdenes no se mandan a la sala). Los silenciados se ven y se sacan en Ajustes → Chat.
+- **Tu clave de Haxball** (la «auth» con la que te reconocen las salas con registro de las ligas): verla, copiarla,
+  guardar una copia y restaurarla desde esa copia (la de antes queda guardada en Documentos\River Haxball).
+  Guardá la copia por si formateás. No se la pases a nadie: con eso pueden entrar como vos.
 - Atajos: **F11** pantalla completa · **Esc** cierra el panel.
 
 ## Instalarla
 
 1. Hace falta **Node.js** (ya lo tenés por el analizador de recs).
 2. Doble clic en **`armar_app.bat`**. La primera vez baja Electron y tarda unos minutos.
-3. En `dist` queda **`River Haxball Setup 1.4.0.exe`**: instalalo y te deja el acceso directo en el escritorio.
+3. En `dist` queda **`River Haxball Setup 1.5.0.exe`**: instalalo y te deja el acceso directo en el escritorio.
    Windows puede decir "protegió su PC" porque no está firmada: «Más información» → «Ejecutar de todas formas».
 
 Para probar cambios sin instalar: `probar_app.bat`.
@@ -46,3 +59,4 @@ Ajustes → «Grabar diagnóstico», y pasá el archivo `diagnostico.html` que q
 ## Qué no hace (a propósito)
 
 Nada que te dé ventaja en el juego (macros de jugadas, cambiar la física, etc.): es trampa y los hosts banean.
+Los atajos del chat sólo cambian el texto que mandás, como si lo escribieras entero.

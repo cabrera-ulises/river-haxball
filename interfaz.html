@@ -15,7 +15,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:transparent;overflow:hidden;color:var(--blanco);
   font:14px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
-button,input{font:inherit;color:inherit}
+button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:2px solid var(--rojo);outline-offset:2px}
 .titulo{font-family:"Barlow Condensed",sans-serif;font-weight:800;letter-spacing:.2px}
@@ -99,7 +99,18 @@ input[type=range]{accent-color:var(--rojo);width:100%}
 .proximo .cuando{position:relative;z-index:1;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 .proximo .falta{font:600 18px "Barlow Condensed",sans-serif;color:#fff;background:var(--rojo);padding:1px 8px;border-radius:5px}
 .estado-discord.bien{color:var(--verde)}.estado-discord.mal{color:#ff6b73}
+.lista{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.lista li{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 12px;border-radius:10px;background:var(--tarjeta);min-height:42px}
+.lista li:hover{background:var(--tarjeta2)}
+.lista li.vacia{background:none;padding:2px 0;min-height:0}
+.lista .ico{color:var(--gris2);display:grid}
+.lista .nom{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lista .nom.click{cursor:pointer}
 .salas li .nom small{color:var(--gris2);margin-left:6px}
+.estrella,.quitar{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--gris2);flex:none}
+.estrella:hover,.quitar:hover{color:var(--blanco);background:#2c2c31}
+.estrella svg,.quitar svg{width:17px;height:17px}
+.estrella[aria-pressed=true]{color:var(--rojo)}.estrella[aria-pressed=true] svg{fill:currentColor}
 
 /* river bot */
 .estado-bot{display:flex;align-items:center;gap:14px}
@@ -119,6 +130,25 @@ input[type=range]{accent-color:var(--rojo);width:100%}
 /* ajustes */
 kbd{display:inline-block;min-width:30px;text-align:center;padding:2px 6px;border-radius:5px;background:var(--tarjeta2);border-bottom:2px solid #000;font:600 12px "Segoe UI",sans-serif}
 .atajos{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;color:var(--gris)}
+textarea.entrada{display:block;width:100%;height:auto;padding:8px 12px;resize:vertical;line-height:1.5}
+.clave{display:flex;gap:8px;align-items:center}
+.clave code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--negro);border:1px solid var(--linea);
+  border-radius:8px;padding:6px 10px;font:12px Consolas,monospace;color:var(--gris)}
+.temas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tema{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:var(--r);background:var(--tarjeta);border:1.5px solid transparent;text-align:left}
+.tema:hover{background:var(--tarjeta2)}
+.tema[aria-pressed=true]{border-color:var(--rojo)}
+.tema .muestra{height:34px;border-radius:7px;display:flex;overflow:hidden;border:1px solid #000}
+.tema .muestra i{display:block}
+.tema b{font:600 17px/1 "Barlow Condensed",sans-serif}
+
+/* temas de la interfaz */
+body[data-tema=carbon]{--negro:#1a1b1f;--fondo:#202126;--tarjeta:#2a2b31;--tarjeta2:#34353c;--linea:#3b3c44}
+body[data-tema=rojo] .riel{background:#c4050f;border-right-color:#7a030a}
+body[data-tema=rojo] .nav{color:rgba(255,255,255,.78)}
+body[data-tema=rojo] .nav:hover,body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24);color:#fff}
+body[data-tema=rojo] .nav.activo::before{background:#fff}
+body[data-tema=rojo] .nav .punto{border-color:#c4050f}
 
 /* aviso */
 .aviso{position:fixed;left:calc(var(--riel) + 24px);bottom:22px;width:calc(var(--panel) - 48px);padding:11px 14px;border-radius:10px;
@@ -158,6 +188,7 @@ kbd{display:inline-block;min-width:30px;text-align:center;padding:2px 6px;border
         <button class="btn" id="verSalas"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Lista de salas</button>
         <button class="btn" id="paginaClub"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>Página del club</button>
       </div>
+      <div id="bloqueFavoritas" hidden><h3>Favoritas</h3><ul class="lista salas" id="favoritas"></ul></div>
       <h3>Salas recientes</h3>
       <ul class="lista salas" id="salas"></ul>
     </section>
@@ -204,12 +235,22 @@ kbd{display:inline-block;min-width:30px;text-align:center;padding:2px 6px;border
     </section>
 
     <!-- AJUSTES -->
-    <section class="seccion" data-seccion="ajustes" data-titulo="Ajustes" data-sub="Tu nick, atajos y diagnóstico.">
+    <section class="seccion" data-seccion="ajustes" data-titulo="Ajustes" data-sub="Avisos, chat, tema, tu clave y tu nick.">
       <div class="tarjeta" style="padding:4px 16px">
         <label class="opcion"><span class="txt"><b>VOS al lado de mi nick</b><small>En la lista de la sala. El clic en tu nick para la SS sigue igual.</small></span>
           <span class="switch"><input type="checkbox" id="optVos"><span></span></span></label>
         <label class="opcion"><span class="txt"><b>Sin anuncios</b><small>Saca la columna de publicidad de Haxball y no descarga anuncios.</small></span>
           <span class="switch"><input type="checkbox" id="optAnuncios"><span></span></span></label>
+        <label class="opcion"><span class="txt"><b>Avisos de partido</b><small>Una notificación 30 y 5 minutos antes de cada oficial y amistoso del club.</small></span>
+          <span class="switch"><input type="checkbox" id="optAvisos"><span></span></span></label>
+        <label class="opcion"><span class="txt"><b>Arrancar con Windows</b><small>Queda en la bandeja, al lado del reloj, y te avisa de los partidos aunque cierres la ventana. Para salir del todo: clic derecho en el escudo → Salir.</small></span>
+          <span class="switch"><input type="checkbox" id="optArranque"><span></span></span></label>
+      </div>
+      <h3>Tema</h3>
+      <div class="temas" id="temas">
+        <button class="tema" data-tema="noche"><span class="muestra"><i style="width:30%;background:#0b0b0b"></i><i style="flex:1;background:#121214"></i><i style="width:14%;background:#e30613"></i></span><b>Noche</b></button>
+        <button class="tema" data-tema="carbon"><span class="muestra"><i style="width:30%;background:#1a1b1f"></i><i style="flex:1;background:#2a2b31"></i><i style="width:14%;background:#e30613"></i></span><b>Carbón</b></button>
+        <button class="tema" data-tema="rojo"><span class="muestra"><i style="width:30%;background:#c4050f"></i><i style="flex:1;background:#121214"></i><i style="width:14%;background:#f4f4f5"></i></span><b>Rojo</b></button>
       </div>
       <h3>Discord</h3>
       <div class="tarjeta" style="padding:4px 16px">
@@ -221,6 +262,23 @@ kbd{display:inline-block;min-width:30px;text-align:center;padding:2px 6px;border
           <label for="optAppId" class="nota" style="display:block;margin-bottom:6px">Application ID de la app de Discord</label>
           <input class="entrada" id="optAppId" style="width:100%" placeholder="Ej.: 1234567890123456789" inputmode="numeric" spellcheck="false">
           <p class="nota estado-discord" id="estadoDiscord" style="margin:8px 0 0"></p>
+        </div>
+      </div>
+      <h3>Chat</h3>
+      <div class="tarjeta">
+        <label for="optAtajos" class="nota" style="display:block;margin-bottom:8px">Atajos, uno por renglón: <b>atajo = texto</b>. Escribís el atajo en el chat y al mandarlo se cambia por el texto.</label>
+        <textarea class="entrada" id="optAtajos" rows="4" spellcheck="false"></textarea>
+        <p class="nota" style="margin:14px 0 8px">Silenciados: sólo vos dejás de ver sus mensajes. En el chat de la sala escribí <b>/silenciar Nick</b> o <b>/desilenciar Nick</b>.</p>
+        <ul class="lista" id="silenciados"></ul>
+      </div>
+      <h3>Tu clave de Haxball</h3>
+      <div class="tarjeta">
+        <p class="nota" style="margin:0 0 10px">Con esta clave las salas con registro (las de las ligas) te reconocen. Si formateás o se borra, Haxball te da otra y dejan de reconocerte: guardá una copia. No se la pases a nadie.</p>
+        <div class="clave"><code id="clave">Entrá a Haxball para verla</code><button class="btn chico" id="verClave" aria-pressed="false">Ver</button></div>
+        <div class="fila-btns" style="margin-top:10px">
+          <button class="btn chico" id="copiarClave">Copiar</button>
+          <button class="btn chico" id="guardarClave">Guardar copia…</button>
+          <button class="btn chico" id="restaurarClave">Restaurar…</button>
         </div>
       </div>
       <h3>Mi nick</h3>
@@ -242,6 +300,8 @@ kbd{display:inline-block;min-width:30px;text-align:center;padding:2px 6px;border
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const SVG_ESTRELLA = '<svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>';
+const SVG_X = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const SVG_SALA = '<svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg>';
 let aj = {};
 
@@ -264,6 +324,7 @@ function abrir(nombre) {
   river.panel(true);
   if (nombre === "bot") { refrescarBot(); pintarCarpetaBot(); }
   if (nombre === "jugar") { pintarProximo(); setTimeout(() => $("link").focus(), 30); }
+  if (nombre === "ajustes") { claveVisible = false; pintarClave(); }
 }
 function cerrar() {
   abierta = null;
@@ -291,10 +352,25 @@ function pintarAjustes() {
   const preset = Object.keys(PRESETS).find((k) => Object.entries(PRESETS[k]).every(([c, v]) => aj[c] === v));
   document.querySelectorAll(".preset").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.preset === preset)));
   $("avisoReiniciar").classList.toggle("visible", aj.fpsIlimitados !== aj.fpsActivos);
+  document.body.dataset.tema = aj.tema || "noche";
+  document.querySelectorAll(".tema").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tema === (aj.tema || "noche"))));
+  $("optAvisos").checked = aj.avisosPartido !== false; $("optArranque").checked = !!aj.arrancarConWindows;
+  if (document.activeElement !== $("optAtajos")) $("optAtajos").value = (aj.atajosChat || []).map((a) => `${a.atajo} = ${a.texto}`).join("\n");
+  $("silenciados").innerHTML = (aj.silenciados || []).length
+    ? aj.silenciados.map((n) => `<li><span class="nom">${esc(n)}</span>
+        <button class="quitar" data-desilenciar="${esc(n)}" title="Volver a ver sus mensajes" aria-label="Dejar de silenciar a ${esc(n)}">${SVG_X}</button></li>`).join("")
+    : '<li class="vacia"><span class="nota">Nadie.</span></li>';
+  const favoritas = aj.salasFavoritas || [];
+  const esFavorita = (c) => favoritas.some((f) => f.codigo === c);
+  const fila = (s, detalle) => `<li><span class="ico">${SVG_SALA}</span>
+      <span class="nom click" data-codigo="${esc(s.codigo)}" title="${esc(s.codigo)}">${esc(s.nombre || s.codigo)}${detalle ? `<small>${detalle}</small>` : ""}</span>
+      <button class="estrella" data-favorita="${esc(s.codigo)}" aria-pressed="${esFavorita(s.codigo)}"
+        title="${esFavorita(s.codigo) ? "Sacar de favoritas" : "Guardar en favoritas"}" aria-label="Favorita">${SVG_ESTRELLA}</button></li>`;
+  $("bloqueFavoritas").hidden = !favoritas.length;
+  $("favoritas").innerHTML = favoritas.map((s) => fila(s, "")).join("");
   $("salas").innerHTML = (aj.salasRecientes || []).length
-    ? aj.salasRecientes.map((s) => `<li><span class="ico">${SVG_SALA}</span>
-        <span class="nom click" data-codigo="${esc(s.codigo)}">${esc(s.nombre || s.codigo)}<small>${hace(s.cuando)}</small></span></li>`).join("")
-    : '<li><span class="nota">Las salas a las que entres van a aparecer acá.</span></li>';
+    ? aj.salasRecientes.map((s) => fila(s, hace(s.cuando))).join("")
+    : '<li class="vacia"><span class="nota">Las salas a las que entres van a aparecer acá. Con la estrella quedan en Favoritas.</span></li>';
 }
 function hace(t) { const m = Math.round((Date.now() - t) / 60000);
   return m < 1 ? "recién" : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; }
@@ -341,6 +417,37 @@ $("optFestejo").onchange = (e) => guardar({ festejoGol: e.target.checked });
 $("optNick").onchange = (e) => guardar({ nickManual: e.target.value.trim() });
 document.querySelectorAll(".preset").forEach((b) => (b.onclick = () => guardar(PRESETS[b.dataset.preset])));
 $("reiniciarApp").onclick = () => river.reiniciarApp();
+$("optAvisos").onchange = (e) => guardar({ avisosPartido: e.target.checked });
+$("optArranque").onchange = (e) => guardar({ arrancarConWindows: e.target.checked });
+document.querySelectorAll(".tema").forEach((b) => (b.onclick = () => guardar({ tema: b.dataset.tema })));
+$("optAtajos").onchange = (e) => {
+  const atajosChat = e.target.value.split("\n").map((l) => {
+    const i = l.indexOf("=");
+    if (i < 0) return null;
+    const atajo = l.slice(0, i).trim().split(/\s+/)[0], texto = l.slice(i + 1).trim();
+    return atajo && texto ? { atajo, texto: texto.slice(0, 140) } : null;
+  }).filter(Boolean);
+  guardar({ atajosChat });
+  avisar(atajosChat.length ? `Atajos guardados (${atajosChat.length})` : "Sin atajos");
+};
+$("silenciados").onclick = (e) => {
+  const b = e.target.closest("[data-desilenciar]");
+  if (b) guardar({ silenciados: (aj.silenciados || []).filter((n) => n !== b.dataset.desilenciar) });
+};
+
+/* ---------- la clave de Haxball ---------- */
+let claveVisible = false;
+async function pintarClave() {
+  const { clave } = await river.auth("ver");
+  $("clave").textContent = !clave ? "Entrá a Haxball para verla" : claveVisible ? clave : "•".repeat(28);
+  $("verClave").textContent = claveVisible ? "Ocultar" : "Ver";
+  $("verClave").setAttribute("aria-pressed", String(claveVisible));
+  ["verClave", "copiarClave", "guardarClave"].forEach((id) => ($(id).disabled = !clave));
+}
+$("verClave").onclick = () => { claveVisible = !claveVisible; pintarClave(); };
+$("copiarClave").onclick = async () => { const r = await river.auth("copiar"); avisar(r.ok ? "Clave copiada. No se la pases a nadie." : "Todavía no hay clave."); };
+$("guardarClave").onclick = async () => { const r = await river.auth("guardar"); if (r.mensaje) avisar(r.mensaje); };
+$("restaurarClave").onclick = async () => { const r = await river.auth("restaurar"); if (r.mensaje) avisar(r.mensaje); setTimeout(pintarClave, 2500); };
 $("diag").onclick = async () => { $("diag").disabled = true; avisar("Grabando… seguí jugando unos segundos");
   await river.diagnostico(); $("diag").disabled = false; avisar("Listo: quedó diagnostico.html en Documentos\\River Haxball"); };
 $("carpetaApp").onclick = () => river.abrirCarpeta();
@@ -354,7 +461,13 @@ document.addEventListener("click", (e) => {
 $("formSala").onsubmit = (e) => { e.preventDefault(); river.sala($("link").value); $("link").value = ""; cerrar(); };
 $("verSalas").onclick = () => { river.sala(""); cerrar(); };
 $("paginaClub").onclick = () => river.paginaClub();
-$("salas").onclick = (e) => { const n = e.target.closest("[data-codigo]"); if (n) { river.sala(n.dataset.codigo); cerrar(); } };
+const clicSala = async (e) => {
+  const estrella = e.target.closest("[data-favorita]");
+  if (estrella) { aj = { ...aj, ...(await river.favorita(estrella.dataset.favorita)) }; return pintarAjustes(); }
+  const n = e.target.closest("[data-codigo]");
+  if (n) { river.sala(n.dataset.codigo); cerrar(); }
+};
+$("salas").onclick = clicSala; $("favoritas").onclick = clicSala;
 
 /* ---------- River Bot ---------- */
 const BOT = {
@@ -409,6 +522,7 @@ document.querySelectorAll("[data-orden]").forEach((b) => (b.onclick = async () =
 (async () => {
   aj = await river.ajustes();
   river.alAjustes((a) => { aj = { ...aj, ...a }; pintarAjustes(); });
+  river.alAbrirPanel((nombre) => { if (abierta !== nombre) abrir(nombre); });
   pintarAjustes();
   refrescarBot(); setInterval(refrescarBot, 4000);
   pintarDiscord(await river.estadoDiscord());

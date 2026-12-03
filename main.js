@@ -1,7 +1,7 @@
 // River Haxball: el Haxball oficial adentro, con la interfaz de River alrededor
 // (riel a la izquierda con paneles: Jugar, Gráficos, River Bot y Ajustes).
 // El juego en sí no se toca: las salas, el clic en tu nick y el cartel del medio para la SS quedan igual.
-const { app, BaseWindow, WebContentsView, ipcMain, shell, dialog, nativeImage, nativeTheme } = require("electron");
+const { app, BaseWindow, WebContentsView, ipcMain, shell, dialog, nativeImage, nativeTheme, Notification, Tray, Menu, clipboard } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const net = require("net");
@@ -19,6 +19,8 @@ const AJUSTES_BASE = {
   discordPresencia: true, discordAppId: "", discordMostrarSala: false,
   preset: "equilibrado", fpsIlimitados: false, fuegosBienvenida: true, festejoGol: true,
   carpetaBot: "", nickManual: "", marcarVos: true, salasRecientes: [], sinAnuncios: true,
+  salasFavoritas: [], avisosPartido: true, arrancarConWindows: false, tema: "noche", silenciados: [],
+  atajosChat: [{ atajo: "/e", texto: "/extrapolation" }, { atajo: ";vr", texto: "VAMOS RIVER" }],
 };
 
 // ---------- sin anuncios: no se descargan (los de Haxball y los que meten otras redes) ----------
@@ -42,15 +44,19 @@ if (FPS_AL_ARRANCAR) {  // sin tope de cuadros (como "FPS ilimitados" de otros c
 }
 const guardarAjustes = () => { try { fs.writeFileSync(RUTA_AJUSTES, JSON.stringify(ajustes, null, 2)); } catch { /* no es grave */ } };
 
-let ventana, interfaz, juego, panelAbierto = false, pantallaCompleta = false;
+let ventana = null, interfaz = null, juego = null, panelAbierto = false, pantallaCompleta = false;
+let bandeja = null;  // el escudo al lado del reloj (si River Haxball arranca con Windows)
+const RECURSO = (n) => path.join(__dirname, "recursos", n);
+app.setAppUserModelId?.("ar.rivercamp5.riverhaxball");  // sin esto Windows no muestra las notificaciones
 
 // ---------- Discord: "Jugando River Haxball" en tu perfil ----------
 let estadoDiscord = "apagado";
 const presencia = new Presencia((estado) => { estadoDiscord = estado; interfaz?.webContents.send("discord", estado); });
 let partido = { enSala: false, nombre: "", desde: null, rojo: 0, azul: 0, equipo: null };
 function actualizarPresencia() {
+  if (!ventana) return presencia.poner(null);  // la ventana está cerrada (River Haxball quedó en la bandeja)
   const base = { assets: { large_image: `${PAGINA}/img/river-haxball.png`, large_text: "River Haxball · River Camp #5" },
-                 buttons: [{ label: "River Camp #5", url: PAGINA }] };
+                 buttons: [{ label: "Página del club", url: PAGINA }, { label: "Sumate a River", url: `${PAGINA}/#sumate` }] };
   if (!partido.enSala) return presencia.poner({ ...base, details: "Buscando sala" });
   const equipo = { rojo: "Rojo", azul: "Azul" }[partido.equipo];
   const hayPartido = partido.rojo + partido.azul > 0 || equipo;
@@ -186,7 +192,17 @@ function anotarSala(url) {
   ajustes.salasRecientes = [{ codigo, cuando: Date.now(), nombre: ajustes.salasRecientes.find((s) => s.codigo === codigo)?.nombre || "" },
                             ...ajustes.salasRecientes.filter((s) => s.codigo !== codigo)].slice(0, 10);
   guardarAjustes();
-  interfaz.webContents.send("ajustes", ajustes);
+  interfaz?.webContents.send("ajustes", ajustes);
+}
+// Haxball muestra el nombre de la sala recién adentro: se le pone a la sala reciente (y a la favorita) para reconocerla
+function nombrarSala(nombre) {
+  const codigo = juego?.webContents.getURL().match(/[?&]c=([\w-]+)/)?.[1];
+  if (!codigo || !nombre) return;
+  let cambio = false;
+  for (const s of [...ajustes.salasRecientes, ...ajustes.salasFavoritas]) {
+    if (s.codigo === codigo && s.nombre !== nombre) { s.nombre = nombre; cambio = true; }
+  }
+  if (cambio) { guardarAjustes(); interfaz?.webContents.send("ajustes", ajustes); }
 }
 
 function atajos(evento, tecla) {
@@ -195,6 +211,7 @@ function atajos(evento, tecla) {
 }
 
 function aLosMarcos(canal, dato) {  // el juego vive en un iframe: hay que mandarle a cada marco
+  if (!juego) return;
   for (const marco of juego.webContents.mainFrame.framesInSubtree) { try { marco.send(canal, dato); } catch { /* se fue */ } }
 }
 
@@ -217,7 +234,16 @@ function crearVentana() {
   juego.webContents.loadURL(HAXBALL);
   acomodar();
   ventana.on("resize", acomodar);
-  ventana.on("closed", () => app.quit());
+  ventana.on("focus", () => ventana?.flashFrame(false));
+  ventana.on("closed", () => {
+    // con BaseWindow, Electron no cierra solo lo de adentro: si no, Haxball seguiría en la sala de fondo
+    for (const vista of [juego, interfaz]) { try { vista?.webContents.close(); } catch { /* ya estaba cerrada */ } }
+    ventana = interfaz = juego = null;
+    partido = { enSala: false, nombre: "", desde: null, rojo: 0, azul: 0, equipo: null };
+    actualizarPresencia();
+    if (!bandeja) app.quit();  // con «Arrancar con Windows» queda en la bandeja y sigue avisando de los partidos
+  });
+  ponerBarraDeTareas();
 
   const afuera = (url) => { if (!esHaxball(url)) { shell.openExternal(url); return true; } return false; };
   juego.webContents.setWindowOpenHandler(({ url }) => { if (!afuera(url)) juego.webContents.loadURL(url); return { action: "deny" }; });
@@ -236,12 +262,13 @@ ipcMain.handle("guardar-ajustes", (e, cambios) => {
   Object.assign(ajustes, cambios);
   guardarAjustes();
   if (["discordPresencia", "discordAppId", "discordMostrarSala"].some((k) => k in cambios)) configurarDiscord();
+  if ("arrancarConWindows" in cambios) ponerArranque();
   aLosMarcos("ajustes", ajustes);
   return { ...ajustes, fpsActivos: FPS_AL_ARRANCAR };
 });
 ipcMain.handle("abrir-carpeta", () => { fs.mkdirSync(carpetaBase(), { recursive: true }); return shell.openPath(carpetaBase()); });
 ipcMain.handle("estado-bot", () => estadoBot());
-ipcMain.handle("accion-bot", async (e, orden) => {
+async function accionBot(orden) {
   const { estado } = await estadoBot();
   if (estado === "cerrado") {
     if (orden !== "prender" && orden !== "mostrar") return { ok: false, mensaje: "River Bot está cerrado." };
@@ -252,7 +279,8 @@ ipcMain.handle("accion-bot", async (e, orden) => {
   }
   const r = await hablarConBot(orden);
   return r ? { ok: true } : { ok: false, mensaje: "River Bot no contestó." };
-});
+}
+ipcMain.handle("accion-bot", (e, orden) => accionBot(orden));
 ipcMain.handle("elegir-carpeta-bot", async () => (await elegirCarpetaBot()) || ajustes.carpetaBot || "");
 ipcMain.handle("carpeta-bot", () => buscarCarpetaBot() || "");
 ipcMain.handle("sala", (e, texto) => { abrirSala(texto); juego.webContents.focus(); });
@@ -261,13 +289,20 @@ ipcMain.handle("enfocar-juego", () => juego.webContents.focus());
 ipcMain.handle("pagina-club", () => shell.openExternal(PAGINA));
 ipcMain.handle("estado-discord", () => estadoDiscord);
 ipcMain.handle("proximo-partido", async () => {
-  try {
-    const r = await fetch(DATOS_CLUB, { cache: "no-store" });
-    if (!r.ok) return null;
-    const d = await r.json();
-    return (d.proximos || []).find((p) => p.ts * 1000 > Date.now() - 3 * 3600 * 1000) || null;
-  } catch { return null; }
+  await traerProximos();
+  return proximos.find((p) => p.ts * 1000 > Date.now() - 3 * 3600 * 1000) || null;
 });
+ipcMain.handle("favorita", (e, codigo) => {
+  const ya = ajustes.salasFavoritas.some((s) => s.codigo === codigo);
+  if (ya) ajustes.salasFavoritas = ajustes.salasFavoritas.filter((s) => s.codigo !== codigo);
+  else {
+    const reciente = ajustes.salasRecientes.find((s) => s.codigo === codigo);
+    ajustes.salasFavoritas = [...ajustes.salasFavoritas, { codigo, nombre: reciente?.nombre || "" }].slice(0, 20);
+  }
+  guardarAjustes();
+  return ajustes;
+});
+ipcMain.handle("auth", (e, accion) => manejarAuth(accion));
 ipcMain.handle("reiniciar-app", () => { app.relaunch(); app.exit(0); });
 ipcMain.handle("probar-festejo", (e, tipo) => aLosMarcos("festejo", { tipo }));
 ipcMain.handle("diagnostico", async () => {
@@ -288,7 +323,9 @@ ipcMain.handle("diagnostico", async () => {
 });
 ipcMain.on("juego", (e, evento) => {
   if (process.env.RIVERHAX_DEBUG) console.log("[juego]", JSON.stringify(evento));
-  interfaz.webContents.send("juego", evento);
+  interfaz?.webContents.send("juego", evento);
+  if (evento.tipo === "silenciar") return silenciar(evento.nick, evento.quitar);
+  if (evento.tipo === "sala" || evento.tipo === "nombre") nombrarSala(evento.nombre);
   if (evento.tipo === "sala") partido = { enSala: true, nombre: evento.nombre || "", desde: Date.now(), rojo: 0, azul: 0, equipo: partido.equipo };
   else if (evento.tipo === "salir") partido = { enSala: false, nombre: "", desde: null, rojo: 0, azul: 0, equipo: null };
   else if (evento.tipo === "marcador") Object.assign(partido, { rojo: evento.rojo, azul: evento.azul, equipo: evento.equipo || partido.equipo });
@@ -316,12 +353,213 @@ const GRABADOR = `new Promise((listo) => {
   setTimeout(terminar, 8000);
 })`;
 
+// ---------- la ventana, la bandeja y las tareas de la barra de Windows ----------
+function mostrarVentana() {
+  if (!ventana) return crearVentana();
+  if (ventana.isMinimized()) ventana.restore();
+  ventana.show();
+  ventana.focus();
+}
+
+// «Arrancar con Windows»: arranca sin ventana, con el escudo al lado del reloj
+function ponerArranque() {
+  if (process.platform === "win32" || process.platform === "darwin") {
+    const args = app.isPackaged ? ["--bandeja"] : [app.getAppPath(), "--bandeja"];
+    app.setLoginItemSettings({ openAtLogin: !!ajustes.arrancarConWindows, path: process.execPath, args });
+  }
+  if (ajustes.arrancarConWindows) crearBandeja();
+  else if (bandeja && ventana) { bandeja.destroy(); bandeja = null; }
+}
+function crearBandeja() {
+  if (bandeja) return;
+  bandeja = new Tray(nativeImage.createFromPath(RECURSO("icono.png")).resize({ width: 16, height: 16 }));
+  bandeja.setToolTip("River Haxball");
+  bandeja.setContextMenu(Menu.buildFromTemplate([
+    { label: "Abrir River Haxball", click: mostrarVentana },
+    { label: "Volver a la última sala", click: () => hacerTarea(["--tarea=ultima-sala"]) },
+    { label: "Prender River Bot", click: () => accionBot("prender") },
+    { label: "Página del club", click: () => shell.openExternal(PAGINA) },
+    { type: "separator" },
+    { label: "Salir", click: () => { bandeja?.destroy(); bandeja = null; app.quit(); } },
+  ]));
+  bandeja.on("click", mostrarVentana);
+}
+
+// Clic derecho en River Haxball en la barra de tareas: tres atajos
+const tareaDe = (argv) => (argv || []).find((a) => String(a).startsWith("--tarea="))?.slice(8) || null;
+async function hacerTarea(argv) {
+  const tarea = tareaDe(argv);
+  if (!tarea) return false;
+  if (tarea === "pagina") shell.openExternal(PAGINA);
+  else if (tarea === "bot") await accionBot("prender");
+  else if (tarea === "ultima-sala") {
+    mostrarVentana();
+    const ultima = ajustes.salasRecientes[0];
+    if (ultima) abrirSala(ultima.codigo);
+  } else return false;
+  return true;
+}
+function ponerBarraDeTareas() {
+  if (process.platform !== "win32") return;
+  const programa = process.execPath, base = app.isPackaged ? [] : [`"${app.getAppPath()}"`];
+  const tarea = (t, titulo, descripcion) => ({ program: programa, arguments: [...base, `--tarea=${t}`].join(" "),
+                                              iconPath: programa, iconIndex: 0, title: titulo, description: descripcion });
+  app.setUserTasks([
+    tarea("ultima-sala", "Volver a la última sala", "Entra a la última sala de Haxball en la que estuviste"),
+    tarea("bot", "Prender River Bot", "Abre River Bot y lo conecta a Discord"),
+    tarea("pagina", "Página del club", "Abre la página de River Camp #5"),
+  ]);
+  pintarEstadoBot();
+}
+
+// El estado de River Bot en el ícono de la barra de tareas (puntito) y un botón en la miniatura
+const PUNTOS = { conectado: "punto-verde.png", prendiendo: "punto-ambar.png", reconectando: "punto-ambar.png",
+                 caido: "punto-rojo.png", error: "punto-rojo.png" };
+const DICE = { conectado: "River Bot conectado", prendiendo: "River Bot conectando", reconectando: "River Bot reconectando",
+               caido: "River Bot se cayó", error: "River Bot no pudo arrancar" };
+let ultimoEstadoBot = null;
+async function pintarEstadoBot() {
+  if (!ventana || process.platform !== "win32") return;
+  const { estado } = await estadoBot();
+  if (!ventana || estado === ultimoEstadoBot) return;
+  ultimoEstadoBot = estado;
+  ventana.setOverlayIcon?.(PUNTOS[estado] ? nativeImage.createFromPath(RECURSO(PUNTOS[estado])) : null, DICE[estado] || "");
+  const vivo = ["conectado", "prendiendo", "reconectando"].includes(estado);
+  ventana.setThumbarButtons?.([
+    { tooltip: vivo ? "Abrir la ventana de River Bot" : "Prender River Bot", icon: nativeImage.createFromPath(RECURSO("barra-bot.png")),
+      click: () => accionBot(vivo ? "mostrar" : "prender").then(() => { ultimoEstadoBot = null; pintarEstadoBot(); }) },
+    { tooltip: "Página del club", icon: nativeImage.createFromPath(RECURSO("barra-pagina.png")), click: () => shell.openExternal(PAGINA) },
+  ]);
+}
+
+// ---------- avisos antes de los partidos (30 y 5 minutos antes) ----------
+let proximos = [];
+const avisados = new Set();
+async function traerProximos() {
+  try {
+    const r = await fetch(DATOS_CLUB, { cache: "no-store" });
+    if (r.ok) proximos = (await r.json()).proximos || [];
+  } catch { /* sin internet: quedan los de antes */ }
+  return proximos;
+}
+function revisarAvisos() {
+  const ahora = Date.now();
+  for (const p of proximos) {
+    const faltan = (p.ts * 1000 - ahora) / 60000;
+    for (const min of [30, 5]) {
+      const clave = `${p.ts}|${p.rival}|${min}`;
+      // se avisa sólo si se llega a tiempo (no un aviso de «en 30 minutos» cuando faltan 10)
+      if (faltan <= min && faltan > min - 4 && !avisados.has(clave)) {
+        avisados.add(clave);
+        if (ajustes.avisosPartido) avisarPartido(p, min);
+      }
+    }
+  }
+}
+function avisarPartido(p, min) {
+  if (process.env.RIVERHAX_DEBUG) console.log("[aviso]", min, p.rival);
+  if (min === 5 && ventana && !ventana.isFocused()) ventana.flashFrame(true);  // el ícono titila hasta que vuelvas
+  if (!Notification.isSupported()) return;
+  const tipo = p.liga || (p.tipo === "ofi" ? "Oficial" : "Amistoso");
+  const n = new Notification({
+    title: `En ${min} minutos: River vs ${p.rival || "rival a confirmar"}`,
+    body: `${tipo}${p.modo ? " · " + p.modo : ""}. ${min === 5 ? "Entrá a la sala." : "Andá preparándote."}`,
+    icon: RECURSO("icono.png"),
+  });
+  n.on("click", () => { mostrarVentana(); setTimeout(() => interfaz?.webContents.send("abrir-panel", "jugar"), 800); });
+  n.show();
+}
+
+// ---------- tu clave de Haxball (auth): verla, copiarla, guardarla y restaurarla ----------
+// Haxball la guarda en el navegador de la app. Si se borra, Haxball te da una nueva y las salas con
+// registro (las de las ligas) dejan de reconocerte. Por eso conviene tener una copia.
+const CLAVE = "player_auth_key";
+async function marcosDelJuego() {
+  if (!juego) return [];
+  const marcos = [];
+  for (const marco of juego.webContents.mainFrame.framesInSubtree) {
+    try {
+      const datos = await marco.executeJavaScript(`({ clave: localStorage.getItem(${JSON.stringify(CLAVE)}), nick: localStorage.getItem("player_name") })`);
+      marcos.push({ marco, ...datos });
+    } catch { /* un marco de otro lado */ }
+  }
+  return marcos;
+}
+const claveValida = (t) => /^[\w.+/=-]{20,600}$/.test(t);
+async function manejarAuth(accion) {
+  const marcos = await marcosDelJuego();
+  const conClave = marcos.find((m) => m.clave);
+  const clave = conClave?.clave || null;
+  if (accion === "ver") return { clave };
+  if (accion === "copiar") { if (clave) clipboard.writeText(clave); return { ok: !!clave }; }
+  if (accion === "guardar") {
+    if (!clave) return { ok: false, mensaje: "Todavía no hay clave: entrá una vez a Haxball." };
+    fs.mkdirSync(carpetaBase(), { recursive: true });
+    const r = await dialog.showSaveDialog(ventana, { title: "Guardar una copia de tu clave de Haxball",
+      defaultPath: path.join(carpetaBase(), "clave-haxball.txt"), filters: [{ name: "Texto", extensions: ["txt"] }] });
+    if (r.canceled || !r.filePath) return { ok: false };
+    fs.writeFileSync(r.filePath, clave + "\n");
+    return { ok: true, mensaje: "Copia guardada. No se la pases a nadie: con eso pueden entrar como vos." };
+  }
+  if (accion === "restaurar") {
+    const r = await dialog.showOpenDialog(ventana, { title: "Elegí el archivo con tu clave de Haxball", defaultPath: carpetaBase(),
+      properties: ["openFile"], filters: [{ name: "Texto", extensions: ["txt"] }] });
+    if (r.canceled || !r.filePaths[0]) return { ok: false };
+    const nueva = fs.readFileSync(r.filePaths[0], "utf8").trim();
+    if (!claveValida(nueva)) return { ok: false, mensaje: "Ese archivo no tiene una clave de Haxball." };
+    if (nueva === clave) return { ok: true, mensaje: "Esa ya es tu clave." };
+    const ok = await dialog.showMessageBox(ventana, { type: "warning", buttons: ["Restaurar", "Cancelar"], defaultId: 1, cancelId: 1,
+      message: "¿Cambiar tu clave de Haxball por la del archivo?",
+      detail: clave ? "La de ahora se guarda antes en Documentos\\River Haxball por si te arrepentís." : "Haxball se vuelve a cargar." });
+    if (ok.response !== 0) return { ok: false };
+    if (clave) {
+      fs.mkdirSync(carpetaBase(), { recursive: true });
+      fs.writeFileSync(path.join(carpetaBase(), `clave-anterior-${new Date().toISOString().slice(0, 10)}.txt`), clave + "\n");
+    }
+    // donde Haxball la guarda: el marco que ya la tenía, o el del juego (el que guarda tu nick)
+    const destino = conClave || marcos.find((m) => m.nick) || marcos.find((m) => /game/i.test(m.marco.url)) || marcos[marcos.length - 1];
+    if (!destino) return { ok: false, mensaje: "Abrí la lista de salas de Haxball y probá de nuevo." };
+    await destino.marco.executeJavaScript(`localStorage.setItem(${JSON.stringify(CLAVE)}, ${JSON.stringify(nueva)})`);
+    juego.webContents.reload();
+    return { ok: true, mensaje: "Listo: ya tenés tu clave de antes." };
+  }
+  return { ok: false };
+}
+
+// ---------- silenciar a alguien en el chat (sólo para vos: los demás lo siguen viendo) ----------
+function silenciar(nick, quitar) {
+  const n = String(nick || "").trim().slice(0, 40);
+  if (!n) return;
+  ajustes.silenciados = quitar ? ajustes.silenciados.filter((x) => x !== n) : [...new Set([...ajustes.silenciados, n])];
+  guardarAjustes();
+  aLosMarcos("ajustes", ajustes);
+  interfaz?.webContents.send("ajustes", ajustes);
+}
+
 // ---------- arranque ----------
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on("second-instance", () => { if (ventana) { if (ventana.isMinimized()) ventana.restore(); ventana.focus(); } });
-  app.whenReady().then(() => { crearVentana(); configurarDiscord(); });
+  // otra vez abierto (doble clic, o una tarea del clic derecho en la barra de tareas): se usa la que ya está
+  app.on("second-instance", (e, argv) => { if (process.env.RIVERHAX_DEBUG) console.log("[segunda]", argv.join(" ")); if (tareaDe(argv)) hacerTarea(argv); else mostrarVentana(); });
+  app.whenReady().then(async () => {
+    configurarDiscord();
+    ponerArranque();
+    if (ajustes.arrancarConWindows) crearBandeja();
+    const tarea = tareaDe(process.argv);
+    const soloBandeja = process.argv.includes("--bandeja") && bandeja;
+    if (tarea === "pagina" || tarea === "bot") {  // desde la barra de tareas, sin River Haxball abierto
+      await hacerTarea(process.argv);
+      if (!bandeja) return app.quit();
+    } else if (!soloBandeja) {
+      crearVentana();
+      if (tarea) hacerTarea(process.argv);
+    }
+    traerProximos().then(revisarAvisos);
+    setInterval(traerProximos, 5 * 60 * 1000);
+    setInterval(revisarAvisos, 30 * 1000);
+    setInterval(pintarEstadoBot, 10 * 1000);
+  });
   app.on("before-quit", () => presencia.cerrar());
-  app.on("window-all-closed", () => app.quit());
+  app.on("window-all-closed", () => { if (!bandeja) app.quit(); });
 }

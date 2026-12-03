@@ -1,10 +1,11 @@
 // Corre adentro de Haxball (también en su iframe). No cambia cómo se juega ni cómo se ve la sala:
-// solo suma el "VOS" al lado de tu nick (sin tapar el clic de la SS) y avisa cuando hay gol.
+// solo suma el "VOS" al lado de tu nick (sin tapar el clic de la SS), avisa cuando hay gol,
+// agranda tus atajos del chat y esconde los mensajes de quien silenciaste (sólo para vos).
 const { ipcRenderer } = require("electron");
 
-let ajustes = { marcarVos: true, nickManual: "", festejoGol: true, fuegosBienvenida: true, sinAnuncios: true };
+let ajustes = { marcarVos: true, nickManual: "", festejoGol: true, fuegosBienvenida: true, sinAnuncios: true, silenciados: [], atajosChat: [] };
 ipcRenderer.invoke("ajustes").then((a) => { ajustes = a; revisar(); }).catch(() => {});
-ipcRenderer.on("ajustes", (e, a) => { ajustes = a; limpiarVos(); revisar(); });
+ipcRenderer.on("ajustes", (e, a) => { ajustes = a; limpiarVos(); mostrarSilenciados(); revisar(); });
 ipcRenderer.on("festejo", (e, { tipo }) => { if (document.querySelector("canvas") || listasDeLaSala().length) festejar(tipo, true); });
 
 const avisar = (evento) => ipcRenderer.send("juego", evento);
@@ -46,7 +47,9 @@ function ponerEstilos() {
   s.textContent = `
     .river-vos{display:inline-block;margin-left:6px;padding:0 5px;border-radius:3px;background:#e30613;color:#fff;
       font:700 10px/15px Arial,sans-serif;letter-spacing:.4px;vertical-align:1px;pointer-events:none;user-select:none}
-    .river-yo{box-shadow:inset 3px 0 0 #e30613}`;
+    .river-yo{box-shadow:inset 3px 0 0 #e30613}
+    .river-silenciado{display:none!important}
+    .river-nota{color:#9b9ea6!important;font-style:italic}`;
   document.head.appendChild(s);
 }
 
@@ -198,7 +201,7 @@ function revisarGoles() {
 let pendiente = false;
 function revisar() {
   pendiente = false;
-  try { ponerEstilos(); revisarSala(); marcarYo(); revisarGoles(); } catch { /* que nunca rompa el juego */ }
+  try { ponerEstilos(); revisarSala(); marcarYo(); revisarGoles(); esconderSilenciados(); } catch { /* que nunca rompa el juego */ }
 }
 function programar() {
   if (pendiente) return;
@@ -309,4 +312,72 @@ function dibujarCartel(g, W, H, t) {
   g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = 10;
   g.fillText(cartel.texto, 0, -tam * 0.2);
   g.restore();
+}
+
+
+// ---------- el chat: atajos y silenciar ----------
+// Los atajos sólo cambian el texto antes de mandarlo (como escribirlo entero vos). No tocan el juego.
+const ENTRADA_CHAT = '[data-hook="input"]';
+const LINEAS_CHAT = '[data-hook="log-contents"] > p, [class*="chatbox"] [class*="log-contents"] > p';
+
+function expandirAtajo(texto) {
+  for (const { atajo, texto: largo } of ajustes.atajosChat || []) {
+    if (!atajo || !largo) continue;
+    if (texto === atajo || texto.startsWith(atajo + " ")) return (largo + texto.slice(atajo.length)).slice(0, 140);
+  }
+  return texto;
+}
+
+function notaEnElChat(texto) {
+  const log = document.querySelector('[data-hook="log-contents"]') || document.querySelector('[class*="log-contents"]');
+  if (!log) return;
+  const p = document.createElement("p");
+  p.className = "river-nota";
+  p.textContent = texto;
+  log.appendChild(p);
+  p.scrollIntoView({ block: "end" });
+}
+
+window.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || e.isComposing) return;
+  const campo = e.target;
+  if (!(campo instanceof HTMLInputElement) || !campo.matches(ENTRADA_CHAT)) return;
+  const t = campo.value.trim();
+  const orden = t.match(/^\/(silenciar|desilenciar)(?:\s+(.+))?$/i);
+  if (orden) {  // no se manda a la sala: es sólo para vos
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    campo.value = "";
+    const nick = (orden[2] || "").trim(), quitar = orden[1].toLowerCase() === "desilenciar";
+    if (!nick) return notaEnElChat("Escribí /silenciar y el nick. Ej.: /silenciar Pepe");
+    avisar({ tipo: "silenciar", nick, quitar });
+    notaEnElChat(quitar ? `Volviste a ver los mensajes de ${nick}.`
+      : `Silenciaste a ${nick} (sólo vos dejás de verlo). Para volver a verlo: /desilenciar ${nick}`);
+    return;
+  }
+  const largo = expandirAtajo(campo.value);
+  if (largo !== campo.value) campo.value = largo;
+}, true);
+
+function quienDijo(p) {  // las líneas de los jugadores son «Nick: mensaje»
+  if (p.classList.contains("river-nota")) return null;
+  const t = p.textContent || "";
+  const i = t.indexOf(": ");
+  return i > 0 ? t.slice(0, i) : null;
+}
+function esconderSilenciados() {
+  const lista = ajustes.silenciados || [];
+  if (!lista.length) return;
+  for (const p of document.querySelectorAll(LINEAS_CHAT)) {
+    if (p.dataset.riverVisto) continue;
+    p.dataset.riverVisto = "1";
+    if (lista.includes(quienDijo(p))) p.classList.add("river-silenciado");
+  }
+}
+function mostrarSilenciados() {  // al cambiar la lista se revisa todo de nuevo
+  const lista = ajustes.silenciados || [];
+  for (const p of document.querySelectorAll(LINEAS_CHAT)) {
+    delete p.dataset.riverVisto;
+    p.classList.toggle("river-silenciado", lista.includes(quienDijo(p)));
+  }
 }
