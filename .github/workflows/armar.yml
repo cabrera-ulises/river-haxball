@@ -1,0 +1,24 @@
+# Repo público river-haxball: cuando llega una etiqueta v1.2.3 (la crea el repo privado al subir la versión),
+# GitHub arma el instalador en Windows y lo publica en Releases. De ahí se actualiza sola la app de cada uno.
+name: Armar River Haxball
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  armar:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run publicar
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

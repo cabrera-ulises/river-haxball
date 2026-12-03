@@ -1,14 +1,15 @@
 {
   "name": "river-haxball",
   "productName": "River Haxball",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Haxball con la interfaz de River Camp #5: VOS, festejos, Discord y River Bot",
   "main": "main.js",
   "author": "River Camp #5",
   "private": true,
   "scripts": {
     "start": "electron .",
-    "armar": "electron-builder --win nsis"
+    "armar": "electron-builder --win nsis --publish never",
+    "publicar": "electron-builder --win nsis --publish always"
   },
   "devDependencies": {
     "electron": "^45.0.0",
@@ -44,9 +45,17 @@
       "installerIcon": "recursos/icono.ico",
       "uninstallerIcon": "recursos/icono.ico"
     },
-    "publish": null
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "cabrera-ulises",
+        "repo": "river-haxball"
+      }
+    ]
   },
   "dependencies": {
-    "mp4-muxer": "^5.2.2"
-  }
+    "mp4-muxer": "^5.2.2",
+    "electron-updater": "^6.6.2"
+  },
+  "repository": "https://github.com/cabrera-ulises/river-haxball"
 }

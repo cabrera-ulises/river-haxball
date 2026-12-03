@@ -1,0 +1,11 @@
+# Avisa (con un pull request) cuando Electron o las otras librerías de la app sacan arreglos de seguridad.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly

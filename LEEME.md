@@ -63,9 +63,15 @@ igual que en Haxball normal.
 
 ## Instalarla
 
+**Lo normal:** bajá el instalador de la última versión en https://github.com/cabrera-ulises/river-haxball/releases
+y abrilo. Después la app se actualiza sola: busca versiones nuevas al abrir y cada 6 horas, las baja en segundo plano
+(se ve la barra en el ícono) y las instala al cerrarla. En Ajustes → Versión se ve en cuál estás.
+
+**Armarla a mano** (para probar cambios antes de publicarlos):
+
 1. Hace falta **Node.js** (ya lo tenés por el analizador de recs).
 2. Doble clic en **`armar_app.bat`**. La primera vez baja Electron y tarda unos minutos.
-3. En `dist` queda **`River Haxball Setup 1.6.0.exe`**: instalalo y te deja el acceso directo en el escritorio.
+3. En `dist` queda **`River Haxball Setup 1.7.0.exe`**: instalalo y te deja el acceso directo en el escritorio.
    Windows puede decir "protegió su PC" porque no está firmada: «Más información» → «Ejecutar de todas formas».
 
 Para probar cambios sin instalar: `probar_app.bat`.

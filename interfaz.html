@@ -357,6 +357,14 @@ body[data-tema=rojo] .nav .punto{border-color:#c4050f}
       <p class="nota" style="margin-top:6px">Escribilo solo si el VOS no aparece, igual que en Haxball.</p>
       <h3>Atajos</h3>
       <div class="atajos"><kbd>F11</kbd><span>Pantalla completa</span><kbd>Esc</kbd><span>Cerrar el panel</span><kbd>F9</kbd><span>Clip de los últimos 30 segundos</span><kbd>Doble clic</kbd><span>En el gráfico de ping (abajo a la derecha): manda tu ping, el máximo, los FPS y los paquetes perdidos al chat</span></div>
+      <h3>Versión</h3>
+      <div class="tarjeta">
+        <div class="estado-bot"><span class="grande" id="actPunto"></span><span><b id="actTitulo">River Haxball</b><small id="actDetalle"></small></span></div>
+        <div class="fila-btns" style="margin-top:12px">
+          <button class="btn" id="actBuscar">Buscar ahora</button>
+          <button class="btn rojo" id="actInstalar" hidden>Reiniciar y actualizar</button>
+        </div>
+      </div>
       <h3>Diagnóstico</h3>
       <div class="tarjeta">
         <p style="margin:0 0 12px" class="nota">Entrá a una sala con un partido andando y tocá Grabar. Tarda unos segundos y guarda cómo arma y dibuja Haxball la pantalla, para sumar pelotas, avatar con imagen y el estadio alrededor de la cancha.</p>
@@ -579,6 +587,32 @@ river.salaActual().then(pintarSala);
 $("copiarLink").onclick = async () => { await river.copiar($("salaLink").textContent); avisar("Link copiado"); };
 $("entrarSala").onclick = () => { river.sala($("salaLink").textContent); cerrar(); };
 $("cerrarSala").onclick = async () => { $("cerrarSala").disabled = true; await river.cerrarSala(); $("cerrarSala").disabled = false; avisar("Sala cerrada"); };
+
+/* ---------- versión y actualización automática ---------- */
+const ACT = {
+  "sin-instalar": ["Versión de prueba", "Se actualiza sola cuando está instalada.", ""],
+  desconocido: ["", "Se fija sola si hay versión nueva.", ""],
+  buscando: ["", "Buscando si hay versión nueva…", "prendiendo"],
+  "al-dia": ["", "Estás al día.", "conectado"],
+  bajando: ["", "", "prendiendo"],
+  lista: ["", "", "conectado"],
+  error: ["", "", "caido"],
+};
+function pintarActualizacion(a) {
+  if (!a) return;
+  const [titulo, detalle, clase] = ACT[a.estado] || ACT.desconocido;
+  $("actTitulo").textContent = titulo || `River Haxball ${a.version}`;
+  $("actDetalle").textContent = a.estado === "bajando" ? `Bajando la ${a.nueva}… ${a.porcentaje || 0}%`
+    : a.estado === "lista" ? `La ${a.nueva} está lista: se instala sola al cerrar River Haxball.`
+    : a.estado === "error" ? `No pude buscar actualizaciones (${a.mensaje || "sin internet"}).` : detalle;
+  $("actPunto").className = "grande " + clase;
+  $("actInstalar").hidden = a.estado !== "lista";
+  $("actBuscar").hidden = a.estado === "sin-instalar";
+}
+river.alActualizacion(pintarActualizacion);
+river.actualizacion().then(pintarActualizacion);
+$("actBuscar").onclick = () => river.buscarActualizacion();
+$("actInstalar").onclick = () => river.instalarActualizacion();
 
 /* ---------- la rec que bajó Haxball ---------- */
 let recActual = null;

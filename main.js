@@ -644,6 +644,42 @@ ipcMain.handle("cerrar-sala", async () => { await cerrarSala(); return true; });
 ipcMain.handle("sala-actual", () => sala);
 ipcMain.handle("copiar", (e, texto) => { clipboard.writeText(String(texto || "").slice(0, 500)); return true; });
 
+// ---------- actualización automática ----------
+// Sólo en la app instalada: busca en GitHub Releases (repo público river-haxball), baja la versión nueva en segundo
+// plano (con la barra de progreso en el ícono) y la instala al cerrar River Haxball. Sin cuentas ni claves en la app.
+let estadoActualizacion = { estado: app.isPackaged ? "desconocido" : "sin-instalar" }, actualizador = null;
+function avisarActualizacion(e) {
+  estadoActualizacion = { ...e, version: app.getVersion() };
+  interfaz?.webContents.send("actualizacion", estadoActualizacion);
+}
+function buscarActualizaciones() {
+  if (!app.isPackaged) return avisarActualizacion({ estado: "sin-instalar" });
+  if (!actualizador) {
+    try { actualizador = require("electron-updater").autoUpdater; } catch { return; }
+    actualizador.autoDownload = true;
+    actualizador.autoInstallOnAppQuit = true;
+    actualizador.on("checking-for-update", () => avisarActualizacion({ estado: "buscando" }));
+    actualizador.on("update-not-available", () => avisarActualizacion({ estado: "al-dia" }));
+    actualizador.on("update-available", (i) => avisarActualizacion({ estado: "bajando", nueva: i.version, porcentaje: 0 }));
+    actualizador.on("download-progress", (p) => {
+      ventana?.setProgressBar(p.percent / 100);
+      avisarActualizacion({ estado: "bajando", nueva: estadoActualizacion.nueva, porcentaje: Math.round(p.percent) });
+    });
+    actualizador.on("update-downloaded", (i) => {
+      ventana?.setProgressBar(-1);
+      avisarActualizacion({ estado: "lista", nueva: i.version });
+    });
+    actualizador.on("error", (err) => {
+      ventana?.setProgressBar(-1);
+      avisarActualizacion({ estado: "error", mensaje: String((err && err.message) || err).slice(0, 160) });
+    });
+  }
+  actualizador.checkForUpdates().catch(() => { /* el evento "error" ya avisó */ });
+}
+ipcMain.handle("actualizacion", () => ({ ...estadoActualizacion, version: app.getVersion() }));
+ipcMain.handle("buscar-actualizacion", () => { buscarActualizaciones(); return true; });
+ipcMain.handle("instalar-actualizacion", () => { if (estadoActualizacion.estado === "lista") actualizador.quitAndInstall(false, true); });
+
 // ---------- tu clave de Haxball (auth): verla, copiarla, guardarla y restaurarla ----------
 // Haxball la guarda en el navegador de la app. Si se borra, Haxball te da una nueva y las salas con
 // registro (las de las ligas) dejan de reconocerte. Por eso conviene tener una copia.
@@ -733,6 +769,8 @@ if (!app.requestSingleInstanceLock()) {
     setInterval(traerProximos, 5 * 60 * 1000);
     setInterval(revisarAvisos, 30 * 1000);
     setInterval(pintarEstadoBot, 10 * 1000);
+    setTimeout(buscarActualizaciones, 15 * 1000);  // al rato de abrir, y después cada 6 horas
+    setInterval(buscarActualizaciones, 6 * 3600 * 1000);
   });
   let saliendo = false;
   app.on("before-quit", (e) => {
