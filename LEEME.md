@@ -26,6 +26,10 @@ igual que en Haxball normal.
   - Para todos: `!ayuda`, `!poss` (posesión) y `!bb` (salir). El que entra primero es admin; si no, `!admin` con la clave
     que te muestra la app (sólo a vos).
   - Haxball deja hostear pocas salas por conexión: la app abre una a la vez.
+- **Clips con F9**: mientras estás en una sala, F9 guarda los últimos 30 segundos de la cancha en un MP4 (1280x720,
+  en Documentos\River Haxball\Clips; «Mis clips» en Jugar abre la carpeta). Se puede apagar en Ajustes.
+- **Festejo de gol con goleador y asistidor**: si la sala anuncia el gol en el chat (la de River Camp siempre), abajo
+  del «GOL» aparece quién la metió y quién asistió.
 - **Avisos de partido**: una notificación de Windows 30 y 5 minutos antes de cada oficial y amistoso del club;
   a los 5 minutos el ícono de la barra de tareas titila si estás en otra cosa.
 - **Barra de tareas de Windows**: clic derecho en River Haxball → **Volver a la última sala**, **Prender River Bot**

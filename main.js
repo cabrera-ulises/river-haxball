@@ -20,7 +20,7 @@ const AJUSTES_BASE = {
   discordPresencia: true, discordAppId: "", discordMostrarSala: false,
   preset: "equilibrado", fpsIlimitados: false, fuegosBienvenida: true, festejoGol: true,
   carpetaBot: "", nickManual: "", marcarVos: true, salasRecientes: [], sinAnuncios: true,
-  salasFavoritas: [], avisosPartido: true, arrancarConWindows: false, tema: "noche", silenciados: [],
+  salasFavoritas: [], avisosPartido: true, clips: true, arrancarConWindows: false, tema: "noche", silenciados: [],
   atajosChat: [{ atajo: "/e", texto: "/extrapolation" }, { atajo: ";vr", texto: "VAMOS RIVER" }],
 };
 
@@ -210,6 +210,7 @@ function nombrarSala(nombre) {
 
 function atajos(evento, tecla) {
   if (tecla.type !== "keyDown") return;
+  if (tecla.key === "F9") { evento.preventDefault(); return aLosMarcos("clip"); }
   if (tecla.key === "F11") { evento.preventDefault(); pantallaCompleta = !pantallaCompleta; ventana.setFullScreen(pantallaCompleta); acomodar(); }
 }
 
@@ -612,6 +613,32 @@ ipcMain.on("sala-evento", (e, evento) => {
   }
 });
 ipcMain.handle("crear-sala", (e, pedido) => crearSala(pedido || {}));
+
+// ---------- clips: el juego manda los últimos 30 segundos ya comprimidos y acá se arma el MP4 ----------
+const carpetaClips = () => path.join(carpetaBase(), "Clips");
+ipcMain.on("clip-datos", (e, clip) => {
+  if (!juego || e.sender !== juego.webContents) return;
+  let ok = false, segundos = 0;
+  try {
+    const { Muxer, ArrayBufferTarget } = require("mp4-muxer");
+    const ancho = Number(clip.ancho) || 1280, alto = Number(clip.alto) || 720;
+    const muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: "avc", width: ancho, height: alto }, fastStart: "in-memory" });
+    const pedazos = (clip.pedazos || []).filter((p) => p && p.datos instanceof Uint8Array).slice(0, 2000);
+    pedazos.forEach((p, i) => muxer.addVideoChunkRaw(p.datos, p.tipo === "key" ? "key" : "delta", Number(p.ts) || 0, Number(p.dur) || 33333,
+      i === 0 ? { decoderConfig: { codec: "avc1.4d0028", codedWidth: ancho, codedHeight: alto, description: clip.descripcion } } : undefined));
+    muxer.finalize();
+    fs.mkdirSync(carpetaClips(), { recursive: true });
+    const archivo = path.join(carpetaClips(), `River-${fechaRec()}${String(new Date().getSeconds()).padStart(2, "0")}.mp4`);
+    fs.writeFileSync(archivo, Buffer.from(muxer.target.buffer));
+    segundos = pedazos.length ? Math.round((pedazos[pedazos.length - 1].ts + pedazos[pedazos.length - 1].dur) / 1e6) : 0;
+    ok = true;
+    if (process.env.RIVERHAX_DEBUG) console.log("[clip]", archivo, pedazos.length, segundos);
+  } catch (err) {
+    console.error("No pude armar el clip:", err);
+  }
+  try { e.senderFrame?.send("clip-listo", { ok, segundos }); } catch { /* el marco se fue */ }
+});
+ipcMain.handle("abrir-clips", () => { fs.mkdirSync(carpetaClips(), { recursive: true }); return shell.openPath(carpetaClips()); });
 ipcMain.handle("cerrar-sala", async () => { await cerrarSala(); return true; });
 ipcMain.handle("sala-actual", () => sala);
 ipcMain.handle("copiar", (e, texto) => { clipboard.writeText(String(texto || "").slice(0, 500)); return true; });

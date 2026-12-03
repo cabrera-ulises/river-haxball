@@ -199,6 +199,7 @@ body[data-tema=rojo] .nav .punto{border-color:#c4050f}
       </form>
       <div class="fila-btns" style="margin-top:10px">
         <button class="btn" id="verSalas"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Lista de salas</button>
+        <button class="btn" id="verClips"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Mis clips</button>
         <button class="btn" id="paginaClub"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>Página del club</button>
       </div>
       <div id="bloqueFavoritas" hidden><h3>Favoritas</h3><ul class="lista salas" id="favoritas"></ul></div>
@@ -309,6 +310,8 @@ body[data-tema=rojo] .nav .punto{border-color:#c4050f}
           <span class="switch"><input type="checkbox" id="optVos"><span></span></span></label>
         <label class="opcion"><span class="txt"><b>Sin anuncios</b><small>Saca la columna de publicidad de Haxball y no descarga anuncios.</small></span>
           <span class="switch"><input type="checkbox" id="optAnuncios"><span></span></span></label>
+        <label class="opcion"><span class="txt"><b>Clips con F9</b><small>Guarda los últimos 30 segundos de la cancha en un MP4 (Documentos\River Haxball\Clips). Usa un poco de procesador mientras estás en una sala.</small></span>
+          <span class="switch"><input type="checkbox" id="optClips"><span></span></span></label>
         <label class="opcion"><span class="txt"><b>Avisos de partido</b><small>Una notificación 30 y 5 minutos antes de cada oficial y amistoso del club.</small></span>
           <span class="switch"><input type="checkbox" id="optAvisos"><span></span></span></label>
         <label class="opcion"><span class="txt"><b>Arrancar con Windows</b><small>Queda en la bandeja, al lado del reloj, y te avisa de los partidos aunque cierres la ventana. Para salir del todo: clic derecho en el escudo → Salir.</small></span>
@@ -353,7 +356,7 @@ body[data-tema=rojo] .nav .punto{border-color:#c4050f}
       <input class="entrada" id="optNick" style="width:100%" placeholder="Se toma solo de Haxball" spellcheck="false" aria-label="Mi nick">
       <p class="nota" style="margin-top:6px">Escribilo solo si el VOS no aparece, igual que en Haxball.</p>
       <h3>Atajos</h3>
-      <div class="atajos"><kbd>F11</kbd><span>Pantalla completa</span><kbd>Esc</kbd><span>Cerrar el panel</span><kbd>Doble clic</kbd><span>En el gráfico de ping (abajo a la derecha): manda tu ping, el máximo, los FPS y los paquetes perdidos al chat</span></div>
+      <div class="atajos"><kbd>F11</kbd><span>Pantalla completa</span><kbd>Esc</kbd><span>Cerrar el panel</span><kbd>F9</kbd><span>Clip de los últimos 30 segundos</span><kbd>Doble clic</kbd><span>En el gráfico de ping (abajo a la derecha): manda tu ping, el máximo, los FPS y los paquetes perdidos al chat</span></div>
       <h3>Diagnóstico</h3>
       <div class="tarjeta">
         <p style="margin:0 0 12px" class="nota">Entrá a una sala con un partido andando y tocá Grabar. Tarda unos segundos y guarda cómo arma y dibuja Haxball la pantalla, para sumar pelotas, avatar con imagen y el estadio alrededor de la cancha.</p>
@@ -422,7 +425,7 @@ function pintarAjustes() {
   $("avisoReiniciar").classList.toggle("visible", aj.fpsIlimitados !== aj.fpsActivos);
   document.body.dataset.tema = aj.tema || "noche";
   document.querySelectorAll(".tema").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tema === (aj.tema || "noche"))));
-  $("optAvisos").checked = aj.avisosPartido !== false; $("optArranque").checked = !!aj.arrancarConWindows;
+  $("optAvisos").checked = aj.avisosPartido !== false; $("optClips").checked = aj.clips !== false; $("optArranque").checked = !!aj.arrancarConWindows;
   if (document.activeElement !== $("optAtajos")) $("optAtajos").value = (aj.atajosChat || []).map((a) => `${a.atajo} = ${a.texto}`).join("\n");
   $("silenciados").innerHTML = (aj.silenciados || []).length
     ? aj.silenciados.map((n) => `<li><span class="nom">${esc(n)}</span>
@@ -486,6 +489,8 @@ $("optNick").onchange = (e) => guardar({ nickManual: e.target.value.trim() });
 document.querySelectorAll("#presets .preset").forEach((b) => (b.onclick = () => guardar(PRESETS[b.dataset.preset])));
 $("reiniciarApp").onclick = () => river.reiniciarApp();
 $("optAvisos").onchange = (e) => guardar({ avisosPartido: e.target.checked });
+$("optClips").onchange = (e) => guardar({ clips: e.target.checked });
+$("verClips").onclick = () => river.abrirClips();
 $("optArranque").onchange = (e) => guardar({ arrancarConWindows: e.target.checked });
 document.querySelectorAll(".tema").forEach((b) => (b.onclick = () => guardar({ tema: b.dataset.tema })));
 $("optAtajos").onchange = (e) => {

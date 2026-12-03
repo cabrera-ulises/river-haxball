@@ -3,7 +3,7 @@
 // agranda tus atajos del chat y esconde los mensajes de quien silenciaste (sólo para vos).
 const { ipcRenderer } = require("electron");
 
-let ajustes = { marcarVos: true, nickManual: "", festejoGol: true, fuegosBienvenida: true, sinAnuncios: true, silenciados: [], atajosChat: [] };
+let ajustes = { marcarVos: true, nickManual: "", festejoGol: true, fuegosBienvenida: true, sinAnuncios: true, silenciados: [], atajosChat: [], clips: true };
 ipcRenderer.invoke("ajustes").then((a) => { ajustes = a; revisar(); }).catch(() => {});
 ipcRenderer.on("ajustes", (e, a) => { ajustes = a; limpiarVos(); mostrarSilenciados(); revisar(); });
 ipcRenderer.on("festejo", (e, { tipo }) => { if (document.querySelector("canvas") || listasDeLaSala().length) festejar(tipo, true); });
@@ -470,3 +470,100 @@ function vigilarChat() {
   }).observe(log, { childList: true });
 }
 setInterval(vigilarChat, 1500);
+
+
+// ---------- clips: los últimos 30 segundos de la cancha, con F9 ----------
+// Mientras estás en una sala se copia la cancha a 30 cuadros por segundo (1280x720) y se comprime en H.264.
+// Se guardan sólo los últimos ~32 segundos ya comprimidos (poca memoria). Con F9 la app arma el MP4.
+// Sólo se lee lo que ya se ve en pantalla: no toca el juego.
+const CLIP_SEG = 30, CLIP_FPS = 30, CLIP_W = 1280, CLIP_H = 720;
+let codificador = null, lienzoClip = null, pedazos = [], descripcion = null, cuadroClip = 0, ultimoCuadro = 0, origenClip = 0, clipActivo = false;
+
+function canchaDelJuego() {
+  let mejor = null;
+  for (const c of document.querySelectorAll("canvas")) {
+    if (c === capa || !c.width || !c.height || !c.getClientRects().length) continue;
+    if (!mejor || c.width * c.height > mejor.width * mejor.height) mejor = c;
+  }
+  return mejor && mejor.width >= 400 ? mejor : null;
+}
+
+function prenderClips() {
+  if (codificador || typeof VideoEncoder === "undefined") return;
+  try {
+    codificador = new VideoEncoder({
+      output: (pedazo, meta) => {
+        if (meta && meta.decoderConfig && meta.decoderConfig.description) descripcion = new Uint8Array(meta.decoderConfig.description);
+        const datos = new Uint8Array(pedazo.byteLength);
+        pedazo.copyTo(datos);
+        pedazos.push({ datos, tipo: pedazo.type, ts: pedazo.timestamp, dur: pedazo.duration || Math.round(1e6 / CLIP_FPS) });
+        // se tiran los viejos, pero siempre arrancando de un cuadro clave (si no, el video no se puede ver)
+        const limite = pedazo.timestamp - (CLIP_SEG + 2) * 1e6;
+        let corte = 0;
+        for (let i = 0; i < pedazos.length && pedazos[i].ts < limite; i++) if (pedazos[i].tipo === "key") corte = i;
+        if (corte > 0) pedazos.splice(0, corte);
+      },
+      error: () => apagarClips(),
+    });
+    codificador.configure({ codec: "avc1.4d0028", width: CLIP_W, height: CLIP_H, bitrate: 5e6, framerate: CLIP_FPS,
+                            avc: { format: "avc" }, latencyMode: "realtime" });
+    lienzoClip = new OffscreenCanvas(CLIP_W, CLIP_H);
+    pedazos = []; descripcion = null; cuadroClip = 0; origenClip = performance.now(); clipActivo = true;
+    requestAnimationFrame(grabarCuadro);
+  } catch (e) { apagarClips(); }
+}
+function apagarClips() {
+  clipActivo = false;
+  try { if (codificador && codificador.state !== "closed") codificador.close(); } catch (e) { /* ya estaba */ }
+  codificador = null; pedazos = []; descripcion = null;
+}
+function grabarCuadro(ahora) {
+  if (!clipActivo || !codificador) return;
+  requestAnimationFrame(grabarCuadro);
+  if (ahora - ultimoCuadro < 1000 / CLIP_FPS - 2) return;  // 30 por segundo, aunque el juego vaya a 144
+  ultimoCuadro = ahora;
+  const cancha = canchaDelJuego();
+  if (!cancha || codificador.encodeQueueSize > 4) return;  // si la PC no da abasto, se saltea un cuadro
+  const g = lienzoClip.getContext("2d");
+  const escala = Math.min(CLIP_W / cancha.width, CLIP_H / cancha.height);
+  const w = cancha.width * escala, h = cancha.height * escala;
+  g.fillStyle = "#000"; g.fillRect(0, 0, CLIP_W, CLIP_H);
+  g.drawImage(cancha, (CLIP_W - w) / 2, (CLIP_H - h) / 2, w, h);
+  if (capa && animando) g.drawImage(capa, 0, 0, capa.width, capa.height, (CLIP_W - w) / 2, (CLIP_H - h) / 2, w, h);  // con el festejo
+  const cuadro = new VideoFrame(lienzoClip, { timestamp: Math.round((ahora - origenClip) * 1000) });
+  codificador.encode(cuadro, { keyFrame: cuadroClip % CLIP_FPS === 0 });  // un cuadro clave por segundo
+  cuadro.close();
+  cuadroClip++;
+}
+function revisarClips() {
+  const quiero = ajustes.clips !== false && enSala && !!canchaDelJuego();
+  if (quiero && !codificador) prenderClips();
+  else if (!quiero && codificador && !enSala) apagarClips();
+}
+setInterval(revisarClips, 2000);
+
+function cartelito(texto) {
+  if (!document.body) return;
+  const d = document.createElement("div");
+  d.textContent = texto;
+  d.style.cssText = "position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:2147483001;pointer-events:none;" +
+    "background:rgba(11,11,11,.88);color:#fff;font:600 15px 'Segoe UI',Arial,sans-serif;padding:9px 16px;border-radius:10px;" +
+    "border-left:4px solid #e30613;box-shadow:0 8px 24px rgba(0,0,0,.4);transition:opacity .3s";
+  document.body.appendChild(d);
+  setTimeout(() => { d.style.opacity = "0"; setTimeout(() => d.remove(), 400); }, 2600);
+}
+
+ipcRenderer.on("clip", async () => {
+  if (!codificador) return;  // este marco no está grabando (la app se lo pide a todos)
+  try { await codificador.flush(); } catch (e) { return; }
+  if (!pedazos.length || !descripcion) return cartelito("Todavía no hay nada para el clip");
+  const fin = pedazos[pedazos.length - 1].ts;
+  let desde = 0;
+  for (let i = 0; i < pedazos.length; i++) if (pedazos[i].tipo === "key" && pedazos[i].ts <= fin - CLIP_SEG * 1e6) desde = i;
+  const elegidos = pedazos.slice(desde);
+  const base = elegidos[0].ts;
+  ipcRenderer.send("clip-datos", { ancho: CLIP_W, alto: CLIP_H, descripcion,
+    pedazos: elegidos.map((p) => ({ datos: p.datos, tipo: p.tipo, ts: p.ts - base, dur: p.dur })) });
+  cartelito("🎬 Guardando el clip…");
+});
+ipcRenderer.on("clip-listo", (e, { ok, segundos }) => cartelito(ok ? `🎬 Clip guardado (${segundos} s) en Documentos\\River Haxball\\Clips` : "No pude guardar el clip"));

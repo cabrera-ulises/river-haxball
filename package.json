@@ -45,5 +45,8 @@
       "uninstallerIcon": "recursos/icono.ico"
     },
     "publish": null
+  },
+  "dependencies": {
+    "mp4-muxer": "^5.2.2"
   }
 }

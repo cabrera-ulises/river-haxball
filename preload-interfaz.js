@@ -27,6 +27,7 @@ contextBridge.exposeInMainWorld("river", {
   salaActual: () => ipcRenderer.invoke("sala-actual"),
   alSala: (fn) => ipcRenderer.on("sala", (e, sala) => fn(sala)),
   copiar: (texto) => ipcRenderer.invoke("copiar", texto),
+  abrirClips: () => ipcRenderer.invoke("abrir-clips"),
   mandarRec: (ruta, tipo) => ipcRenderer.invoke("mandar-rec", ruta, tipo),
   alDiscord: (fn) => ipcRenderer.on("discord", (e, estado) => fn(estado)),
   alJuego: (fn) => ipcRenderer.on("juego", (e, evento) => fn(evento)),
