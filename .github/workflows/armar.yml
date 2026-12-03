@@ -29,7 +29,13 @@ jobs:
           $v = node -p "require('./package.json').version"
           $archivos = @(Get-ChildItem dist -File | Where-Object { $_.Name -like '*.exe' -or $_.Name -like '*.blockmap' -or $_.Name -eq 'latest.yml' } | ForEach-Object { $_.FullName })
           if ($archivos.Count -lt 3) { throw "Faltan archivos en dist: $($archivos -join ', ')" }
-          gh release view "v$v" *> $null
+          # borradores de esta versión que dejaron intentos anteriores (la actualización sola no ve los borradores)
+          $borradores = gh api "repos/${{ github.repository }}/releases" --jq '.[] | select(.draft) | [.id, .tag_name] | @tsv'
+          foreach ($linea in $borradores) {
+            $id, $tag = $linea -split "`t"
+            if ($tag -eq "v$v") { gh api -X DELETE "repos/${{ github.repository }}/releases/$id" | Out-Null }
+          }
+          gh api "repos/${{ github.repository }}/releases/tags/v$v" *> $null
           if ($LASTEXITCODE -eq 0) {
             gh release upload "v$v" @archivos --clobber
           } else {

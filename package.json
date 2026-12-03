@@ -38,6 +38,7 @@
       ]
     },
     "nsis": {
+      "artifactName": "River-Haxball-Setup-${version}.${ext}",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
