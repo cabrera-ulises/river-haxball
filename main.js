@@ -18,7 +18,7 @@ const HEADLESS = process.env.RIVERHAX_HEADLESS || "https://www.haxball.com/headl
 // ---------- ajustes (se leen antes de arrancar: los FPS ilimitados se prenden al iniciar) ----------
 const AJUSTES_BASE = {
   discordPresencia: true, discordAppId: "", discordMostrarSala: false,
-  preset: "equilibrado", fpsIlimitados: false, fuegosBienvenida: true, festejoGol: true,
+  fuegosBienvenida: true, festejoGol: true, pirotecnia: true, fpsLimite: "monitor", escala: 1,
   carpetaBot: "", nickManual: "", marcarVos: true, salasRecientes: [], sinAnuncios: true,
   salasFavoritas: [], avisosPartido: true, clips: true, arrancarConWindows: false, tema: "noche", silenciados: [],
   atajosChat: [{ atajo: "/e", texto: "/extrapolation" }, { atajo: ";vr", texto: "VAMOS RIVER" }],
@@ -38,10 +38,17 @@ const FILTRO_ANUNCIOS = { urls: REDES_DE_ANUNCIOS.map((d) => `*://*.${d}/*`) };
 const RUTA_AJUSTES = path.join(app.getPath("userData"), "ajustes.json");
 let ajustes = { ...AJUSTES_BASE };
 try { ajustes = { ...AJUSTES_BASE, ...JSON.parse(fs.readFileSync(RUTA_AJUSTES, "utf8")) }; } catch { /* primera vez */ }
-const FPS_AL_ARRANCAR = ajustes.fpsIlimitados;
+// los ajustes de gráficos de antes (preset + FPS ilimitados) pasan a los de ahora (límite de FPS)
+if (ajustes.fpsIlimitados !== undefined) ajustes.fpsLimite = ajustes.fpsIlimitados ? "sin" : "monitor";
+delete ajustes.fpsIlimitados; delete ajustes.preset;
+const FPS_LIMITES = ["monitor", 60, 120, 144, 240, "sin"];
+if (!FPS_LIMITES.includes(ajustes.fpsLimite)) ajustes.fpsLimite = "monitor";
+if (![1, 0.75, 0.5].includes(ajustes.escala)) ajustes.escala = 1;
+// Con un límite que no sea «el del monitor», Chromium se arranca sin tope de cuadros y el tope lo pone preload-juego.js.
+const FPS_AL_ARRANCAR = ajustes.fpsLimite !== "monitor";
 // Lo recomienda la wiki del headless de Haxball: sin esto a algunos jugadores les cuesta conectarse a la sala que hostea la PC
 app.commandLine.appendSwitch("disable-features", "WebRtcHideLocalIpsWithMdns");
-if (FPS_AL_ARRANCAR) {  // sin tope de cuadros (como "FPS ilimitados" de otros clientes); usa más placa de video
+if (FPS_AL_ARRANCAR) {
   app.commandLine.appendSwitch("disable-frame-rate-limit");
   app.commandLine.appendSwitch("disable-gpu-vsync");
 }
@@ -188,7 +195,8 @@ async function abrirRiverBot(verVentana) {
 function acomodar() {
   const [ancho, alto] = ventana.getContentSize();
   const izquierda = pantallaCompleta ? 0 : RIEL;
-  interfaz.setBounds({ x: 0, y: 0, width: pantallaCompleta ? 0 : (panelAbierto ? RIEL + PANEL : RIEL), height: alto });
+  const anchoInterfaz = cartelAbierto ? ancho : pantallaCompleta ? 0 : (panelAbierto ? RIEL + PANEL : RIEL);
+  interfaz.setBounds({ x: 0, y: 0, width: anchoInterfaz, height: alto });
   juego.setBounds({ x: izquierda, y: 0, width: Math.max(0, ancho - izquierda), height: alto });
 }
 const esHaxball = (url) => { try { return /(^|\.)haxball\.com$/i.test(new URL(url).hostname) || url.startsWith(HAXBALL); } catch { return false; } };
@@ -262,6 +270,7 @@ function crearVentana() {
     // con BaseWindow, Electron no cierra solo lo de adentro: si no, Haxball seguiría en la sala de fondo
     for (const vista of [juego, interfaz]) { try { vista?.webContents.close(); } catch { /* ya estaba cerrada */ } }
     ventana = interfaz = juego = null;
+    cartelAbierto = false;
     partido = { enSala: false, nombre: "", desde: null, rojo: 0, azul: 0, equipo: null };
     actualizarPresencia();
     if (!bandeja) app.quit();  // con «Arrancar con Windows» queda en la bandeja y sigue avisando de los partidos
@@ -280,6 +289,8 @@ function crearVentana() {
 
 // ---------- lo que piden la interfaz y el juego ----------
 ipcMain.handle("ajustes", () => ({ ...ajustes, fpsActivos: FPS_AL_ARRANCAR }));
+ipcMain.on("ajustes-ya", (e) => { e.returnValue = { ...ajustes, fpsActivos: FPS_AL_ARRANCAR }; });  // el juego, antes de que arranque Haxball
+ipcMain.handle("version", () => app.getVersion());
 ipcMain.handle("guardar-ajustes", (e, cambios) => {
   Object.assign(ajustes, cambios);
   guardarAjustes();
@@ -349,7 +360,10 @@ ipcMain.on("juego", (e, evento) => {
   if (evento.tipo === "silenciar") return silenciar(evento.nick, evento.quitar);
   if (evento.tipo === "sala" || evento.tipo === "nombre") nombrarSala(evento.nombre);
   if (evento.tipo === "sala") partido = { enSala: true, nombre: evento.nombre || "", desde: Date.now(), rojo: 0, azul: 0, equipo: partido.equipo };
-  else if (evento.tipo === "salir") partido = { enSala: false, nombre: "", desde: null, rojo: 0, azul: 0, equipo: null };
+  else if (evento.tipo === "salir") {
+    partido = { enSala: false, nombre: "", desde: null, rojo: 0, azul: 0, equipo: null };
+    if (cartelPendiente) setTimeout(ofrecerActualizacion, 1500);  // la versión nueva se ofrece al salir de la sala, no en el medio
+  }
   else if (evento.tipo === "marcador") Object.assign(partido, { rojo: evento.rojo, azul: evento.azul, equipo: evento.equipo || partido.equipo });
   else if (evento.tipo === "equipo") partido.equipo = evento.equipo;
   else if (evento.tipo === "nombre") partido.nombre = evento.nombre || partido.nombre;
@@ -662,40 +676,85 @@ ipcMain.handle("sala-actual", () => sala);
 ipcMain.handle("copiar", (e, texto) => { clipboard.writeText(String(texto || "").slice(0, 500)); return true; });
 
 // ---------- actualización automática ----------
-// Sólo en la app instalada: busca en GitHub Releases (repo público river-haxball), baja la versión nueva en segundo
-// plano (con la barra de progreso en el ícono) y la instala al cerrar River Haxball. Sin cuentas ni claves en la app.
+// Sólo en la app instalada: busca en GitHub Releases (repo público river-haxball). Cuando hay una versión nueva aparece
+// el cartel «Se detectó una nueva versión… ¿Actualizar ahora?» (nunca en el medio de una sala: espera a que salgas).
+// «Actualizar ahora» la baja, la instala y vuelve a abrir la app; «Más tarde» la baja igual y se instala al cerrar.
 let estadoActualizacion = { estado: app.isPackaged ? "desconocido" : "sin-instalar" }, actualizador = null;
+let cartelAbierto = false, cartelPendiente = false, instalarAlBajar = false, bajando = false;
+const yaOfrecidas = new Set();
+let buscadaAMano = false;  // si la búsqueda la pidió la persona (Buscar ahora), el cartel sale aunque ya lo haya visto
 function avisarActualizacion(e) {
   estadoActualizacion = { ...e, version: app.getVersion() };
   interfaz?.webContents.send("actualizacion", estadoActualizacion);
 }
-function buscarActualizaciones() {
+function ofrecerActualizacion(aMano = false) {
+  if (!["disponible", "lista"].includes(estadoActualizacion.estado) || !interfaz) return;
+  if (partido.enSala && aMano !== true) { cartelPendiente = true; return; }
+  cartelPendiente = false;
+  yaOfrecidas.add(estadoActualizacion.nueva);
+  cartelAbierto = true;
+  acomodar();
+  interfaz.webContents.send("cartel-actualizacion", estadoActualizacion);
+  interfaz.webContents.focus();
+}
+function cerrarCartel() {
+  if (!cartelAbierto) return;
+  cartelAbierto = false;
+  acomodar();
+  juego?.webContents.focus();
+}
+function bajarActualizacion() {
+  if (estadoActualizacion.estado === "lista") {
+    if (instalarAlBajar) setTimeout(() => actualizador.quitAndInstall(true, true), 600);
+    return;
+  }
+  if (bajando || !actualizador) return;
+  bajando = true;
+  actualizador.downloadUpdate().catch(() => { bajando = false; });
+}
+function buscarActualizaciones(aMano = false) {
   if (!app.isPackaged) return avisarActualizacion({ estado: "sin-instalar" });
   if (!actualizador) {
     try { actualizador = require("electron-updater").autoUpdater; } catch { return; }
-    actualizador.autoDownload = true;
-    actualizador.autoInstallOnAppQuit = true;
-    actualizador.on("checking-for-update", () => avisarActualizacion({ estado: "buscando" }));
+    actualizador.autoDownload = false;          // primero se pregunta (el cartel)
+    actualizador.autoInstallOnAppQuit = true;   // con «Más tarde», se instala al cerrar
+    actualizador.on("checking-for-update", () => { if (!bajando) avisarActualizacion({ estado: "buscando" }); });
     actualizador.on("update-not-available", () => avisarActualizacion({ estado: "al-dia" }));
-    actualizador.on("update-available", (i) => avisarActualizacion({ estado: "bajando", nueva: i.version, porcentaje: 0 }));
+    actualizador.on("update-available", (i) => {
+      if (bajando || estadoActualizacion.estado === "lista") return;
+      avisarActualizacion({ estado: "disponible", nueva: i.version });
+      if (buscadaAMano || !yaOfrecidas.has(i.version)) ofrecerActualizacion(buscadaAMano);
+    });
     actualizador.on("download-progress", (p) => {
       ventana?.setProgressBar(p.percent / 100);
       avisarActualizacion({ estado: "bajando", nueva: estadoActualizacion.nueva, porcentaje: Math.round(p.percent) });
     });
     actualizador.on("update-downloaded", (i) => {
+      bajando = false;
       ventana?.setProgressBar(-1);
       avisarActualizacion({ estado: "lista", nueva: i.version });
+      if (instalarAlBajar) setTimeout(() => actualizador.quitAndInstall(true, true), 600);  // se instala y vuelve a abrir sola
     });
     actualizador.on("error", (err) => {
+      bajando = false; instalarAlBajar = false;
       ventana?.setProgressBar(-1);
       avisarActualizacion({ estado: "error", mensaje: String((err && err.message) || err).slice(0, 160) });
     });
   }
+  buscadaAMano = aMano === true;
+  if (buscadaAMano && ["disponible", "lista"].includes(estadoActualizacion.estado)) return ofrecerActualizacion(true);
+  if (bajando) return;
   actualizador.checkForUpdates().catch(() => { /* el evento "error" ya avisó */ });
 }
 ipcMain.handle("actualizacion", () => ({ ...estadoActualizacion, version: app.getVersion() }));
-ipcMain.handle("buscar-actualizacion", () => { buscarActualizaciones(); return true; });
-ipcMain.handle("instalar-actualizacion", () => { if (estadoActualizacion.estado === "lista") actualizador.quitAndInstall(false, true); });
+ipcMain.handle("buscar-actualizacion", () => { buscarActualizaciones(true); return true; });
+ipcMain.handle("instalar-actualizacion", () => { instalarAlBajar = true; bajarActualizacion(); });
+ipcMain.handle("responder-actualizacion", (e, respuesta) => {
+  if (respuesta === "ahora") { instalarAlBajar = true; bajarActualizacion(); return true; }  // el cartel queda con la barra
+  cerrarCartel();
+  if (respuesta === "despues") bajarActualizacion();  // se baja igual y se instala al cerrar la app
+  return true;
+});
 
 // ---------- tu clave de Haxball (auth): verla, copiarla, guardarla y restaurarla ----------
 // Haxball la guarda en el navegador de la app. Si se borra, Haxball te da una nueva y las salas con
@@ -787,6 +846,7 @@ if (!app.requestSingleInstanceLock()) {
     setInterval(revisarAvisos, 30 * 1000);
     setInterval(pintarEstadoBot, 10 * 1000);
     setTimeout(buscarActualizaciones, 15 * 1000);  // al rato de abrir, y después cada 6 horas
+    if (process.env.RIVERHAX_CARTEL) setTimeout(() => { avisarActualizacion({ estado: "disponible", nueva: process.env.RIVERHAX_CARTEL }); ofrecerActualizacion(true); }, 6000);  // sólo para probar
     setInterval(buscarActualizaciones, 6 * 3600 * 1000);
   });
   let saliendo = false;

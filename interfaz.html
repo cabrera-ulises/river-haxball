@@ -27,6 +27,7 @@ svg.lleno{fill:currentColor;stroke:none}
   align-items:center;padding:14px 0 12px;gap:6px;border-right:1px solid #000;z-index:3}
 .escudo{width:var(--riel);height:58px;display:grid;place-items:center;margin-bottom:8px}
 .escudo img{width:44px;height:44px}
+.version-riel{margin:-6px 0 6px;font-size:10.5px;color:var(--gris2);letter-spacing:.2px;font-variant-numeric:tabular-nums}
 .nav{position:relative;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;color:var(--gris);transition:background .15s,color .15s}
 .nav:hover{background:var(--tarjeta);color:var(--blanco)}
 .nav.activo{background:var(--tarjeta2);color:var(--blanco)}
@@ -164,12 +165,35 @@ body[data-tema=rojo] .nav .punto{border-color:#c4050f}
 .aviso{position:fixed;left:calc(var(--riel) + 24px);bottom:22px;width:calc(var(--panel) - 48px);padding:11px 14px;border-radius:10px;
   background:#26262b;box-shadow:0 10px 30px rgba(0,0,0,.5);transform:translateY(12px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:5}
 .aviso.visible{opacity:1;transform:none}
+/* ---------- el cartel de versión nueva ---------- */
+.cartel-act{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(0,0,0,.62)}
+.cartel-act[hidden]{display:none}
+.caja-act{width:min(400px,calc(100vw - 40px));padding:28px 26px 22px;border-radius:16px;background:var(--fondo);
+  border:1px solid var(--linea);box-shadow:0 24px 60px rgba(0,0,0,.6);text-align:center}
+.caja-act img{width:76px;height:76px;margin-bottom:12px}
+.caja-act h2{margin:0 0 6px;font:800 28px/1.05 "Barlow Condensed",sans-serif}
+.caja-act p{margin:0 0 4px;font-size:14.5px;line-height:1.45}
+.caja-act small{display:block;color:var(--gris);font-size:12.5px;margin-bottom:18px}
+.caja-act .fila-btns{justify-content:center}
+.barra-act{height:6px;border-radius:3px;background:var(--tarjeta2);overflow:hidden;margin:4px 0 18px}
+.barra-act span{display:block;height:100%;width:0;background:var(--rojo);transition:width .3s}
+.barra-act[hidden]{display:none}
+.elegir{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:7px 11px;border-radius:999px;background:var(--negro);border:1.5px solid var(--linea);font-size:13px}
+.chip:hover{background:var(--tarjeta2)}
+.chip[aria-pressed=true]{border-color:var(--rojo);background:var(--tarjeta2)}
+.opcion-col{display:block;padding:12px 0;border-bottom:1px solid var(--linea)}
+.opcion-col:last-child{border-bottom:0}
+.opcion-col .txt{display:block;margin-bottom:8px}
+.opcion-col .txt b{display:block;font-size:14px}
+.opcion-col .txt small{color:var(--gris);font-size:12.5px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <nav class="riel" aria-label="River Haxball">
   <div class="escudo"><img src="recursos/logo.png" alt="River Haxball"></div>
+  <div class="version-riel" id="versionRiel" title="Versión de River Haxball"></div>
   <button class="nav" data-panel="jugar" title="Jugar" aria-label="Jugar">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5l3.6 2.6-1.4 4.2H9.8L8.4 10.1z"/><path d="M12 3v4.5M20.5 9.5l-4.9.6M17.3 19.3l-3.1-5M6.7 19.3l3.1-5M3.5 9.5l4.9.6"/></svg></button>
   <button class="nav" data-panel="sala" title="Crear sala" aria-label="Crear sala">
@@ -184,6 +208,20 @@ body[data-tema=rojo] .nav .punto{border-color:#c4050f}
   <button class="nav" data-panel="ajustes" title="Ajustes" aria-label="Ajustes">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
 </nav>
+
+<div class="cartel-act" id="cartelAct" hidden>
+  <div class="caja-act" role="dialog" aria-modal="true" aria-labelledby="cartelActTitulo" aria-describedby="cartelActTexto">
+    <img src="recursos/logo.png" alt="">
+    <h2 id="cartelActTitulo">Versión nueva</h2>
+    <p id="cartelActTexto"></p>
+    <small id="cartelActDetalle"></small>
+    <div class="barra-act" id="cartelActBarra" hidden><span></span></div>
+    <div class="fila-btns" id="cartelActBotones">
+      <button class="btn rojo" id="cartelActAhora">Actualizar ahora</button>
+      <button class="btn" id="cartelActDespues">Más tarde</button>
+    </div>
+  </div>
+</div>
 
 <aside class="panel" id="panel" hidden aria-labelledby="panelTitulo">
   <div class="cabeza"><h2 id="panelTitulo">Jugar</h2><p id="panelSub"></p>
@@ -263,22 +301,36 @@ body[data-tema=rojo] .nav .punto{border-color:#c4050f}
     </section>
 
     <!-- GRÁFICOS -->
-    <section class="seccion" data-seccion="graficos" data-titulo="Gráficos" data-sub="Rendimiento y festejos en la cancha.">
-      <div class="presets" id="presets">
-        <button class="preset" data-preset="competitivo"><span class="marca"></span><span><b>Competitivo</b><small>FPS ilimitados, sin fuegos ni festejos. Para los ofis.</small></span></button>
-        <button class="preset" data-preset="equilibrado"><span class="marca"></span><span><b>Equilibrado</b><small>Festejo en cada gol de River, sin fuegos al entrar.</small></span></button>
-        <button class="preset" data-preset="espectaculo"><span class="marca"></span><span><b>Espectáculo</b><small>Fuegos al entrar a la sala y festejo en cada gol.</small></span></button>
+    <section class="seccion" data-seccion="graficos" data-titulo="Gráficos" data-sub="Calidad, FPS y resolución.">
+      <h3 style="margin-top:0">Calidad gráfica</h3>
+      <div class="presets" id="calidades">
+        <button class="preset" data-calidad="alta"><span class="marca"></span><span><b>Alta</b><small>Fuegos al entrar a la sala y festejo con pirotecnia en cada gol de tu equipo.</small></span></button>
+        <button class="preset" data-calidad="media"><span class="marca"></span><span><b>Media</b><small>Sin pirotecnia: en cada gol, sólo la banda de River con «GOL».</small></span></button>
+        <button class="preset" data-calidad="baja"><span class="marca"></span><span><b>Baja</b><small>Sin efectos de River en la cancha. Lo más liviano.</small></span></button>
       </div>
+      <h3>Rendimiento</h3>
+      <div class="tarjeta" style="padding:0 16px">
+        <div class="opcion-col"><span class="txt"><b>Límite de FPS</b><small>«Monitor» va a la par de tu pantalla. Más alto o «Sin límite» usa más la placa de video.</small></span>
+          <div class="elegir" id="fpsLimite" role="group" aria-label="Límite de FPS">
+            <button class="chip" data-fps="monitor">Monitor</button><button class="chip" data-fps="60">60</button>
+            <button class="chip" data-fps="120">120</button><button class="chip" data-fps="144">144</button>
+            <button class="chip" data-fps="240">240</button>
+            <button class="chip" data-fps="sin">Sin límite</button></div></div>
+        <div class="opcion-col"><span class="txt"><b>Escala de resolución</b><small>Dibuja la cancha con menos píxeles: más FPS en las PCs justas. Es la misma de los ajustes de Haxball y se aplica la próxima vez que abras River Haxball.</small></span>
+          <div class="elegir" id="escala" role="group" aria-label="Escala de resolución">
+            <button class="chip" data-escala="1">100%</button><button class="chip" data-escala="0.75">75%</button>
+            <button class="chip" data-escala="0.5">50%</button></div></div>
+      </div>
+      <div class="reiniciar" id="avisoReiniciar"><span>Este cambio de FPS se aplica al reiniciar River Haxball.</span><button class="btn chico rojo" id="reiniciarApp">Reiniciar</button></div>
       <h3>A tu medida</h3>
       <div class="tarjeta" style="padding:4px 16px">
-        <label class="opcion"><span class="txt"><b>FPS ilimitados</b><small>Más fluido si tu monitor da más de 60 Hz. Usa más placa de video.</small></span>
-          <span class="switch"><input type="checkbox" id="optFps"><span></span></span></label>
         <label class="opcion"><span class="txt"><b>Fuegos artificiales de bienvenida</b><small>Al entrar a una sala.</small></span>
           <span class="switch"><input type="checkbox" id="optFuegos"><span></span></span></label>
-        <label class="opcion"><span class="txt"><b>Festejo de gol</b><small>Fuegos y la banda roja con «GOL» cuando mete tu equipo.</small></span>
+        <label class="opcion"><span class="txt"><b>Festejo de gol</b><small>La banda roja con «GOL» cuando mete tu equipo.</small></span>
           <span class="switch"><input type="checkbox" id="optFestejo"><span></span></span></label>
+        <label class="opcion"><span class="txt"><b>Pirotecnia en el festejo</b><small>Fuegos artificiales junto con la banda del gol.</small></span>
+          <span class="switch"><input type="checkbox" id="optPirotecnia"><span></span></span></label>
       </div>
-      <div class="reiniciar" id="avisoReiniciar"><span>Los FPS cambian al reiniciar River Haxball.</span><button class="btn chico rojo" id="reiniciarApp">Reiniciar</button></div>
       <div class="fila-btns" style="margin-top:14px">
         <button class="btn" data-festejo="bienvenida">Probar bienvenida</button>
         <button class="btn" data-festejo="gol">Probar festejo de gol</button>
@@ -362,7 +414,7 @@ body[data-tema=rojo] .nav .punto{border-color:#c4050f}
         <div class="estado-bot"><span class="grande" id="actPunto"></span><span><b id="actTitulo">River Haxball</b><small id="actDetalle"></small></span></div>
         <div class="fila-btns" style="margin-top:12px">
           <button class="btn" id="actBuscar">Buscar ahora</button>
-          <button class="btn rojo" id="actInstalar" hidden>Reiniciar y actualizar</button>
+          <button class="btn rojo" id="actInstalar" hidden>Actualizar ahora</button>
         </div>
       </div>
       <h3>Diagnóstico</h3>
@@ -417,20 +469,23 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && abierta)
 
 /* ---------- ajustes ---------- */
 const guardar = async (cambios) => { aj = await river.guardarAjustes(cambios); pintarAjustes(); };
-const PRESETS = {
-  competitivo: { fpsIlimitados: true, fuegosBienvenida: false, festejoGol: false },
-  equilibrado: { fpsIlimitados: false, fuegosBienvenida: false, festejoGol: true },
-  espectaculo: { fpsIlimitados: false, fuegosBienvenida: true, festejoGol: true },
+const CALIDADES = {  // como la «calidad gráfica» de otros clientes: Media saca la pirotecnia, Baja todos los efectos
+  alta: { fuegosBienvenida: true, festejoGol: true, pirotecnia: true },
+  media: { fuegosBienvenida: false, festejoGol: true, pirotecnia: false },
+  baja: { fuegosBienvenida: false, festejoGol: false, pirotecnia: false },
 };
 function pintarAjustes() {
   $("optVos").checked = aj.marcarVos; $("optAnuncios").checked = aj.sinAnuncios !== false;
   $("optDiscord").checked = aj.discordPresencia; $("optSalaDiscord").checked = aj.discordMostrarSala;
   if (document.activeElement !== $("optAppId")) $("optAppId").value = aj.discordAppId || "";
-  $("optFps").checked = aj.fpsIlimitados; $("optFuegos").checked = aj.fuegosBienvenida; $("optFestejo").checked = aj.festejoGol;
+  $("optFuegos").checked = aj.fuegosBienvenida; $("optFestejo").checked = aj.festejoGol;
+  $("optPirotecnia").checked = aj.pirotecnia !== false; $("optPirotecnia").disabled = !aj.festejoGol;
   if (document.activeElement !== $("optNick")) $("optNick").value = aj.nickManual || "";
-  const preset = Object.keys(PRESETS).find((k) => Object.entries(PRESETS[k]).every(([c, v]) => aj[c] === v));
-  document.querySelectorAll("#presets .preset").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.preset === preset)));
-  $("avisoReiniciar").classList.toggle("visible", aj.fpsIlimitados !== aj.fpsActivos);
+  const calidad = Object.keys(CALIDADES).find((k) => Object.entries(CALIDADES[k]).every(([c, v]) => (aj[c] !== false) === v));
+  document.querySelectorAll("#calidades .preset").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.calidad === calidad)));
+  document.querySelectorAll("#fpsLimite .chip").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.fps === String(aj.fpsLimite))));
+  document.querySelectorAll("#escala .chip").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.escala) === Number(aj.escala || 1))));
+  $("avisoReiniciar").classList.toggle("visible", (aj.fpsLimite !== "monitor") !== aj.fpsActivos);
   document.body.dataset.tema = aj.tema || "noche";
   document.querySelectorAll(".tema").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tema === (aj.tema || "noche"))));
   $("optAvisos").checked = aj.avisosPartido !== false; $("optClips").checked = aj.clips !== false; $("optArranque").checked = !!aj.arrancarConWindows;
@@ -490,11 +545,14 @@ async function pintarProximo() {
 }
 $("optVos").onchange = (e) => guardar({ marcarVos: e.target.checked });
 $("optAnuncios").onchange = (e) => guardar({ sinAnuncios: e.target.checked });
-$("optFps").onchange = (e) => guardar({ fpsIlimitados: e.target.checked });
+document.querySelectorAll("#fpsLimite .chip").forEach((b) => (b.onclick = () =>
+  guardar({ fpsLimite: /^\d+$/.test(b.dataset.fps) ? Number(b.dataset.fps) : b.dataset.fps })));
+document.querySelectorAll("#escala .chip").forEach((b) => (b.onclick = () => guardar({ escala: Number(b.dataset.escala) })));
+$("optPirotecnia").onchange = (e) => guardar({ pirotecnia: e.target.checked });
 $("optFuegos").onchange = (e) => guardar({ fuegosBienvenida: e.target.checked });
 $("optFestejo").onchange = (e) => guardar({ festejoGol: e.target.checked });
 $("optNick").onchange = (e) => guardar({ nickManual: e.target.value.trim() });
-document.querySelectorAll("#presets .preset").forEach((b) => (b.onclick = () => guardar(PRESETS[b.dataset.preset])));
+document.querySelectorAll("#calidades .preset").forEach((b) => (b.onclick = () => guardar(CALIDADES[b.dataset.calidad])));
 $("reiniciarApp").onclick = () => river.reiniciarApp();
 $("optAvisos").onchange = (e) => guardar({ avisosPartido: e.target.checked });
 $("optClips").onchange = (e) => guardar({ clips: e.target.checked });
@@ -594,6 +652,7 @@ const ACT = {
   desconocido: ["", "Se fija sola si hay versión nueva.", ""],
   buscando: ["", "Buscando si hay versión nueva…", "prendiendo"],
   "al-dia": ["", "Estás al día.", "conectado"],
+  disponible: ["", "", "prendiendo"],
   bajando: ["", "", "prendiendo"],
   lista: ["", "", "conectado"],
   error: ["", "", "caido"],
@@ -602,17 +661,64 @@ function pintarActualizacion(a) {
   if (!a) return;
   const [titulo, detalle, clase] = ACT[a.estado] || ACT.desconocido;
   $("actTitulo").textContent = titulo || `River Haxball ${a.version}`;
-  $("actDetalle").textContent = a.estado === "bajando" ? `Bajando la ${a.nueva}… ${a.porcentaje || 0}%`
+  $("actDetalle").textContent = a.estado === "disponible" ? `Hay una versión nueva: la ${a.nueva}.`
+    : a.estado === "bajando" ? `Bajando la ${a.nueva}… ${a.porcentaje || 0}%`
     : a.estado === "lista" ? `La ${a.nueva} está lista: se instala sola al cerrar River Haxball.`
     : a.estado === "error" ? `No pude buscar actualizaciones (${a.mensaje || "sin internet"}).` : detalle;
   $("actPunto").className = "grande " + clase;
-  $("actInstalar").hidden = a.estado !== "lista";
+  $("actInstalar").hidden = !["disponible", "lista"].includes(a.estado);
   $("actBuscar").hidden = a.estado === "sin-instalar";
+  $("versionRiel").textContent = a.version ? "v" + a.version : "";
+  pintarCartel(a);
 }
 river.alActualizacion(pintarActualizacion);
+
+/* ---------- el cartel «Se detectó una nueva versión» ---------- */
+let cartelVisible = false, cartelInstalando = false;
+function pintarCartel(a) {
+  if (!cartelVisible || !a) return;
+  const barra = $("cartelActBarra");
+  if (cartelInstalando && a.estado === "bajando") {
+    $("cartelActDetalle").textContent = `Bajando… ${a.porcentaje || 0}%`;
+    barra.hidden = false; barra.firstElementChild.style.width = (a.porcentaje || 0) + "%";
+  } else if (cartelInstalando && a.estado === "lista") {
+    $("cartelActDetalle").textContent = "Instalando: River Haxball se cierra y vuelve a abrir sola.";
+    barra.hidden = false; barra.firstElementChild.style.width = "100%";
+  } else if (a.estado === "error") {
+    cartelInstalando = false;
+    $("cartelActDetalle").textContent = `No se pudo actualizar (${a.mensaje || "sin internet"}). Probá más tarde.`;
+    barra.hidden = true; $("cartelActBotones").hidden = false;
+    $("cartelActAhora").hidden = true; $("cartelActDespues").textContent = "Cerrar";
+  }
+}
+river.alCartelActualizacion((a) => {
+  cartelVisible = true; cartelInstalando = false;
+  $("cartelActTexto").textContent = `Se detectó una nueva versión de River Haxball (v${a.nueva}). ¿Actualizar ahora?`;
+  $("cartelActDetalle").textContent = `Tenés la v${a.version}. Se instala sola y la app vuelve a abrir en menos de un minuto.`;
+  $("cartelActBarra").hidden = true; $("cartelActBotones").hidden = false;
+  $("cartelActAhora").hidden = false; $("cartelActDespues").textContent = "Más tarde";
+  $("cartelAct").hidden = false;
+  $("cartelActAhora").focus();
+});
+function cerrarCartelAct(respuesta) {
+  cartelVisible = false;
+  $("cartelAct").hidden = true;
+  river.responderActualizacion(respuesta);
+}
+$("cartelActAhora").onclick = () => {
+  cartelInstalando = true;
+  $("cartelActBotones").hidden = true;
+  $("cartelActDetalle").textContent = "Bajando…";
+  $("cartelActBarra").hidden = false;
+  river.responderActualizacion("ahora");
+};
+$("cartelActDespues").onclick = () => cerrarCartelAct($("cartelActAhora").hidden ? "cerrar" : "despues");
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && cartelVisible && !cartelInstalando) { e.stopImmediatePropagation(); cerrarCartelAct($("cartelActAhora").hidden ? "cerrar" : "despues"); }
+}, true);
 river.actualizacion().then(pintarActualizacion);
 $("actBuscar").onclick = () => river.buscarActualizacion();
-$("actInstalar").onclick = () => river.instalarActualizacion();
+$("actInstalar").onclick = () => river.buscarActualizacion();  // vuelve a mostrar el cartel
 
 /* ---------- la rec que bajó Haxball ---------- */
 let recActual = null;
