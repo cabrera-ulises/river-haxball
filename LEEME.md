@@ -53,6 +53,12 @@ igual que en Haxball normal.
   (ícono, nombre, en línea, miembros y descripción) con los botones al Discord y a la página del club.
 - **Clips**: el ícono de la cámara en la barra (o «Ver» en el cartel después de F9) abre tus clips para verlos ahí mismo,
   con «Últimas 24 h» y «Todos», mostrarlos en la carpeta o borrarlos (van a la papelera).
+- **Discord y fotos**: en Perfiles, «Vincular Discord» (sólo lee tu nombre y tu foto, con la app del bot del club; en el
+  Developer Portal de esa app, OAuth2 → Redirects tiene que tener `http://127.0.0.1/callback`). Cada perfil puede usar
+  como foto la de Discord o una tuya: sale en la barra, en los perfiles, en la pantalla de inicio, en las listas de la
+  sala y en tu jugador dentro de la cancha (con un aro del color del equipo). Los del club que escriben **/foto** en el
+  Discord comparten la suya: River Bot la publica y River Haxball la pone en su jugador. Sólo cambia lo que ve cada uno
+  en su pantalla: a la sala siguen viajando las 2 letras del avatar. Se apaga en Gráficos → «Fotos en la cancha».
 - **Pantalla de inicio**: la de elegir nick, con el logo de River Haxball, tus perfiles para entrar con un clic y el
   próximo partido del club.
 - **Perfiles** (el ícono de la persona en la barra): varios nicks guardados, cada uno con avatar, bandera, extrapolación,
@@ -107,7 +113,7 @@ cerrarla. La versión que tenés se ve abajo del escudo, en la barra de la izqui
 
 1. Hace falta **Node.js** (ya lo tenés por el analizador de recs).
 2. Doble clic en **`armar_app.bat`**. La primera vez baja Electron y tarda unos minutos.
-3. En `dist` queda **`River-Haxball-Setup-1.9.1.exe`**: instalalo y te deja el acceso directo en el escritorio.
+3. En `dist` queda **`River-Haxball-Setup-1.9.2.exe`**: instalalo y te deja el acceso directo en el escritorio.
    Windows puede decir "protegió su PC" porque no está firmada: «Más información» → «Ejecutar de todas formas».
 
 Para probar cambios sin instalar: `probar_app.bat`.

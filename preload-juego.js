@@ -7,7 +7,7 @@ let ajustes = { marcarVos: true, nickManual: "", festejoGol: true, fuegosBienven
                 silenciados: [], atajosChat: [], clips: true, escala: 1 };
 try { ajustes = ipcRenderer.sendSync("ajustes-ya") || ajustes; } catch { /* se piden de nuevo abajo */ }
 ipcRenderer.invoke("ajustes").then((a) => { ajustes = a; revisar(); }).catch(() => {});
-ipcRenderer.on("ajustes", (e, a) => { ajustes = a; ponerEscala(); ponerTema(); limpiarVos(); mostrarSilenciados(); revisar(); });
+ipcRenderer.on("ajustes", (e, a) => { ajustes = a; ponerEscala(); ponerTema(); setTimeout(() => pedirFotos(true), 300); limpiarVos(); mostrarSilenciados(); revisar(); });
 
 // ---------- gráficos: escala de resolución ----------
 // Es la misma opción «Resolution Scaling» de Haxball (localStorage resolution_scale): se deja antes de que
@@ -720,6 +720,7 @@ const SALA_CSS = `
 .room-view .t-blue .player-list-item{box-shadow:inset 3px 0 0 #5689e5}
 .room-view .player-list-item.river-yo{background:rgba(227,6,19,.12)}
 .room-view .player-list-item [data-hook=name]{flex:1;min-width:0;font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rv-foto-jug{width:22px;height:22px;border-radius:50%;object-fit:cover;flex:none;margin-left:-2px}
 .room-view .player-list-item.admin [data-hook=name]::after{content:" ★";color:var(--rv-ambar);font-size:11px}
 .room-view .player-list-item [data-hook=ping]{display:flex;align-items:center;gap:5px;min-width:44px;justify-content:flex-end;
   font:600 12px var(--rv-letra);color:var(--rv-gris);font-variant-numeric:tabular-nums}
@@ -790,6 +791,7 @@ html.rv-completa .game-view>.buttons:hover,html.rv-completa .game-view>.buttons:
 .rv-inicio-perfiles button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px 0 5px;border-radius:19px;
   background:var(--rv-tarjeta2);color:var(--rv-blanco);font:600 13.5px var(--rv-letra);border:1px solid var(--rv-linea)}
 .rv-inicio-perfiles button:hover{background:var(--rv-hover);border-color:var(--rv-rojo)}
+.rv-inicio-perfiles i img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 .rv-inicio-perfiles i{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--rv-negro);
   font:900 12px/1 'Arial Black','Arial Bold',Gadget,sans-serif;font-style:normal;letter-spacing:-.4px;color:#fff;overflow:hidden}
 .rv-inicio-proximo{margin-top:22px;display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:12px;background:rgba(18,18,20,.85);
@@ -849,6 +851,13 @@ function mejorarSalaDeJuego() {
     const n = vista.querySelectorAll(".player-list-item").length;
     if (cuenta.textContent !== String(n)) cuenta.textContent = n;
     for (const item of vista.querySelectorAll(".player-list-item")) {
+      const caja = item.querySelector('[data-hook="name"]');
+      const nombre = caja ? [...caja.childNodes].filter((x) => x.nodeType === 3).map((x) => x.nodeValue).join("").trim() : "";
+      const foto = fotosJugadores[nombre];
+      let img = item.querySelector(":scope > .rv-foto-jug");
+      if (foto && !img) { img = document.createElement("img"); img.className = "rv-foto-jug"; img.alt = ""; item.insertBefore(img, caja); }
+      if (img && !foto) img.remove();
+      else if (img && img.getAttribute("src") !== foto) img.src = foto;
       const ping = Number(item.querySelector('[data-hook="ping"]')?.textContent) || 0;
       const clase = ping <= 80 ? "rv-ping-bien" : ping <= 150 ? "rv-ping-medio" : "rv-ping-mal";
       if (!item.classList.contains(clase)) {
@@ -911,6 +920,7 @@ function colorearChat() {
   }
 }
 
+const fotoDePerfil = (x) => (x.foto === "propia" ? x.fotoPropia : x.foto === "discord" ? ajustes.discordCuenta?.foto : null) || null;
 // ---------- pantalla de inicio: la de elegir nick, con la cara de River Haxball y tus perfiles ----------
 let logoRiver = null;
 function mejorarInicio() {
@@ -932,7 +942,7 @@ function mejorarInicio() {
   }
   let perfiles = vista.querySelector(".rv-inicio-perfiles");
   const lista = (ajustes.perfiles || []).filter((x) => x.nombre);
-  const firma = lista.map((x) => `${x.id}:${x.nombre}:${x.avatar}`).join("|");
+  const firma = lista.map((x) => `${x.id}:${x.nombre}:${x.avatar}:${x.foto}:${(fotoDePerfil(x) || "").length}`).join("|");
   if (!lista.length) perfiles?.remove();
   else if (!perfiles || perfiles.dataset.firma !== firma) {
     perfiles?.remove();
@@ -940,7 +950,7 @@ function mejorarInicio() {
     perfiles.className = "rv-inicio-perfiles";
     perfiles.dataset.firma = firma;
     perfiles.innerHTML = `<p>O entrá con un perfil</p><div>${lista.map((x) =>
-      `<button data-perfil="${escapar(x.id)}"><i>${escapar(x.avatar || x.nombre.slice(0, 1).toUpperCase())}</i>${escapar(x.nombre)}</button>`).join("")}</div>`;
+      `<button data-perfil="${escapar(x.id)}"><i>${fotoDePerfil(x) ? `<img src="${escapar(fotoDePerfil(x))}" alt="">` : escapar(x.avatar || x.nombre.slice(0, 1).toUpperCase())}</i>${escapar(x.nombre)}</button>`).join("")}</div>`;
     perfiles.addEventListener("click", (e) => {
       const b = e.target.closest("[data-perfil]");
       if (b) ipcRenderer.invoke("perfiles", "usar", b.dataset.perfil).catch(() => {});
@@ -1336,11 +1346,105 @@ function revisar() {
   try { ponerEstilos(); revisarSala(); marcarYo(); revisarGoles(); esconderSilenciados(); } catch { /* que nunca rompa el juego */ }
   try { mejorarSalas(); } catch { /* la lista de Haxball queda como viene */ }
   try { mejorarPartido(); } catch { /* la sala de Haxball queda como viene */ }
+  try { if (document.querySelector(".game-view, .roomlist-view")) pedirFotos(); } catch { /* sin fotos */ }
 }
 function programar() {
   if (pendiente) return;
   pendiente = true;
   setTimeout(revisar, 200);
+}
+
+// ---------- fotos en la cancha: la tuya y las de los del club que la compartieron (/foto en Discord) ----------
+// Haxball pinta cada jugador con un dibujo de 64×64 (la camiseta y las 2 letras del avatar) y abajo su nombre en otro
+// de 160×34; los dos se crean juntos para cada jugador. Acá se los junta y, si ese nombre tiene foto, al pintar el
+// jugador se usa la camiseta con la foto en el medio (queda un aro con los colores del equipo). Sólo cambia lo que se
+// ve en TU pantalla: la sala, la física y lo que ven los demás siguen igual.
+try {
+  webFrame.executeJavaScript(`(() => {
+    if (window.__riverFotos) return;
+    const fotos = new Map();
+    let version = 0;
+    window.__riverFotos = (mapa) => {
+      fotos.clear();
+      for (const [nombre, url] of Object.entries(mapa || {})) {
+        const img = new Image();
+        img.onload = () => { version++; };
+        img.src = url;
+        fotos.set(nombre, img);
+      }
+      version++;
+    };
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    let avatarSinNombre = null;
+    HTMLCanvasElement.prototype.getContext = function (tipo, ...resto) {
+      const ctx = getContext.call(this, tipo, ...resto);
+      if (tipo === "2d" && ctx && !this.__rvVisto) {
+        this.__rvVisto = true;
+        if (this.width === 64 && this.height === 64) avatarSinNombre = this;
+        else if (this.width === 160 && this.height === 34 && avatarSinNombre) { avatarSinNombre.__rvNombre = this; avatarSinNombre = null; }
+      }
+      return ctx;
+    };
+    const P = CanvasRenderingContext2D.prototype;
+    const fillText = P.fillText, createPattern = P.createPattern, drawImage = P.drawImage;
+    P.fillText = function (texto, ...resto) {
+      const c = this.canvas;
+      if (c && c.width === 160 && c.height === 34) c.__rvTexto = String(texto);
+      return fillText.call(this, texto, ...resto);
+    };
+    const patrones = new WeakMap();
+    P.createPattern = function (img, rep) {
+      const patron = createPattern.call(this, img, rep);
+      if (img && img.__rvNombre && patron) {
+        // una copia de la camiseta tal como la dibujó Haxball, para armar la versión con foto
+        const base = document.createElement("canvas");
+        base.width = base.height = 64;
+        drawImage.call(base.getContext("2d"), img, 0, 0);
+        patrones.set(patron, { avatar: img, base });
+      }
+      return patron;
+    };
+    function conFoto(dato, patronHaxball) {
+      const nombre = dato.avatar.__rvNombre && dato.avatar.__rvNombre.__rvTexto;
+      const foto = nombre && fotos.get(nombre);
+      if (!foto || !foto.complete || !foto.naturalWidth) return null;
+      if (dato.hecho && dato.version === version) return dato.hecho;
+      const c = document.createElement("canvas");
+      c.width = c.height = 64;
+      const g = c.getContext("2d");
+      drawImage.call(g, dato.base, 0, 0);
+      g.save();
+      g.beginPath(); g.arc(32, 32, 24, 0, Math.PI * 2); g.closePath(); g.clip();
+      const lado = Math.min(foto.naturalWidth, foto.naturalHeight);
+      drawImage.call(g, foto, (foto.naturalWidth - lado) / 2, (foto.naturalHeight - lado) / 2, lado, lado, 8, 8, 48, 48);
+      g.restore();
+      dato.hecho = createPattern.call(g, c, "no-repeat");
+      dato.version = version;
+      return dato.hecho;
+    }
+    const relleno = Object.getOwnPropertyDescriptor(P, "fillStyle");
+    Object.defineProperty(P, "fillStyle", { configurable: true, enumerable: relleno.enumerable,
+      get() { return relleno.get.call(this); },
+      set(v) {
+        if (v && typeof v === "object" && fotos.size) {
+          const dato = patrones.get(v);
+          if (dato) { const otro = conFoto(dato, v); if (otro) v = otro; }
+        }
+        relleno.set.call(this, v);
+      } });
+  })();`);
+} catch { /* sin fotos: Haxball pinta como siempre */ }
+let fotosJugadores = {}, fotosPedidas = 0;
+function pedirFotos(ya) {
+  if (!ya && Date.now() - fotosPedidas < 10 * 60 * 1000) return;
+  fotosPedidas = Date.now();
+  ipcRenderer.invoke("fotos-cancha").then((f) => {
+    const mapa = { ...(f?.club || {}) };
+    const yo = miNick();
+    if (f?.mia && yo) mapa[yo] = f.mia;
+    fotosJugadores = mapa;
+    webFrame.executeJavaScript(`window.__riverFotos && window.__riverFotos(${JSON.stringify(mapa)})`).catch(() => {});
+  }).catch(() => {});
 }
 
 // ---------- el estilo de River, ANTES de que Haxball dibuje nada ----------

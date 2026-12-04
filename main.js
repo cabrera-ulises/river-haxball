@@ -21,7 +21,7 @@ const AJUSTES_BASE = {
   discordPresencia: true, discordAppId: "", discordMostrarSala: false,
   fuegosBienvenida: true, festejoGol: true, pirotecnia: true, escala: 1, fpsSinLimite: false,
   carpetaBot: "", nickManual: "", marcarVos: true, salasRecientes: [], sinAnuncios: true,
-  salasFavoritas: [], favoritasLista: [], perfiles: [], perfilActivo: "", limitesSala: "clasico", avisosPartido: true, clips: true, arrancarConWindows: false, tema: "noche", silenciados: [],
+  salasFavoritas: [], favoritasLista: [], perfiles: [], perfilActivo: "", limitesSala: "clasico", discordCuenta: null, fotosCancha: true, avisosPartido: true, clips: true, arrancarConWindows: false, tema: "noche", silenciados: [],
   atajosChat: [{ atajo: "/e", texto: "/extrapolation" }, { atajo: ";vr", texto: "VAMOS RIVER" }],
 };
 
@@ -967,7 +967,9 @@ function limpiarPerfil(p) {
   const bandera = PAISES.some(([c]) => c === p.bandera) ? p.bandera : "auto";
   const extra = Number.isFinite(Number(p.extrapolacion)) && String(p.extrapolacion).trim() !== "" ? Math.max(0, Math.min(1000, Math.round(Number(p.extrapolacion)))) : null;
   return { id: n(p.id, 40) || crypto.randomUUID(), nombre: n(p.nombre, 25), avatar: [...n(p.avatar, 8)].slice(0, 2).join(""), bandera,
-           extrapolacion: extra, nota: n(p.nota, 200), clave: claveDeHaxball(p.clave) ? String(p.clave).trim() : null };
+           extrapolacion: extra, nota: n(p.nota, 200), clave: claveDeHaxball(p.clave) ? String(p.clave).trim() : null,
+           foto: ["discord", "propia"].includes(p.foto) ? p.foto : "",
+           fotoPropia: /^data:image\/png;base64,[\w+/=]+$/.test(String(p.fotoPropia || "")) && p.fotoPropia.length < 200000 ? p.fotoPropia : null };
 }
 ipcMain.handle("perfiles", async (e, accion, dato) => {
   if (esDelJuego(e) && accion !== "usar") return { ok: false };  // desde Haxball sólo se puede elegir un perfil (la pantalla de inicio)
@@ -1028,6 +1030,104 @@ ipcMain.handle("perfiles", async (e, accion, dato) => {
     return { ok: true };
   }
   return { ok: false };
+});
+
+// ---------- Discord: vincular la cuenta (sólo nombre y foto) y las fotos en la cancha ----------
+// «Vincular Discord» abre el permiso de Discord (scope identify) con la app del bot del club; con el permiso se leen
+// tu nombre y tu foto y la llave se tira enseguida (no se guarda). Para que ande, la app de Discord tiene que tener
+// http://127.0.0.1/callback en OAuth2 → Redirects.
+const VUELTA_DISCORD = "http://127.0.0.1/callback";
+async function aDatoUrl(url, lado = 128) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const img = nativeImage.createFromBuffer(Buffer.from(await r.arrayBuffer()));
+  if (img.isEmpty()) throw new Error("no es una imagen");
+  return img.resize({ width: lado, height: lado, quality: "best" }).toDataURL();
+}
+function vincularDiscord() {
+  const app = String(ajustes.discordAppId || datosClub?.discord?.app || "").trim();
+  if (!/^\d{15,22}$/.test(app)) return Promise.resolve({ ok: false, mensaje: "Todavía no sé la app de Discord del club: abrí la lista de salas un momento y probá de nuevo." });
+  return new Promise((listo) => {
+    const estado = crypto.randomBytes(12).toString("hex");
+    const ventanaLogin = new BrowserWindow({ width: 520, height: 820, title: "Vincular Discord",
+      autoHideMenuBar: true, backgroundColor: "#121214", webPreferences: { sandbox: true, contextIsolation: true, partition: "vincular-discord" } });
+    let terminado = false;
+    const terminar = (r) => { if (terminado) return; terminado = true; try { ventanaLogin.close(); } catch { /* ya */ } listo(r); };
+    const mirar = async (e, url) => {
+      if (!String(url).startsWith(VUELTA_DISCORD)) return;
+      e.preventDefault();
+      const params = new URLSearchParams((String(url).split("#")[1] || String(url).split("?")[1] || ""));
+      if (params.get("state") !== estado) return terminar({ ok: false, mensaje: "La respuesta de Discord no coincide. Probá de nuevo." });
+      const llave = params.get("access_token");
+      if (!llave) return terminar({ ok: false, mensaje: params.get("error") === "access_denied" ? "Cancelaste el permiso." :
+        "Discord no aceptó la vuelta: en la app de Discord del club, OAuth2 → Redirects tiene que estar http://127.0.0.1/callback" });
+      try {
+        const r = await fetch("https://discord.com/api/v10/users/@me", { headers: { Authorization: `Bearer ${llave}` } });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const u = await r.json();
+        const fotoUrl = u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=128`
+          : `https://cdn.discordapp.com/embed/avatars/${Number(BigInt(u.id) >> 22n) % 6}.png`;
+        let foto = null;
+        try { foto = await aDatoUrl(fotoUrl); } catch { /* sin foto */ }
+        ajustes.discordCuenta = { id: u.id, usuario: u.username, nombre: u.global_name || u.username, foto };
+        guardarAjustes(); aLosMarcos("ajustes"); interfaz?.webContents.send("ajustes", ajustes);
+        terminar({ ok: true });
+      } catch (err) { terminar({ ok: false, mensaje: "No pude leer tu cuenta de Discord. Probá de nuevo." }); }
+    };
+    ventanaLogin.webContents.on("will-redirect", mirar);
+    ventanaLogin.webContents.on("will-navigate", mirar);
+    ventanaLogin.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    ventanaLogin.on("closed", () => terminar({ ok: false }));
+    const q = new URLSearchParams({ client_id: app, response_type: "token", scope: "identify", redirect_uri: VUELTA_DISCORD, state: estado, prompt: "consent" });
+    ventanaLogin.loadURL(`https://discord.com/oauth2/authorize?${q}`);
+  });
+}
+ipcMain.handle("discord-cuenta", async (e, accion) => {
+  if (esDelJuego(e)) return null;
+  if (accion === "vincular") { await traerProximos(); return vincularDiscord(); }
+  if (accion === "desvincular") {
+    ajustes.discordCuenta = null;
+    for (const p of ajustes.perfiles || []) if (p.foto === "discord") p.foto = "";
+    guardarAjustes(); aLosMarcos("ajustes"); interfaz?.webContents.send("ajustes", ajustes);
+    return { ok: true };
+  }
+  return null;
+});
+ipcMain.handle("elegir-foto", async (e) => {
+  if (esDelJuego(e)) return null;
+  const r = await dialog.showOpenDialog(ventana, { title: "Elegí una foto para tu avatar", properties: ["openFile"],
+    filters: [{ name: "Imágenes", extensions: ["png", "jpg", "jpeg", "webp", "gif", "bmp"] }] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  const img = nativeImage.createFromPath(r.filePaths[0]);
+  if (img.isEmpty()) return { ok: false, mensaje: "Esa imagen no se pudo abrir." };
+  const { width: w, height: h } = img.getSize(), lado = Math.min(w, h);
+  const cuadrada = img.crop({ x: Math.floor((w - lado) / 2), y: Math.floor((h - lado) / 2), width: lado, height: lado });  // el centro, cuadrado
+  return { ok: true, foto: cuadrada.resize({ width: 128, height: 128, quality: "best" }).toDataURL() };
+});
+// las fotos para la cancha: la tuya (la del perfil activo) y las del club (/foto), ya bajadas como data: para que el
+// lienzo de Haxball no quede «manchado» (si no, los clips con F9 dejan de andar)
+const fotosBajadas = new Map();
+async function fotoDe(url) {
+  if (!fotosBajadas.has(url)) fotosBajadas.set(url, aDatoUrl(url, 64).catch(() => null));
+  return fotosBajadas.get(url);
+}
+function miFoto() {
+  const p = (ajustes.perfiles || []).find((x) => x.id === ajustes.perfilActivo);
+  const cual = p ? p.foto : (ajustes.discordCuenta ? "discord" : "");
+  if (cual === "propia" && p?.fotoPropia) return p.fotoPropia;
+  if (cual === "discord" && ajustes.discordCuenta?.foto) return ajustes.discordCuenta.foto;
+  return null;
+}
+ipcMain.handle("fotos-cancha", async () => {
+  if (ajustes.fotosCancha === false) return { mia: null, club: {} };
+  await traerProximos();
+  const club = {};
+  for (const f of (datosClub?.fotos || []).slice(0, 200)) {
+    if (!f?.nick || !/^https:\/\/cdn\.discordapp\.com\//.test(f.foto || "")) continue;
+    const dato = await fotoDe(f.foto);
+    if (dato) club[f.nick] = dato;
+  }
+  return { mia: miFoto(), club };
 });
 
 // ---------- silenciar a alguien en el chat (sólo para vos: los demás lo siguen viendo) ----------

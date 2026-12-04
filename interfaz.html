@@ -152,8 +152,7 @@ select.entrada{appearance:none;background:var(--negro) url("data:image/svg+xml,%
 .perfiles li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:var(--tarjeta);border:1.5px solid transparent;cursor:pointer}
 .perfiles li:hover{background:var(--tarjeta2)}
 .perfiles li.elegido{border-color:var(--rojo);background:var(--tarjeta2)}
-.perfiles .ava{width:38px;height:38px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:var(--negro);border:2px solid var(--linea);
-  font:900 14px/1 'Arial Black','Arial Bold',Gadget,sans-serif;letter-spacing:-.4px;overflow:hidden}
+.perfiles .ava{width:38px;height:38px;font-size:14px}
 .perfiles .datos{flex:1;min-width:0}
 .perfiles .datos b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .perfiles .datos small{display:block;color:var(--gris2);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -162,6 +161,25 @@ select.entrada{appearance:none;background:var(--negro) url("data:image/svg+xml,%
 .acciones-perfil{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 .acciones-perfil .btn{justify-content:center}
 .btn.peligro{color:#ff6b73}.btn.peligro.seguro{background:var(--rojo);color:#fff}
+
+/* tu perfil en la barra y la cuenta de Discord */
+.yo{display:flex;align-items:center;gap:9px;margin:0 6px;padding:0 12px 0 8px;height:40px;align-self:center;border-radius:20px;
+  background:var(--tarjeta);font:600 13.5px "Segoe UI",sans-serif;color:var(--blanco);max-width:220px}
+.yo:hover{background:var(--tarjeta2)}
+.yo #yoNombre{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ava{width:30px;height:30px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:var(--negro);
+  border:2px solid var(--linea);font:900 12px/1 'Arial Black','Arial Bold',Gadget,sans-serif;letter-spacing:-.4px;overflow:hidden}
+.ava img{width:100%;height:100%;object-fit:cover}
+.ava.grande{width:58px;height:58px;font-size:20px}
+.cuenta-discord{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:12px;border-radius:12px;background:#5865f21f;border:1px solid #5865f255}
+.cuenta-discord .ava{width:40px;height:40px;border-color:#5865f2}
+.cuenta-discord .txt{flex:1;min-width:0}
+.cuenta-discord .txt>b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cuenta-discord small b{color:var(--blanco)}
+.cuenta-discord small{display:block;color:var(--gris);font-size:12px;line-height:1.4}
+.cuenta-discord .btn.discord{background:#5865f2;font-weight:600}.cuenta-discord .btn.discord:hover{background:#4752c4}
+.campo-foto{display:flex;align-items:center;gap:14px}
+.campo-foto .elegir{margin-top:6px}
 
 /* ajustes */
 kbd{display:inline-block;min-width:30px;text-align:center;padding:2px 6px;border-radius:5px;background:var(--tarjeta2);border-bottom:2px solid #000;font:600 12px "Segoe UI",sans-serif}
@@ -264,6 +282,7 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
     <svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9.5 16.5h5"/></svg><span class="txt">River Bot</span>
     <span class="punto" id="puntoRiel"></span></button>
   <div class="espacio"></div>
+  <button class="yo" id="yo" title="Tu perfil"><span class="ava" id="yoAva"></span><span id="yoNombre"></span></button>
   <button class="nav solo-icono" data-panel="ajustes" title="Ajustes" aria-label="Ajustes">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
 </nav>
@@ -325,6 +344,7 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
     <!-- SALA (script de host de River Camp) -->
     <!-- PERFILES -->
     <section class="seccion" data-seccion="perfiles" data-titulo="Perfiles" data-sub="Tus nicks, con avatar, bandera y clave, para cambiar con un clic.">
+      <div class="cuenta-discord" id="cuentaDiscord"></div>
       <ul class="perfiles" id="listaPerfiles"></ul>
       <div class="fila-btns" style="margin-top:10px">
         <button class="btn" id="crearPerfil"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Crear perfil</button>
@@ -339,6 +359,11 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
             <label>Avatar<input class="entrada" id="pAvatar" maxlength="8" spellcheck="false" placeholder="2 letras o un emoji"></label>
             <label>Extrapolación (ms)<input class="entrada" id="pExtra" type="number" min="0" max="1000" step="5" placeholder="La de Haxball"></label>
           </div>
+          <div class="campo-foto"><span class="ava grande" id="pFotoVista"></span>
+            <div><span class="nota">Foto (en vez de las 2 letras, en tu jugador y en la app)</span>
+              <div class="elegir" id="pFoto" role="group" aria-label="Foto">
+                <button class="chip" data-foto="">Ninguna</button><button class="chip" data-foto="discord">Discord</button>
+                <button class="chip" data-foto="propia">Una mía…</button></div></div></div>
           <label>Bandera<select class="entrada" id="pBandera"></select></label>
           <label>Nota<input class="entrada" id="pNota" maxlength="200" spellcheck="false" placeholder="Para qué lo usás (opcional)"></label>
         </div>
@@ -443,6 +468,8 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
       <div class="reiniciar" id="avisoReiniciar"><span>El cambio de FPS se aplica al reiniciar River Haxball.</span><button class="btn chico rojo" id="reiniciarApp">Reiniciar</button></div>
       <h3>A tu medida</h3>
       <div class="tarjeta" style="padding:4px 16px">
+        <label class="opcion"><span class="txt"><b>Fotos en la cancha</b><small>Tu foto y la de los del club que la compartieron (/foto en Discord) en su jugador, con el aro del color del equipo. Sólo cambia lo que ves vos.</small></span>
+          <span class="switch"><input type="checkbox" id="optFotos"><span></span></span></label>
         <label class="opcion"><span class="txt"><b>Fuegos artificiales de bienvenida</b><small>Al entrar a una sala.</small></span>
           <span class="switch"><input type="checkbox" id="optFuegos"><span></span></span></label>
         <label class="opcion"><span class="txt"><b>Festejo de gol</b><small>La banda roja con «GOL» cuando mete tu equipo.</small></span>
@@ -611,6 +638,8 @@ function pintarAjustes() {
   document.querySelectorAll("#fpsModo .chip").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.fps === "sin") === !!aj.fpsSinLimite)));
   $("avisoReiniciar").classList.toggle("visible", !!aj.fpsSinLimite !== !!aj.fpsActivo);
   if (typeof pintarPerfiles === "function" && paises.length) pintarPerfiles();
+  $("optFotos").checked = aj.fotosCancha !== false;
+  if (typeof pintarYo === "function") { pintarYo(); pintarCuentaDiscord(); }
   document.body.dataset.tema = aj.tema || "noche";
   document.querySelectorAll(".tema").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tema === (aj.tema || "noche"))));
   $("optAvisos").checked = aj.avisosPartido !== false; $("optClips").checked = aj.clips !== false; $("optArranque").checked = !!aj.arrancarConWindows;
@@ -990,6 +1019,60 @@ river.alClipNuevo(() => { if (!$("visor").hidden) pintarVisor(); });
 river.alAbrirVisor(abrirVisor);
 
 /* ---------- perfiles ---------- */
+function fotoDe(p) { return p ? (p.foto === "propia" ? p.fotoPropia : p.foto === "discord" ? aj.discordCuenta?.foto : null) || null : null; }
+function avatarHtml(p, letras) {
+  const f = fotoDe(p);
+  return f ? `<img src="${esc(f)}" alt="">` : esc((p && (p.avatar || (p.nombre || "?").slice(0, 1).toUpperCase())) || letras || "?");
+}
+function pintarYo() {
+  const p = (aj.perfiles || []).find((x) => x.id === aj.perfilActivo);
+  const cuenta = aj.discordCuenta;
+  $("yoAva").innerHTML = p ? avatarHtml(p) : cuenta?.foto ? `<img src="${esc(cuenta.foto)}" alt="">` : "?";
+  $("yoNombre").textContent = p?.nombre || cuenta?.nombre || "Tu perfil";
+}
+function pintarCuentaDiscord() {
+  const c = aj.discordCuenta;
+  $("cuentaDiscord").innerHTML = c
+    ? `<span class="ava">${c.foto ? `<img src="${esc(c.foto)}" alt="">` : "?"}</span><span class="txt"><b>${esc(c.nombre)}</b>
+        <small>@${esc(c.usuario)} · Discord vinculado. Para que los del club vean tu foto: <b>/foto</b> en el Discord.</small></span>
+        <button class="btn chico" id="desvincular">Desvincular</button>`
+    : `<span class="txt"><b>Vinculá tu Discord</b><small>Para usar tu foto de Discord como avatar. Sólo se leen tu nombre y tu foto.</small></span>
+        <button class="btn discord" id="vincular">Vincular</button>`;
+}
+$("cuentaDiscord").addEventListener("click", async (e) => {
+  if (e.target.closest("#vincular")) {
+    avisoPerfil("Se abrió Discord: aceptá el permiso en esa ventana.");
+    const r = await river.discordCuenta("vincular");
+    aj = await river.ajustes(); pintarCuentaDiscord(); pintarYo(); pintarPerfiles();
+    avisoPerfil(r?.ok ? "Listo: Discord vinculado." : r?.mensaje || "", !r?.ok);
+  } else if (e.target.closest("#desvincular")) {
+    await river.discordCuenta("desvincular");
+    aj = await river.ajustes(); pintarCuentaDiscord(); pintarYo(); pintarPerfiles(); avisoPerfil("Discord desvinculado.");
+  }
+});
+$("yo").onclick = () => abrir("perfiles");
+let fotoEditada = "", fotoPropiaEditada = null;
+function pintarFotoP() {
+  document.querySelectorAll("#pFoto .chip").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.foto === fotoEditada));
+    if (b.dataset.foto === "discord") b.disabled = !aj.discordCuenta;
+  });
+  const vista = { foto: fotoEditada, fotoPropia: fotoPropiaEditada, avatar: $("pAvatar").value.trim(), nombre: $("pNombre").value.trim() };
+  $("pFotoVista").innerHTML = avatarHtml(vista);
+}
+document.querySelectorAll("#pFoto .chip").forEach((b) => (b.onclick = async () => {
+  if (b.dataset.foto === "propia") {
+    const r = await river.elegirFoto();
+    if (!r) return;
+    if (!r.ok) return avisoPerfil(r.mensaje, true);
+    fotoPropiaEditada = r.foto;
+  }
+  fotoEditada = b.dataset.foto;
+  pintarFotoP();
+  avisoPerfil("Guardá el perfil para quedarte con la foto.");
+}));
+$("pAvatar").addEventListener("input", pintarFotoP);
+
 let paises = [], perfilEditado = null, claveEditada = null, claveVisibleP = false;
 const perfilesDe = () => aj.perfiles || [];
 function avisoPerfil(t, mal) { const a = $("avisoPerfil"); a.hidden = !t; a.textContent = t || ""; a.style.color = mal ? "#ff6b73" : ""; }
@@ -997,7 +1080,7 @@ function nombrePais(c) { return c === "auto" ? "Bandera automática" : (paises.f
 function pintarPerfiles() {
   const lista = perfilesDe();
   $("listaPerfiles").innerHTML = lista.length ? lista.map((p) => `<li data-perfil="${esc(p.id)}" class="${perfilEditado?.id === p.id ? "elegido" : ""}">
-      <span class="ava">${esc(p.avatar || (p.nombre || "?").slice(0, 1).toUpperCase())}</span>
+      <span class="ava">${avatarHtml(p)}</span>
       <span class="datos"><b>${esc(p.nombre)}</b><small>${esc([nombrePais(p.bandera || "auto"), p.extrapolacion !== null && p.extrapolacion !== undefined ? `${p.extrapolacion} ms` : "", p.nota].filter(Boolean).join(" · "))}</small></span>
       ${aj.perfilActivo === p.id ? '<span class="activo">ACTIVO</span>' : ""}</li>`).join("")
     : '<li class="vacia"><span class="nota">Todavía no tenés perfiles. Traé el que ya usás en Haxball o creá uno nuevo.</span></li>';
@@ -1018,12 +1101,13 @@ function editarPerfil(p) {
   $("pExtra").value = p.extrapolacion ?? ""; $("pNota").value = p.nota || "";
   $("pBandera").value = p.bandera || "auto";
   claveEditada = p.clave || null; claveVisibleP = false; $("pPegarClave").value = "";
+  fotoEditada = p.foto || ""; fotoPropiaEditada = p.fotoPropia || null; pintarFotoP();
   pintarClaveP(); pintarPerfiles();
 }
 function perfilDelFormulario() {
   return { ...perfilEditado, nombre: $("pNombre").value.trim(), avatar: [...$("pAvatar").value.trim()].slice(0, 2).join(""),
            extrapolacion: $("pExtra").value === "" ? null : Number($("pExtra").value), nota: $("pNota").value.trim(),
-           bandera: $("pBandera").value, clave: claveEditada };
+           bandera: $("pBandera").value, clave: claveEditada, foto: fotoEditada, fotoPropia: fotoPropiaEditada };
 }
 async function guardarPerfil() {
   const r = await river.perfiles("guardar", perfilDelFormulario());
@@ -1073,6 +1157,7 @@ async function prepararPerfiles() {
   pintarPerfiles();
 }
 document.querySelectorAll("#limitesSala .chip").forEach((b) => (b.onclick = () => guardar({ limitesSala: b.dataset.limites })));
+$("optFotos").onchange = (e) => guardar({ fotosCancha: e.target.checked });
 document.querySelectorAll("#fpsModo .chip").forEach((b) => (b.onclick = () => guardar({ fpsSinLimite: b.dataset.fps === "sin" })));
 $("reiniciarApp").onclick = () => river.reiniciarApp();
 
