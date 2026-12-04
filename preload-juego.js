@@ -910,6 +910,7 @@ const TEMA_RIVER = `:root{--rv-negro:#0b0b0b;--rv-fondo:#121214;--rv-tarjeta:#19
   --rv-rojo:#e30613;--rv-rojo2:#b8050f;--rv-blanco:#f4f4f5;--rv-gris:#9b9ea6;--rv-gris2:#6b6e76;--rv-verde:#23a559;--rv-ambar:#f0b232;
   --rv-letra:"Segoe UI",system-ui,-apple-system,sans-serif;--rv-titulo:"River Barlow","Segoe UI",sans-serif}
 html[data-river-tema=carbon]{--rv-negro:#1a1b1f;--rv-fondo:#202126;--rv-tarjeta:#2a2b31;--rv-tarjeta2:#34353c;--rv-hover:#3d3e46;--rv-linea:#3b3c44}
+html[data-river-tema=noche],html[data-river-tema=rojo]{--rv-negro:#0b0b0b;--rv-fondo:#121214;--rv-tarjeta:#19191c;--rv-tarjeta2:#222226;--rv-hover:#2c2c31;--rv-linea:#2a2a2f}
 
 /* la página de afuera: sin la barra HaxBall / News / Play / About / Community, la cancha ocupa todo */
 .flexCol>.header{display:none!important}
@@ -1072,7 +1073,7 @@ function ponerTema() {
   const limites = ajustes.limitesSala === "tarjetas" ? "tarjetas" : "clasico";
   if (document.documentElement.dataset.rvLimites !== limites) document.documentElement.dataset.rvLimites = limites;
   ponerRiel();
-  if (document.getElementById("river-hax-tema")) return;
+  if (cssTemprano || document.getElementById("river-hax-tema")) return;  // ya entró antes de que cargue la página
   const s = document.createElement("style");
   s.id = "river-hax-tema";
   s.textContent = [cssFuentes(), TEMA_RIVER, SALAS_CSS, SALA_CSS].join("\n");
@@ -1252,9 +1253,30 @@ function programar() {
   setTimeout(revisar, 200);
 }
 
+// ---------- el estilo de River, ANTES de que Haxball dibuje nada ----------
+// Si se pone cuando la página ya cargó, se alcanza a ver medio segundo el Haxball de siempre. Con insertCSS entra
+// con la página misma (este archivo corre antes que Haxball, en cada marco).
+let cssTemprano = false;
+try {
+  const carbon = ajustes.tema === "carbon"
+    ? ":root{--rv-negro:#1a1b1f;--rv-fondo:#202126;--rv-tarjeta:#2a2b31;--rv-tarjeta2:#34353c;--rv-hover:#3d3e46;--rv-linea:#3b3c44}" : "";
+  let rielInicial = 0;
+  try { rielInicial = Number(ipcRenderer.sendSync("riel-ya")) || 0; } catch { /* sin barra */ }
+  webFrame.insertCSS([cssFuentes(), TEMA_RIVER, SALAS_CSS, SALA_CSS, carbon, `html{--rv-riel:${rielInicial}px}`].join("\n"),
+    { cssOrigin: "author" });
+  cssTemprano = true;
+} catch { /* queda el <style> de siempre (ponerTema) */ }
+
 function arrancar() {
   if (!document.body) return setTimeout(arrancar, 300);
-  new MutationObserver(programar).observe(document.body, { childList: true, subtree: true, characterData: true });
+  // por las dudas: si el estilo temprano no entró (alguna versión de Electron), va el <style> de siempre
+  if (cssTemprano && !getComputedStyle(document.documentElement).getPropertyValue("--rv-negro").trim()) cssTemprano = false;
+  new MutationObserver((cambios) => {
+    // una pantalla nueva de Haxball (lista de salas, sala, nick…): se arregla en el acto, antes de que se dibuje,
+    // así no se ve ni un cuadro sin lo de River. Lo demás (chat, ping) espera un poquito, como siempre.
+    const pantalla = cambios.some((c) => [...c.addedNodes].some((n) => n.nodeType === 1 && /-view\b|\bdialog\b/.test(n.className || "")));
+    if (pantalla) revisar(); else programar();
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
   setInterval(programar, 2000);  // por las dudas: también cada 2 segundos
   revisar();
 }

@@ -258,6 +258,7 @@ function crearVentana() {
   interfaz.setBackgroundColor("#00000000");
   juego = new WebContentsView({ webPreferences: { preload: path.join(__dirname, "preload-juego.js"), contextIsolation: true, sandbox: true,
                                                   nodeIntegrationInSubFrames: true, backgroundThrottling: false } });
+  juego.setBackgroundColor("#0b0b0b");  // mientras carga Haxball se ve el negro de River, no un blanco
   ventana.contentView.addChildView(juego);
   ventana.contentView.addChildView(interfaz);
   interfaz.webContents.loadFile(path.join(__dirname, "interfaz.html"));
