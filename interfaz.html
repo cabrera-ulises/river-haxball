@@ -10,7 +10,7 @@
 :root{
   --negro:#0b0b0b; --fondo:#121214; --tarjeta:#19191c; --tarjeta2:#222226; --linea:#2a2a2f;
   --rojo:#e30613; --rojo2:#b8050f; --blanco:#f4f4f5; --gris:#9b9ea6; --gris2:#6b6e76;
-  --verde:#23a559; --ambar:#f0b232; --riel:68px; --panel:400px; --r:12px;
+  --verde:#23a559; --ambar:#f0b232; --riel:0px; --barra:56px; --panel:400px; --r:12px;
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:transparent;overflow:hidden;color:var(--blanco);
@@ -22,23 +22,31 @@ button{cursor:pointer;border:0;background:none}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 svg.lleno{fill:currentColor;stroke:none}
 
-/* ---------- riel ---------- */
-.riel{position:fixed;left:0;top:0;bottom:0;width:var(--riel);background:var(--negro);display:flex;flex-direction:column;
-  align-items:center;padding:14px 0 12px;gap:6px;border-right:1px solid #000;z-index:3}
-.escudo{width:var(--riel);height:58px;display:grid;place-items:center;margin-bottom:8px}
-.escudo img{width:44px;height:44px}
-.version-riel{margin:-6px 0 6px;font-size:10.5px;color:var(--gris2);letter-spacing:.2px;font-variant-numeric:tabular-nums}
-.nav{position:relative;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;color:var(--gris);transition:background .15s,color .15s}
+/* ---------- barra de arriba ---------- */
+.riel{position:fixed;left:0;right:0;top:0;height:var(--barra);background:var(--negro);display:flex;flex-direction:row;align-items:stretch;
+  padding:0 10px 0 14px;gap:2px;border-bottom:1px solid #000;z-index:3}
+.escudo{display:flex;align-items:center;gap:10px;margin-right:14px;padding-right:18px;position:relative}
+.escudo::after{content:"";position:absolute;right:0;top:8px;bottom:8px;width:9px;background:var(--rojo);transform:skewX(-22deg)}
+.escudo img{width:34px;height:34px}
+.escudo b{font:800 22px/1 "Barlow Condensed",sans-serif;letter-spacing:.4px;white-space:nowrap}
+.version-riel{align-self:center;margin:0 14px 0 2px;font-size:10.5px;color:var(--gris2);letter-spacing:.2px;font-variant-numeric:tabular-nums}
+.nav{position:relative;height:var(--barra);padding:0 14px;border-radius:0;display:flex;align-items:center;gap:8px;color:var(--gris);
+  font:700 16px "Barlow Condensed",sans-serif;letter-spacing:.6px;text-transform:uppercase;transition:background .15s,color .15s}
+.nav svg{width:19px;height:19px}
 .nav:hover{background:var(--tarjeta);color:var(--blanco)}
-.nav.activo{background:var(--tarjeta2);color:var(--blanco)}
-.nav.activo::before{content:"";position:absolute;left:-10px;top:12px;bottom:12px;width:4px;border-radius:0 3px 3px 0;background:var(--rojo)}
-.nav .punto{position:absolute;right:8px;bottom:8px;width:11px;height:11px;border-radius:50%;border:2px solid var(--negro);background:var(--gris2)}
+.nav.activo{color:var(--blanco);background:var(--tarjeta)}
+.nav.activo::before{content:"";position:absolute;left:10px;right:10px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--rojo)}
+.nav .punto{position:absolute;right:6px;top:12px;width:10px;height:10px;border-radius:50%;border:2px solid var(--negro);background:var(--gris2)}
+.nav.solo-icono{padding:0 16px}
+@media (max-width:1100px){.nav .txt{display:none}.escudo b{display:none}}
 .espacio{flex:1}
 .punto.conectado{background:var(--verde)}.punto.prendiendo,.punto.reconectando{background:var(--ambar)}
 .punto.caido,.punto.error{background:var(--rojo)}.punto.viejo{background:var(--ambar)}
 
 /* ---------- panel ---------- */
-.panel{position:fixed;left:var(--riel);top:0;bottom:0;width:var(--panel);background:var(--fondo);border-right:1px solid #000;
+.fondo-panel{position:fixed;left:0;right:0;bottom:0;top:var(--barra);z-index:1}
+.fondo-panel[hidden]{display:none}
+.panel{position:fixed;left:0;top:var(--barra);bottom:0;width:var(--panel);background:var(--fondo);border-right:1px solid #000;
   display:flex;flex-direction:column;box-shadow:12px 0 32px rgba(0,0,0,.45);z-index:2}
 .panel[hidden]{display:none}
 .cabeza{position:relative;padding:26px 24px 16px;overflow:hidden;flex:none}
@@ -172,14 +180,16 @@ textarea.entrada{display:block;width:100%;height:auto;padding:8px 12px;resize:ve
 
 /* temas de la interfaz */
 body[data-tema=carbon]{--negro:#1a1b1f;--fondo:#202126;--tarjeta:#2a2b31;--tarjeta2:#34353c;--linea:#3b3c44}
-body[data-tema=rojo] .riel{background:#c4050f;border-right-color:#7a030a}
+body[data-tema=rojo] .riel{background:#c4050f;border-bottom-color:#7a030a}
+body[data-tema=rojo] .escudo::after{background:#fff}
 body[data-tema=rojo] .nav{color:rgba(255,255,255,.78)}
 body[data-tema=rojo] .nav:hover,body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24);color:#fff}
 body[data-tema=rojo] .nav.activo::before{background:#fff}
 body[data-tema=rojo] .nav .punto{border-color:#c4050f}
+body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
 
 /* aviso */
-.aviso{position:fixed;left:calc(var(--riel) + 24px);bottom:22px;width:calc(var(--panel) - 48px);padding:11px 14px;border-radius:10px;
+.aviso{position:fixed;left:24px;bottom:22px;width:calc(var(--panel) - 48px);padding:11px 14px;border-radius:10px;
   background:#26262b;box-shadow:0 10px 30px rgba(0,0,0,.5);transform:translateY(12px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:5}
 .aviso.visible{opacity:1;transform:none}
 /* ---------- el cartel de versión nueva ---------- */
@@ -237,24 +247,24 @@ body[data-tema=rojo] .nav .punto{border-color:#c4050f}
 </head>
 <body>
 <nav class="riel" aria-label="River Haxball">
-  <div class="escudo"><img src="recursos/logo.png" alt="River Haxball"></div>
+  <div class="escudo"><img src="recursos/logo.png" alt=""><b>River Haxball</b></div>
   <div class="version-riel" id="versionRiel" title="Versión de River Haxball"></div>
   <button class="nav" data-panel="jugar" title="Jugar" aria-label="Jugar">
-    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5l3.6 2.6-1.4 4.2H9.8L8.4 10.1z"/><path d="M12 3v4.5M20.5 9.5l-4.9.6M17.3 19.3l-3.1-5M6.7 19.3l3.1-5M3.5 9.5l4.9.6"/></svg></button>
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5l3.6 2.6-1.4 4.2H9.8L8.4 10.1z"/><path d="M12 3v4.5M20.5 9.5l-4.9.6M17.3 19.3l-3.1-5M6.7 19.3l3.1-5M3.5 9.5l4.9.6"/></svg><span class="txt">Jugar</span></button>
   <button class="nav" data-panel="perfiles" title="Perfiles" aria-label="Perfiles">
-    <svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0115 0"/></svg></button>
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0115 0"/></svg><span class="txt">Perfiles</span></button>
   <button class="nav" id="navClips" title="Clips" aria-label="Clips">
-    <svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg></button>
+    <svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg><span class="txt">Clips</span></button>
   <button class="nav" data-panel="sala" title="Crear sala" aria-label="Crear sala">
-    <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14M3 9.5h3v5H3M21 9.5h-3v5h3"/><circle cx="12" cy="12" r="2.2"/></svg>
+    <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14M3 9.5h3v5H3M21 9.5h-3v5h3"/><circle cx="12" cy="12" r="2.2"/></svg><span class="txt">Crear sala</span>
     <span class="punto" id="puntoSala" hidden></span></button>
   <button class="nav" data-panel="graficos" title="Gráficos" aria-label="Gráficos">
-    <svg viewBox="0 0 24 24"><path d="M12 3l1.6 4.9L18.5 9.5l-4.9 1.6L12 16l-1.6-4.9L5.5 9.5l4.9-1.6z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></button>
+    <svg viewBox="0 0 24 24"><path d="M12 3l1.6 4.9L18.5 9.5l-4.9 1.6L12 16l-1.6-4.9L5.5 9.5l4.9-1.6z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span class="txt">Gráficos</span></button>
   <button class="nav" data-panel="bot" title="River Bot" aria-label="River Bot">
-    <svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9.5 16.5h5"/></svg>
+    <svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9.5 16.5h5"/></svg><span class="txt">River Bot</span>
     <span class="punto" id="puntoRiel"></span></button>
   <div class="espacio"></div>
-  <button class="nav" data-panel="ajustes" title="Ajustes" aria-label="Ajustes">
+  <button class="nav solo-icono" data-panel="ajustes" title="Ajustes" aria-label="Ajustes">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
 </nav>
 
@@ -289,6 +299,7 @@ body[data-tema=rojo] .nav .punto{border-color:#c4050f}
   </div>
 </div>
 
+<div class="fondo-panel" id="fondoPanel" hidden></div>
 <aside class="panel" id="panel" hidden aria-labelledby="panelTitulo">
   <div class="cabeza"><h2 id="panelTitulo">Jugar</h2><p id="panelSub"></p>
     <button class="cerrar" id="cerrar" aria-label="Cerrar panel" title="Cerrar (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -560,6 +571,7 @@ function abrir(nombre) {
   $("panelTitulo").textContent = sec.dataset.titulo;
   $("panelSub").textContent = sec.dataset.sub;
   $("panel").hidden = false;
+  $("fondoPanel").hidden = false;
   river.panel(true);
   if (nombre === "bot") { refrescarBot(); pintarCarpetaBot(); }
   if (nombre === "jugar") { pintarProximo(); setTimeout(() => $("link").focus(), 30); }
@@ -570,10 +582,12 @@ function cerrar() {
   abierta = null;
   document.querySelectorAll(".nav").forEach((b) => b.classList.remove("activo"));
   $("panel").hidden = true;
+  $("fondoPanel").hidden = true;
   river.panel(false);
 }
 document.querySelectorAll(".nav[data-panel]").forEach((b) => (b.onclick = () => abrir(b.dataset.panel)));
 $("cerrar").onclick = cerrar;
+$("fondoPanel").addEventListener("mousedown", cerrar);  // tocar afuera del panel lo cierra (y vuelve a la cancha)
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && abierta) cerrar(); });
 
 /* ---------- ajustes ---------- */

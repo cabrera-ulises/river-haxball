@@ -10,7 +10,7 @@ const crypto = require("crypto");
 const { Presencia } = require("./discord");
 
 const HAXBALL = process.env.RIVERHAX_URL || "https://www.haxball.com/play";  // RIVERHAX_URL solo para probar
-const RIEL = 68, PANEL = 400;
+const BARRA = 56;  // la barra de River, arriba
 const PUERTO_BOT = 47555;
 const PAGINA = "https://cabrera-ulises.github.io/rivercamp";
 const DATOS_CLUB = process.env.RIVERHAX_DATOS || `${PAGINA}/datos.json`;  // lo que publica River Bot para la página
@@ -194,11 +194,13 @@ async function abrirRiverBot(verVentana) {
 // ---------- ventana ----------
 function acomodar() {
   const [ancho, alto] = ventana.getContentSize();
-  const izquierda = pantallaCompleta ? 0 : RIEL;
-  const anchoInterfaz = cartelAbierto || visorAbierto ? ancho : pantallaCompleta ? 0 : (panelAbierto ? RIEL + PANEL : RIEL);
-  interfaz.setBounds({ x: 0, y: 0, width: anchoInterfaz, height: alto });
-  juego.setBounds({ x: izquierda, y: 0, width: Math.max(0, ancho - izquierda), height: alto });
-  aLosMarcos("riel", izquierda);  // los menús de Haxball se corren para quedar centrados en la ventana, no al lado de la barra
+  const arriba = pantallaCompleta ? 0 : BARRA;
+  // con un panel, el visor o el cartel abiertos, la interfaz ocupa toda la ventana (afuera del panel es transparente
+  // y tocarlo lo cierra); si no, sólo la barra de arriba. En pantalla completa no hay barra.
+  const todo = cartelAbierto || visorAbierto || (panelAbierto && !pantallaCompleta);
+  interfaz.setBounds(todo ? { x: 0, y: 0, width: ancho, height: alto } : { x: 0, y: 0, width: pantallaCompleta ? 0 : ancho, height: arriba });
+  juego.setBounds({ x: 0, y: arriba, width: ancho, height: Math.max(0, alto - arriba) });
+  aLosMarcos("completa", pantallaCompleta);
 }
 const esHaxball = (url) => { try { return /(^|\.)haxball\.com$/i.test(new URL(url).hostname) || url.startsWith(HAXBALL); } catch { return false; } };
 
@@ -298,7 +300,8 @@ ipcMain.handle("ajustes", (e) => (esDelJuego(e) ? ajustesParaJuego() : { ...ajus
 ipcMain.handle("reiniciar-app", () => { app.relaunch(); app.exit(0); });
 ipcMain.on("ajustes-ya", (e) => { e.returnValue = ajustesParaJuego(); });  // el juego, antes de que arranque Haxball
 ipcMain.handle("version", () => app.getVersion());
-ipcMain.on("riel-ya", (e) => { e.returnValue = pantallaCompleta ? 0 : RIEL; });
+ipcMain.on("riel-ya", (e) => { e.returnValue = 0; });  // con la barra arriba, los menús de Haxball ya quedan al medio
+ipcMain.on("completa-ya", (e) => { e.returnValue = pantallaCompleta; });
 let logoRiver = null;  // el logo de River Haxball para la pantalla de inicio de Haxball
 ipcMain.on("logo-river", (e) => {
   if (logoRiver === null) { try { logoRiver = "data:image/png;base64," + fs.readFileSync(RECURSO("logo.png")).toString("base64"); } catch { logoRiver = ""; } }
@@ -369,6 +372,43 @@ async function traerServidor(invitacion) {
   } catch { /* sin internet: queda lo de antes */ }
   return servidorDiscord;
 }
+
+// ---------- noticias: las de River (Google Noticias, sin clave) y las del club (#noticias, vía River Bot) ----------
+// De las de River sólo se muestran el título, el medio y la hora; al tocarla se abre la nota en el navegador.
+const RSS_RIVER = "https://news.google.com/rss/search?q=%22River+Plate%22+when:7d&hl=es-419&gl=AR&ceid=AR:es-419";
+let noticiasRiver = [], noticiasPedidas = 0;
+const entidades = (t) => String(t || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+  .replace(/&#(\d+);/g, (x, n) => String.fromCodePoint(Number(n))).replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+  .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim();
+function leerRss(xml) {
+  const items = [];
+  for (const [, item] of String(xml).matchAll(/<item>([\s\S]*?)<\/item>/g)) {
+    const campo = (n) => entidades(item.match(new RegExp(`<${n}[^>]*>([\\s\\S]*?)</${n}>`))?.[1]);
+    const medio = campo("source");
+    let titulo = campo("title");
+    if (medio && titulo.endsWith(` - ${medio}`)) titulo = titulo.slice(0, -(medio.length + 3));  // Google le suma « - Medio»
+    const link = campo("link"), ts = Date.parse(campo("pubDate"));
+    if (titulo && /^https:\/\//.test(link)) items.push({ titulo, medio, link, ts: Number.isFinite(ts) ? Math.round(ts / 1000) : null });
+  }
+  return items.sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 20);
+}
+async function traerNoticiasRiver() {
+  if (Date.now() - noticiasPedidas < 15 * 60 * 1000 && noticiasRiver.length) return noticiasRiver;
+  noticiasPedidas = Date.now();
+  try {
+    const r = await fetch(RSS_RIVER, { headers: { "Accept-Language": "es-AR,es;q=0.9" } });
+    if (r.ok) { const lista = leerRss(await r.text()); if (lista.length) noticiasRiver = lista; }
+  } catch { /* sin internet: quedan las de antes */ }
+  return noticiasRiver;
+}
+ipcMain.handle("noticias", async () => {
+  const [river] = await Promise.all([traerNoticiasRiver(), traerProximos()]);
+  return { river, club: (datosClub?.noticias || []).map(({ texto, ts, autor, link, imagen }) => ({ texto, ts, autor, link, imagen })) };
+});
+ipcMain.handle("abrir-noticia", (e, url) => {
+  // sólo notas de Google Noticias o mensajes del Discord del club
+  if (/^https:\/\/(news\.google\.com|discord\.com)\//i.test(String(url || ""))) shell.openExternal(url);
+});
 
 // para la columna de River al lado de la lista de salas: lo mismo que muestra la página del club
 ipcMain.handle("club-resumen", async () => {

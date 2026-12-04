@@ -65,7 +65,27 @@ const SALAS_CSS = `
 .roomlist-view{flex-direction:row!important;gap:18px}
 .roomlist-view>.dialog{position:relative!important;width:min(900px,calc(100vw - var(--rv-riel) - 400px))!important;max-width:none!important;min-width:560px;
   height:min(800px,calc(100vh - 36px))!important;max-height:none!important;padding:18px 20px 16px!important;box-sizing:border-box}
+@media (min-width:1480px){.roomlist-view>.dialog{width:min(900px,calc(100vw - var(--rv-riel) - 720px))!important}}
+@media (max-width:1479px){.rv-noticias{display:none!important}}
 @media (max-width:1060px){.roomlist-view>.dialog{width:min(900px,calc(100vw - var(--rv-riel) - 30px))!important}.rv-costado{display:none!important}}
+.rv-noticias{width:300px;flex:none;align-self:center;height:min(800px,calc(100vh - 36px));box-sizing:border-box;display:flex;flex-direction:column;
+  padding:16px 0 0!important;font-family:var(--rv-letra);color:var(--rv-blanco)}
+.rv-noticias h2{padding:0 16px}
+.rv-noticias .rv-pest{display:flex;gap:2px;margin:0 16px;border-bottom:1px solid var(--rv-linea)}
+.rv-noticias .rv-pest button{all:unset;cursor:pointer;padding:6px 10px 8px;font:700 15px/1 var(--rv-titulo);letter-spacing:.3px;color:var(--rv-gris);
+  border-bottom:2px solid transparent;margin-bottom:-1px;background:none!important}
+.rv-noticias .rv-pest button:hover{color:var(--rv-blanco)}
+.rv-noticias .rv-pest button[aria-selected=true]{color:var(--rv-blanco);border-bottom-color:var(--rv-rojo)}
+.rv-noticias .rv-lista{flex:1;overflow-y:auto;padding:8px 8px 12px;scrollbar-width:thin;scrollbar-color:var(--rv-hover) transparent}
+.rv-nota{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;padding:10px;border-radius:10px;background:none!important}
+.rv-nota:hover{background:var(--rv-tarjeta2)!important}
+.rv-nota b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font:600 13.5px/1.35 var(--rv-letra);color:var(--rv-blanco)}
+.rv-nota p{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;margin:4px 0 0;font:13px/1.4 var(--rv-letra);
+  color:var(--rv-blanco);white-space:pre-line}
+.rv-nota small{display:flex;gap:6px;align-items:center;margin-top:5px;font-size:11.5px;color:var(--rv-gris2)}
+.rv-nota small span:first-child{color:var(--rv-gris)}
+.rv-nota .rv-foto{padding:0 6px;border-radius:5px;background:var(--rv-tarjeta2);color:var(--rv-gris)}
+.rv-noticias .rv-nada{padding:14px 10px;color:var(--rv-gris);font-size:13px;line-height:1.45}
 .roomlist-view>.dialog>p:not([data-hook]){display:none!important}
 .roomlist-view>.dialog>p[data-hook=count]{display:none!important}
 .roomlist-view>.dialog>h1::before{margin-right:0!important}
@@ -200,7 +220,7 @@ tr:not(.rv-clave) td[data-hook=pass]::before{content:"·";font-size:16px;color:v
 .rv-descripcion{margin:8px 0 0;font-size:12.5px;line-height:1.45;color:var(--rv-gris)}
 .rv-club .rv-botones{display:flex;flex-direction:column;gap:8px;padding:0 16px 16px}
 .rv-club .rv-botones .rv-boton{white-space:nowrap}
-.rv-club .rv-botones .rv-boton{flex:1}
+.rv-club .rv-botones .rv-boton{flex:none}
 
 .roomlist-view .filters{display:flex!important;gap:16px;margin:0!important;padding:0!important}
 .roomlist-view .filters .bool{font-size:0!important;display:inline-flex!important;align-items:center;gap:8px;height:28px;padding:0!important;
@@ -578,10 +598,58 @@ function pintarClub() {
   const discord = document.querySelector('.rv-costado [data-accion="discord"]');
   if (discord) discord.hidden = !club.invitacion;
 }
+// ---------- la columna de noticias, a la izquierda de la lista: River (diarios) y River Camp (#noticias del Discord) ----------
+let noticias = null, noticiasPedidas = 0, pestanaNoticias = "river";
+function hace(ts) {
+  const min = Math.max(0, Math.round((Date.now() / 1000 - ts) / 60));
+  if (min < 60) return `hace ${min || 1} min`;
+  if (min < 24 * 60) return `hace ${Math.round(min / 60)} h`;
+  const d = Math.round(min / 1440);
+  return d === 1 ? "ayer" : `hace ${d} días`;
+}
+function pintarNoticias() {
+  const caja = document.querySelector(".rv-noticias");
+  if (!caja) return;
+  for (const b of caja.querySelectorAll("[data-n]")) b.setAttribute("aria-selected", String(b.dataset.n === pestanaNoticias));
+  const lista = caja.querySelector(".rv-lista");
+  if (!noticias) { lista.innerHTML = `<p class="rv-nada">Cargando…</p>`; return; }
+  if (pestanaNoticias === "river") {
+    lista.innerHTML = noticias.river.length ? noticias.river.map((n) => `<button class="rv-nota" data-link="${escapar(n.link)}">
+        <b>${escapar(n.titulo)}</b><small><span>${escapar(n.medio || "")}</span>${n.ts ? `<span>${hace(n.ts)}</span>` : ""}</small></button>`).join("")
+      : `<p class="rv-nada">No pude traer las noticias de River. Fijate tu conexión.</p>`;
+  } else {
+    lista.innerHTML = noticias.club.length ? noticias.club.map((n) => `<button class="rv-nota" data-link="${escapar(n.link || "")}">
+        <p>${escapar(n.texto)}</p><small><span>${escapar(n.autor || "River Camp")}</span><span>${hace(n.ts)}</span>
+        ${n.imagen ? '<span class="rv-foto">con foto</span>' : ""}</small></button>`).join("")
+      : `<p class="rv-nada">Todavía no hay noticias del club. Las que se publiquen en #noticias del Discord aparecen acá.</p>`;
+  }
+}
+function pedirNoticias() {
+  if (Date.now() - noticiasPedidas < 10 * 60 * 1000) return;
+  noticiasPedidas = Date.now();
+  ipcRenderer.invoke("noticias").then((n) => { if (n) { noticias = n; pintarNoticias(); } }).catch(() => {});
+}
+function armarNoticias(vista, dialogo) {
+  const caja = document.createElement("aside");
+  caja.className = "rv-noticias rv-tarjeta";
+  caja.innerHTML = `<h2>Noticias</h2><div class="rv-pest" role="tablist"><button data-n="river" role="tab">River</button>
+    <button data-n="club" role="tab">River Camp</button></div><div class="rv-lista"></div>`;
+  caja.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-n]");
+    if (t) { pestanaNoticias = t.dataset.n; return pintarNoticias(); }
+    const n = e.target.closest("[data-link]");
+    if (n && n.dataset.link) ipcRenderer.invoke("abrir-noticia", n.dataset.link).catch(() => {});
+  });
+  vista.insertBefore(caja, dialogo);
+  pintarNoticias();
+}
+
 function mejorarCostado() {
   const vista = document.querySelector(".roomlist-view");
   if (!vista || !vista.querySelector(":scope > .dialog")) return;
   if (!vista.querySelector(":scope > .rv-costado")) armarCostado(vista);
+  if (!vista.querySelector(":scope > .rv-noticias")) armarNoticias(vista, vista.querySelector(":scope > .dialog"));
+  pedirNoticias();
   pedirClubSiHaceFalta();
   pintarElegida();
 }
@@ -1084,9 +1152,11 @@ let riel = null;
 function ponerRiel() {
   if (riel === null) { try { riel = ipcRenderer.sendSync("riel-ya"); } catch { riel = 0; } }
   document.documentElement.style.setProperty("--rv-riel", `${Number(riel) || 0}px`);
-  document.documentElement.classList.toggle("rv-completa", !(Number(riel) > 0));  // pantalla completa (F11)
+  if (completa === null) { try { completa = !!ipcRenderer.sendSync("completa-ya"); } catch { completa = false; } }
+  document.documentElement.classList.toggle("rv-completa", completa);  // pantalla completa (F11)
 }
-ipcRenderer.on("riel", (e, px) => { riel = px; ponerRiel(); });
+let completa = null;
+ipcRenderer.on("completa", (e, si) => { completa = !!si; ponerRiel(); });
 function ponerTema() {
   if (!document.head) return;
   document.documentElement.dataset.riverTema = ajustes.tema || "noche";
