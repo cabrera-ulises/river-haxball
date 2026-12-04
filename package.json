@@ -1,7 +1,7 @@
 {
   "name": "river-haxball",
   "productName": "River Haxball",
-  "version": "1.7.8",
+  "version": "1.7.9",
   "description": "Haxball con la interfaz de River Camp #5: VOS, festejos, Discord y River Bot",
   "main": "main.js",
   "author": "River Camp #5",

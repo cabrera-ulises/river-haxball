@@ -43,7 +43,8 @@ igual que en Haxball normal.
 - **Lista de salas**: pestañas **Todas / Favoritas / Últimas visitadas**, filtros rápidos (Oficina, x3, x4, x5, 1v1, Futsal,
   Real Soccer, River), buscador (tecla **/**), una ★ en cada sala para marcarla favorita, barra de cuánto está llena,
   candado en las que tienen clave y «Pegar link o código» para entrar directo. Al costado: la sala que elegiste con sus
-  datos, el próximo partido y los últimos resultados de River Camp, y los botones al Discord y a la página del club.
+  datos, el próximo partido y los últimos resultados de River Camp, y el server de Discord como en las invitaciones
+  (ícono, nombre, en línea, miembros y descripción) con los botones al Discord y a la página del club.
 - **Pantalla de inicio**: la de elegir nick, con el logo de River Haxball, tus perfiles para entrar con un clic y el
   próximo partido del club.
 - **Perfiles** (el ícono de la persona en la barra): varios nicks guardados, cada uno con avatar, bandera, extrapolación,
@@ -95,7 +96,7 @@ cerrarla. La versión que tenés se ve abajo del escudo, en la barra de la izqui
 
 1. Hace falta **Node.js** (ya lo tenés por el analizador de recs).
 2. Doble clic en **`armar_app.bat`**. La primera vez baja Electron y tarda unos minutos.
-3. En `dist` queda **`River-Haxball-Setup-1.7.8.exe`**: instalalo y te deja el acceso directo en el escritorio.
+3. En `dist` queda **`River-Haxball-Setup-1.7.9.exe`**: instalalo y te deja el acceso directo en el escritorio.
    Windows puede decir "protegió su PC" porque no está firmada: «Más información» → «Ejecutar de todas formas».
 
 Para probar cambios sin instalar: `probar_app.bat`.

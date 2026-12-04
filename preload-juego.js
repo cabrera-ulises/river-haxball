@@ -167,11 +167,18 @@ tr:not(.rv-clave) td[data-hook=pass]::before{content:"·";font-size:16px;color:v
 .rv-resultados .rv-rival{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--rv-gris)}
 .rv-record{margin-top:10px;font-size:12px;color:var(--rv-gris)}
 .rv-record b{color:var(--rv-blanco)}
-.rv-club{display:flex;flex-direction:column;gap:10px}
-.rv-club .rv-nombre{font:800 20px/1 var(--rv-titulo)}
-.rv-club .rv-miembros{font-size:12.5px;color:var(--rv-gris);display:flex;align-items:center;gap:6px}
-.rv-club .rv-miembros::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--rv-verde)}
-.rv-club .rv-botones{display:flex;gap:8px}
+.rv-club{display:flex;flex-direction:column;gap:12px;padding:0!important;overflow:hidden}
+.rv-cartel{height:58px;background:linear-gradient(180deg,#e31b23 0%,#f0503c 70%,#f7785a 100%)}
+.rv-servidor{position:relative;padding:0 16px;margin-top:-30px}
+.rv-icono{display:block;width:60px;height:60px;border-radius:16px;background:var(--rv-tarjeta2);border:4px solid var(--rv-fondo);overflow:hidden}
+.rv-icono img{width:100%;height:100%;object-fit:cover;display:block}
+.rv-club .rv-nombre{margin-top:8px;font:800 20px/1.1 var(--rv-titulo)}
+.rv-club .rv-miembros{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;font-size:12.5px;color:var(--rv-gris)}
+.rv-club .rv-miembros span{display:inline-flex;align-items:center;gap:5px}
+.rv-club .rv-miembros span::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--rv-gris2)}
+.rv-club .rv-miembros .rv-en-linea::before{background:var(--rv-verde)}
+.rv-descripcion{margin:8px 0 0;font-size:12.5px;line-height:1.45;color:var(--rv-gris)}
+.rv-club .rv-botones{display:flex;gap:8px;padding:0 16px 16px}
 .rv-club .rv-botones .rv-boton{flex:1}
 
 .roomlist-view .filters{display:flex!important;gap:6px;margin-top:8px}
@@ -384,7 +391,9 @@ function armarCostado(vista) {
   costado.className = "rv-costado";
   costado.innerHTML = `<section class="rv-tarjeta rv-elegida"><h2>Sala elegida</h2><div class="rv-cuerpo"></div></section>
     <section class="rv-tarjeta rv-partidos"><h2>River Camp</h2><div class="rv-cuerpo"><p class="rv-nada">Cargando…</p></div></section>
-    <section class="rv-tarjeta rv-club"><div class="rv-nombre">River Camp #5</div><div class="rv-miembros" hidden></div>
+    <section class="rv-tarjeta rv-club"><div class="rv-cartel"></div>
+      <div class="rv-servidor"><span class="rv-icono"></span><div class="rv-nombre">River Camp #5</div>
+        <div class="rv-miembros" hidden></div><p class="rv-descripcion" hidden></p></div>
       <div class="rv-botones"><button class="rv-boton rv-rojo" data-accion="discord" hidden>Unirse al Discord</button>
       <button class="rv-boton" data-accion="pagina">Página del club</button></div></section>`;
   costado.addEventListener("click", (e) => {
@@ -437,8 +446,27 @@ function pintarClub() {
   cuerpo.innerHTML = `<p class="rv-subtitulo">Próximo partido</p>${proximo}
     ${lista ? `<p class="rv-subtitulo">Últimos resultados</p><ul class="rv-resultados">${lista}</ul>` : ""}
     ${rec && rec.pj ? `<div class="rv-record">Oficiales: <b>${rec.pj}</b> PJ · <b>${rec.pg}</b> G · <b>${rec.pe}</b> E · <b>${rec.pp}</b> P</div>` : ""}`;
+  // el server como en las invitaciones de Discord: ícono, nombre, en línea · miembros y la descripción
+  const s = club.servidor || {};
+  const icono = document.querySelector(".rv-costado .rv-icono");
+  if (icono && s.icono && icono.dataset.src !== s.icono) {
+    icono.dataset.src = s.icono;
+    icono.innerHTML = "";
+    const img = document.createElement("img");
+    img.alt = ""; img.referrerPolicy = "no-referrer"; img.src = s.icono;
+    img.onerror = () => img.remove();
+    icono.appendChild(img);
+  }
+  const nombre = document.querySelector(".rv-costado .rv-nombre");
+  if (nombre && s.nombre) nombre.textContent = s.nombre;
   const miembros = document.querySelector(".rv-costado .rv-miembros");
-  if (miembros) { miembros.hidden = !club.miembros; miembros.textContent = `${club.miembros} miembros en Discord`; }
+  const total = s.miembros ?? club.miembros;
+  if (miembros) {
+    miembros.hidden = !total;
+    miembros.innerHTML = `${s.enLinea ? `<span class="rv-en-linea">${s.enLinea} en línea</span>` : ""}<span class="rv-total-miembros">${total} miembros</span>`;
+  }
+  const descripcion = document.querySelector(".rv-costado .rv-descripcion");
+  if (descripcion) { descripcion.hidden = !s.descripcion; descripcion.textContent = s.descripcion || ""; }
   const discord = document.querySelector('.rv-costado [data-accion="discord"]');
   if (discord) discord.hidden = !club.invitacion;
 }

@@ -339,12 +339,36 @@ ipcMain.handle("proximo-partido", async () => {
   await traerProximos();
   return proximos.find((p) => p.ts * 1000 > Date.now() - 3 * 3600 * 1000) || null;
 });
+// el server de Discord como se ve en las invitaciones (ícono, nombre, descripción, en línea y miembros): lo da la
+// API pública de invitaciones de Discord, sin bot ni clave. Se pide como mucho cada 10 minutos.
+let servidorDiscord = null, servidorPedido = 0;
+async function traerServidor(invitacion) {
+  const codigo = String(invitacion || "").match(/(?:discord\.gg|discord\.com\/invite)\/([\w-]+)/i)?.[1];
+  if (!codigo) return null;
+  if (servidorDiscord && Date.now() - servidorPedido < 10 * 60 * 1000) return servidorDiscord;
+  servidorPedido = Date.now();
+  try {
+    const r = await fetch(`https://discord.com/api/v10/invites/${encodeURIComponent(codigo)}?with_counts=true`, { cache: "no-store" });
+    if (!r.ok) return servidorDiscord;
+    const d = await r.json();
+    const g = d.guild || {};
+    servidorDiscord = {
+      nombre: g.name || null, descripcion: g.description || null,
+      icono: g.id && g.icon ? `https://cdn.discordapp.com/icons/${g.id}/${g.icon}.${g.icon.startsWith("a_") ? "gif" : "png"}?size=128` : null,
+      enLinea: d.approximate_presence_count ?? null, miembros: d.approximate_member_count ?? null,
+    };
+  } catch { /* sin internet: queda lo de antes */ }
+  return servidorDiscord;
+}
+
 // para la columna de River al lado de la lista de salas: lo mismo que muestra la página del club
 ipcMain.handle("club-resumen", async () => {
   await traerProximos();
   if (!datosClub) return null;
   const d = datosClub;
+  const servidor = await traerServidor(d.invitacion);
   return {
+    servidor,
     proximo: proximos.find((p) => p.ts * 1000 > Date.now() - 3 * 3600 * 1000) || null,
     resultados: (d.resultados || []).slice(0, 5).map((r) => ({ gf: r.gf, gc: r.gc, rival: r.rival, ts: r.ts })),
     record: d.record || null, invitacion: d.invitacion || null, miembros: d.discord?.miembros || null,
