@@ -60,7 +60,7 @@ igual que en Haxball normal.
   en una ventana de la app o con tu navegador (la app escucha 5 minutos en `127.0.0.1:53134`, sólo en tu PC). En el
   Developer Portal de esa app, OAuth2 → Redirects tiene que tener exactamente `http://127.0.0.1:53134/callback`. Cada perfil puede usar
   como foto la de Discord o una tuya: sale en la barra, en los perfiles, en la pantalla de inicio, en las listas de la
-  sala y en tu jugador dentro de la cancha (con un aro del color del equipo). Los del club que escriben **/foto** en el
+  sala y en tu jugador dentro de la cancha (llena casi todo el jugador, con un aro finito del color del equipo). Los del club que escriben **/foto** en el
   Discord comparten la suya: River Bot la publica y River Haxball la pone en su jugador. Sólo cambia lo que ve cada uno
   en su pantalla: a la sala siguen viajando las 2 letras del avatar. Se apaga en Ajustes → Cancha → «Fotos en la cancha».
 - **Pantalla de inicio**: la de elegir nick, con el logo de River Haxball, tus perfiles para entrar con un clic y el
@@ -118,7 +118,7 @@ cerrarla. La versión que tenés se ve abajo del escudo, en la barra de la izqui
 
 1. Hace falta **Node.js** (ya lo tenés por el analizador de recs).
 2. Doble clic en **`armar_app.bat`**. La primera vez baja Electron y tarda unos minutos.
-3. En `dist` queda **`River-Haxball-Setup-1.9.6.exe`**: instalalo y te deja el acceso directo en el escritorio.
+3. En `dist` queda **`River-Haxball-Setup-1.9.7.exe`**: instalalo y te deja el acceso directo en el escritorio.
    Windows puede decir "protegió su PC" porque no está firmada: «Más información» → «Ejecutar de todas formas».
 
 Para probar cambios sin instalar: `probar_app.bat`.

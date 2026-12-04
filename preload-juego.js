@@ -1431,9 +1431,10 @@ try {
       const g = c.getContext("2d");
       drawImage.call(g, dato.base, 0, 0);
       g.save();
-      g.beginPath(); g.arc(32, 32, 24, 0, Math.PI * 2); g.closePath(); g.clip();
+      // la foto llena casi todo el jugador: queda sólo un aro finito con el color del equipo (para saber de qué lado está)
+      g.beginPath(); g.arc(32, 32, 29, 0, Math.PI * 2); g.closePath(); g.clip();
       const lado = Math.min(foto.naturalWidth, foto.naturalHeight);
-      drawImage.call(g, foto, (foto.naturalWidth - lado) / 2, (foto.naturalHeight - lado) / 2, lado, lado, 8, 8, 48, 48);
+      drawImage.call(g, foto, (foto.naturalWidth - lado) / 2, (foto.naturalHeight - lado) / 2, lado, lado, 3, 3, 58, 58);
       g.restore();
       dato.hecho = createPattern.call(g, c, "no-repeat");
       dato.version = version;
