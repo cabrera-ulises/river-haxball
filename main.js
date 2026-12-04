@@ -6,6 +6,7 @@ const path = require("path");
 const fs = require("fs");
 const net = require("net");
 const { spawn } = require("child_process");
+const crypto = require("crypto");
 const { Presencia } = require("./discord");
 
 const HAXBALL = process.env.RIVERHAX_URL || "https://www.haxball.com/play";  // RIVERHAX_URL solo para probar
@@ -20,7 +21,7 @@ const AJUSTES_BASE = {
   discordPresencia: true, discordAppId: "", discordMostrarSala: false,
   fuegosBienvenida: true, festejoGol: true, pirotecnia: true, escala: 1,
   carpetaBot: "", nickManual: "", marcarVos: true, salasRecientes: [], sinAnuncios: true,
-  salasFavoritas: [], favoritasLista: [], avisosPartido: true, clips: true, arrancarConWindows: false, tema: "noche", silenciados: [],
+  salasFavoritas: [], favoritasLista: [], perfiles: [], perfilActivo: "", limitesSala: "clasico", avisosPartido: true, clips: true, arrancarConWindows: false, tema: "noche", silenciados: [],
   atajosChat: [{ atajo: "/e", texto: "/extrapolation" }, { atajo: ";vr", texto: "VAMOS RIVER" }],
 };
 
@@ -233,7 +234,8 @@ function atajos(evento, tecla) {  // sólo en la barra y el panel de River (no e
 }
 ipcMain.on("atajo", (e, tecla) => { if (juego && e.sender === juego.webContents) atajo(String(tecla)); });
 
-function aLosMarcos(canal, dato) {  // el juego vive en un iframe: hay que mandarle a cada marco
+function aLosMarcos(canal, dato) {
+  if (canal === "ajustes") dato = ajustesParaJuego();  // el juego vive en un iframe: hay que mandarle a cada marco
   if (!juego) return;
   for (const marco of juego.webContents.mainFrame.framesInSubtree) { try { marco.send(canal, dato); } catch { /* se fue */ } }
 }
@@ -281,10 +283,18 @@ function crearVentana() {
 }
 
 // ---------- lo que piden la interfaz y el juego ----------
-ipcMain.handle("ajustes", () => ({ ...ajustes }));
-ipcMain.on("ajustes-ya", (e) => { e.returnValue = { ...ajustes }; });  // el juego, antes de que arranque Haxball
+// el juego (Haxball) recibe los ajustes sin las claves de identidad de los perfiles: esas sólo las ve la interfaz de River
+const ajustesParaJuego = () => ({ ...ajustes, perfiles: (ajustes.perfiles || []).map(({ clave, ...resto }) => ({ ...resto, conClave: !!clave })) });
+const esDelJuego = (e) => juego && e.sender === juego.webContents;
+ipcMain.handle("ajustes", (e) => (esDelJuego(e) ? ajustesParaJuego() : { ...ajustes }));
+ipcMain.on("ajustes-ya", (e) => { e.returnValue = ajustesParaJuego(); });  // el juego, antes de que arranque Haxball
 ipcMain.handle("version", () => app.getVersion());
 ipcMain.on("riel-ya", (e) => { e.returnValue = pantallaCompleta ? 0 : RIEL; });
+let logoRiver = null;  // el logo de River Haxball para la pantalla de inicio de Haxball
+ipcMain.on("logo-river", (e) => {
+  if (logoRiver === null) { try { logoRiver = "data:image/png;base64," + fs.readFileSync(RECURSO("logo.png")).toString("base64"); } catch { logoRiver = ""; } }
+  e.returnValue = logoRiver;
+});
 let fuentesRiver = null;  // las letras de River Haxball para el tema de Haxball (se leen una vez)
 ipcMain.on("fuentes-river", (e) => {
   if (!fuentesRiver) {
@@ -300,8 +310,8 @@ ipcMain.handle("guardar-ajustes", (e, cambios) => {
   guardarAjustes();
   if (["discordPresencia", "discordAppId", "discordMostrarSala"].some((k) => k in cambios)) configurarDiscord();
   if ("arrancarConWindows" in cambios) ponerArranque();
-  aLosMarcos("ajustes", ajustes);
-  return { ...ajustes };
+  aLosMarcos("ajustes", ajustesParaJuego());
+  return esDelJuego(e) ? ajustesParaJuego() : { ...ajustes };
 });
 ipcMain.handle("abrir-carpeta", () => { fs.mkdirSync(carpetaBase(), { recursive: true }); return shell.openPath(carpetaBase()); });
 ipcMain.handle("estado-bot", () => estadoBot());
@@ -829,6 +839,96 @@ async function manejarAuth(accion) {
   }
   return { ok: false };
 }
+
+// ---------- perfiles: varios nicks (con avatar, bandera, extrapolación y su propia clave) para cambiar con un clic ----------
+// Haxball guarda todo eso en el localStorage de haxball.com: «Usar perfil» lo escribe ahí y vuelve a cargar Haxball.
+const PAISES = (() => { try { return JSON.parse(fs.readFileSync(RECURSO("paises.json"), "utf8")); } catch { return []; } })();
+ipcMain.handle("paises", () => PAISES);
+const marcosHaxball = () => (juego ? juego.webContents.mainFrame.framesInSubtree.filter((f) => esHaxball(f.url)) : []);
+async function leerDeHaxball() {
+  for (const marco of marcosHaxball()) {
+    try {
+      const d = await marco.executeJavaScript(`(() => { const g = (k) => localStorage.getItem(k);
+        return { nombre: g("player_name"), avatar: g("avatar"), geo: g("geo_override"), extrapolacion: g("extrapolation"), clave: g("player_auth_key") }; })()`);
+      if (d && (d.nombre || d.clave)) return d;
+    } catch { /* ese marco no */ }
+  }
+  return null;
+}
+function nuevaClave() {
+  // como la arma Haxball: una clave ECDSA P-256 → «idkey.x.y.d»
+  const { privateKey } = crypto.generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const jwk = privateKey.export({ format: "jwk" });
+  return `idkey.${jwk.x}.${jwk.y}.${jwk.d}`;
+}
+const claveDeHaxball = (t) => /^idkey\.[\w-]+\.[\w-]+\.[\w-]+$/.test(String(t || "").trim());
+function limpiarPerfil(p) {
+  const n = (v, max) => String(v ?? "").trim().slice(0, max);
+  const bandera = PAISES.some(([c]) => c === p.bandera) ? p.bandera : "auto";
+  const extra = Number.isFinite(Number(p.extrapolacion)) && String(p.extrapolacion).trim() !== "" ? Math.max(0, Math.min(1000, Math.round(Number(p.extrapolacion)))) : null;
+  return { id: n(p.id, 40) || crypto.randomUUID(), nombre: n(p.nombre, 25), avatar: [...n(p.avatar, 8)].slice(0, 2).join(""), bandera,
+           extrapolacion: extra, nota: n(p.nota, 200), clave: claveDeHaxball(p.clave) ? String(p.clave).trim() : null };
+}
+ipcMain.handle("perfiles", async (e, accion, dato) => {
+  if (esDelJuego(e) && accion !== "usar") return { ok: false };  // desde Haxball sólo se puede elegir un perfil (la pantalla de inicio)
+  ajustes.perfiles = Array.isArray(ajustes.perfiles) ? ajustes.perfiles : [];
+  const guardarYAvisar = () => { guardarAjustes(); aLosMarcos("ajustes"); interfaz?.webContents.send("ajustes", ajustes); return { ...ajustes }; };
+  if (accion === "clave-nueva") return nuevaClave();
+  if (accion === "clave-valida") return claveDeHaxball(dato);
+  if (accion === "importar") {
+    // el primer perfil: lo que Haxball ya tiene guardado
+    const d = await leerDeHaxball();
+    if (!d) return { ok: false, mensaje: "Entrá una vez a Haxball (con tu nick) y probá de nuevo." };
+    let bandera = "auto";
+    try { bandera = JSON.parse(d.geo || "null")?.code?.toLowerCase() || "auto"; } catch { /* sin bandera elegida */ }
+    const p = limpiarPerfil({ nombre: d.nombre || "Mi perfil", avatar: d.avatar || "", bandera, extrapolacion: d.extrapolacion, clave: d.clave });
+    ajustes.perfiles = [...ajustes.perfiles, p].slice(0, 30);
+    ajustes.perfilActivo = p.id;
+    guardarYAvisar();
+    return { ok: true, id: p.id };
+  }
+  if (accion === "guardar") {
+    const p = limpiarPerfil(dato || {});
+    if (!p.nombre) return { ok: false, mensaje: "Ponele un nombre." };
+    const i = ajustes.perfiles.findIndex((x) => x.id === p.id);
+    if (i >= 0) ajustes.perfiles[i] = p; else ajustes.perfiles = [...ajustes.perfiles, p].slice(0, 30);
+    guardarYAvisar();
+    return { ok: true, id: p.id };
+  }
+  if (accion === "borrar") {
+    ajustes.perfiles = ajustes.perfiles.filter((x) => x.id !== dato);
+    if (ajustes.perfilActivo === dato) ajustes.perfilActivo = "";
+    guardarYAvisar();
+    return { ok: true };
+  }
+  if (accion === "usar") {
+    const p = ajustes.perfiles.find((x) => x.id === dato);
+    if (!p) return { ok: false, mensaje: "Ese perfil ya no está." };
+    const marco = marcosHaxball().find((f) => /\/game\.html/i.test(f.url)) || marcosHaxball()[0];
+    if (!marco) return { ok: false, mensaje: "Esperá a que cargue Haxball y probá de nuevo." };
+    const enSala = !!(await marco.executeJavaScript(`!!document.querySelector(".game-view")`).catch(() => false));
+    if (enSala) {
+      const r = await dialog.showMessageBox(ventana, { type: "question", buttons: ["Cambiar de perfil", "Cancelar"], defaultId: 0, cancelId: 1,
+        message: `¿Usar el perfil «${p.nombre}»?`, detail: "Haxball se vuelve a cargar, así que salís de la sala en la que estás." });
+      if (r.response !== 0) return { ok: false };
+    }
+    const pais = PAISES.find(([c]) => c === p.bandera);
+    const escribir = {
+      player_name: p.nombre, avatar: p.avatar || null,
+      geo_override: pais ? JSON.stringify({ lat: pais[2], lon: pais[3], code: pais[0] }) : null,
+      extrapolation: p.extrapolacion === null ? null : String(p.extrapolacion),
+    };
+    if (p.clave) escribir.player_auth_key = p.clave;  // sin clave propia, queda la que ya tenía Haxball
+    await marco.executeJavaScript(`(() => { const d = ${JSON.stringify(escribir)};
+      for (const [k, v] of Object.entries(d)) { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } })()`);
+    ajustes.perfilActivo = p.id;
+    ajustes.nickManual = "";
+    guardarYAvisar();
+    juego.webContents.loadURL(HAXBALL);
+    return { ok: true };
+  }
+  return { ok: false };
+});
 
 // ---------- silenciar a alguien en el chat (sólo para vos: los demás lo siguen viendo) ----------
 function silenciar(nick, quitar) {

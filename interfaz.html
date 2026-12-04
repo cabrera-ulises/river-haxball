@@ -138,6 +138,22 @@ input[type=range]{accent-color:var(--rojo);width:100%}
 .fila-campos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 select.entrada{appearance:none;background:var(--negro) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%239b9ea6' fill='none' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center}
 
+/* perfiles */
+.perfiles{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.perfiles li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:var(--tarjeta);border:1.5px solid transparent;cursor:pointer}
+.perfiles li:hover{background:var(--tarjeta2)}
+.perfiles li.elegido{border-color:var(--rojo);background:var(--tarjeta2)}
+.perfiles .ava{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--negro);border:2px solid var(--linea);
+  font:700 15px "Segoe UI",sans-serif}
+.perfiles .datos{flex:1;min-width:0}
+.perfiles .datos b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.perfiles .datos small{display:block;color:var(--gris2);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.perfiles .activo{flex:none;padding:2px 8px;border-radius:9px;background:rgba(35,165,89,.16);color:#4fd18b;font:700 10.5px "Segoe UI",sans-serif;letter-spacing:.8px}
+.perfiles li.vacia{cursor:default;background:none;border:0;padding:2px 0}
+.acciones-perfil{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.acciones-perfil .btn{justify-content:center}
+.btn.peligro{color:#ff6b73}.btn.peligro.seguro{background:var(--rojo);color:#fff}
+
 /* ajustes */
 kbd{display:inline-block;min-width:30px;text-align:center;padding:2px 6px;border-radius:5px;background:var(--tarjeta2);border-bottom:2px solid #000;font:600 12px "Segoe UI",sans-serif}
 .atajos{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;color:var(--gris)}
@@ -196,6 +212,8 @@ body[data-tema=rojo] .nav .punto{border-color:#c4050f}
   <div class="version-riel" id="versionRiel" title="Versión de River Haxball"></div>
   <button class="nav" data-panel="jugar" title="Jugar" aria-label="Jugar">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5l3.6 2.6-1.4 4.2H9.8L8.4 10.1z"/><path d="M12 3v4.5M20.5 9.5l-4.9.6M17.3 19.3l-3.1-5M6.7 19.3l3.1-5M3.5 9.5l4.9.6"/></svg></button>
+  <button class="nav" data-panel="perfiles" title="Perfiles" aria-label="Perfiles">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0115 0"/></svg></button>
   <button class="nav" data-panel="sala" title="Crear sala" aria-label="Crear sala">
     <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14M3 9.5h3v5H3M21 9.5h-3v5h3"/><circle cx="12" cy="12" r="2.2"/></svg>
     <span class="punto" id="puntoSala" hidden></span></button>
@@ -246,6 +264,48 @@ body[data-tema=rojo] .nav .punto{border-color:#c4050f}
     </section>
 
     <!-- SALA (script de host de River Camp) -->
+    <!-- PERFILES -->
+    <section class="seccion" data-seccion="perfiles" data-titulo="Perfiles" data-sub="Tus nicks, con avatar, bandera y clave, para cambiar con un clic.">
+      <ul class="perfiles" id="listaPerfiles"></ul>
+      <div class="fila-btns" style="margin-top:10px">
+        <button class="btn" id="crearPerfil"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Crear perfil</button>
+        <button class="btn" id="importarPerfil">Traer el de Haxball</button>
+      </div>
+      <p class="nota" id="avisoPerfil" style="margin:10px 0 0" hidden></p>
+      <div class="editor-perfil" id="editorPerfil" hidden>
+        <h3 id="editorTitulo">Perfil</h3>
+        <div class="tarjeta campos">
+          <label>Nombre<input class="entrada" id="pNombre" maxlength="25" spellcheck="false"></label>
+          <div class="fila-campos">
+            <label>Avatar<input class="entrada" id="pAvatar" maxlength="8" spellcheck="false" placeholder="2 letras o un emoji"></label>
+            <label>Extrapolación (ms)<input class="entrada" id="pExtra" type="number" min="0" max="1000" step="5" placeholder="La de Haxball"></label>
+          </div>
+          <label>Bandera<select class="entrada" id="pBandera"></select></label>
+          <label>Nota<input class="entrada" id="pNota" maxlength="200" spellcheck="false" placeholder="Para qué lo usás (opcional)"></label>
+        </div>
+        <h3>Clave de identidad</h3>
+        <div class="tarjeta">
+          <p class="nota" style="margin:0 0 10px">Las salas con registro te reconocen por esta clave. Sin clave propia, el perfil usa la que ya tiene Haxball.</p>
+          <div class="clave"><code id="pClave">Sin clave propia</code><button class="btn chico" id="pVerClave" aria-pressed="false">Ver</button></div>
+          <div class="fila-btns" style="margin-top:10px">
+            <button class="btn chico" id="pCopiarClave">Copiar</button>
+            <button class="btn chico" id="pNuevaClave">Generar otra</button>
+            <button class="btn chico" id="pSinClave">Sin clave propia</button>
+          </div>
+          <div class="campo" style="margin-top:10px">
+            <input class="entrada" id="pPegarClave" placeholder="Pegar una clave (idkey…)" spellcheck="false">
+            <button class="btn" id="pUsarClave">Usar</button>
+          </div>
+        </div>
+        <div class="acciones-perfil">
+          <button class="btn rojo" id="pUsar">Usar perfil</button>
+          <button class="btn" id="pGuardar">Guardar</button>
+          <button class="btn" id="pDuplicar">Duplicar</button>
+          <button class="btn peligro" id="pBorrar">Borrar</button>
+        </div>
+      </div>
+    </section>
+
     <section class="seccion" data-seccion="sala" data-titulo="Crear sala" data-sub="Una sala hosteada desde tu PC, con el script de River Camp.">
       <form id="formCrearSala">
         <div class="modos" role="radiogroup" aria-label="Modo de la sala">
@@ -314,6 +374,9 @@ body[data-tema=rojo] .nav .punto{border-color:#c4050f}
           <div class="elegir" id="escala" role="group" aria-label="Escala de resolución">
             <button class="chip" data-escala="1">100%</button><button class="chip" data-escala="0.75">75%</button>
             <button class="chip" data-escala="0.5">50%</button></div></div>
+        <div class="opcion-col"><span class="txt"><b>Límites de la sala</b><small>Cómo se ven el tiempo, los goles y el estadio en la sala: como en Haxball, o en cuadros.</small></span>
+          <div class="elegir" id="limitesSala" role="group" aria-label="Límites de la sala">
+            <button class="chip" data-limites="clasico">Clásico</button><button class="chip" data-limites="tarjetas">Cuadros</button></div></div>
       </div>
       <h3>A tu medida</h3>
       <div class="tarjeta" style="padding:4px 16px">
@@ -449,6 +512,7 @@ function abrir(nombre) {
   if (nombre === "bot") { refrescarBot(); pintarCarpetaBot(); }
   if (nombre === "jugar") { pintarProximo(); setTimeout(() => $("link").focus(), 30); }
   if (nombre === "ajustes") { claveVisible = false; pintarClave(); }
+  if (nombre === "perfiles") { avisoPerfil(""); pintarPerfiles(); }
 }
 function cerrar() {
   abierta = null;
@@ -477,6 +541,8 @@ function pintarAjustes() {
   const calidad = Object.keys(CALIDADES).find((k) => Object.entries(CALIDADES[k]).every(([c, v]) => (aj[c] !== false) === v));
   document.querySelectorAll("#calidades .preset").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.calidad === calidad)));
   document.querySelectorAll("#escala .chip").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.escala) === Number(aj.escala || 1))));
+  document.querySelectorAll("#limitesSala .chip").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.limites === (aj.limitesSala || "clasico"))));
+  if (typeof pintarPerfiles === "function" && paises.length) pintarPerfiles();
   document.body.dataset.tema = aj.tema || "noche";
   document.querySelectorAll(".tema").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tema === (aj.tema || "noche"))));
   $("optAvisos").checked = aj.avisosPartido !== false; $("optClips").checked = aj.clips !== false; $("optArranque").checked = !!aj.arrancarConWindows;
@@ -791,11 +857,97 @@ document.querySelectorAll("[data-orden]").forEach((b) => (b.onclick = async () =
   setTimeout(refrescarBot, 1500); setTimeout(refrescarBot, 4000);
 }));
 
+/* ---------- perfiles ---------- */
+let paises = [], perfilEditado = null, claveEditada = null, claveVisibleP = false;
+const perfilesDe = () => aj.perfiles || [];
+function avisoPerfil(t, mal) { const a = $("avisoPerfil"); a.hidden = !t; a.textContent = t || ""; a.style.color = mal ? "#ff6b73" : ""; }
+function nombrePais(c) { return c === "auto" ? "Bandera automática" : (paises.find((p) => p[0] === c)?.[1] || c.toUpperCase()); }
+function pintarPerfiles() {
+  const lista = perfilesDe();
+  $("listaPerfiles").innerHTML = lista.length ? lista.map((p) => `<li data-perfil="${esc(p.id)}" class="${perfilEditado?.id === p.id ? "elegido" : ""}">
+      <span class="ava">${esc(p.avatar || (p.nombre || "?").slice(0, 1).toUpperCase())}</span>
+      <span class="datos"><b>${esc(p.nombre)}</b><small>${esc([nombrePais(p.bandera || "auto"), p.extrapolacion !== null && p.extrapolacion !== undefined ? `${p.extrapolacion} ms` : "", p.nota].filter(Boolean).join(" · "))}</small></span>
+      ${aj.perfilActivo === p.id ? '<span class="activo">ACTIVO</span>' : ""}</li>`).join("")
+    : '<li class="vacia"><span class="nota">Todavía no tenés perfiles. Traé el que ya usás en Haxball o creá uno nuevo.</span></li>';
+  $("importarPerfil").hidden = lista.length > 0;
+}
+function pintarClaveP() {
+  $("pClave").textContent = !claveEditada ? "Sin clave propia (usa la de Haxball)" : claveVisibleP ? claveEditada : "•".repeat(22);
+  $("pVerClave").textContent = claveVisibleP ? "Ocultar" : "Ver";
+  $("pVerClave").disabled = $("pCopiarClave").disabled = $("pSinClave").disabled = !claveEditada;
+}
+function editarPerfil(p) {
+  perfilEditado = p ? { ...p } : null;
+  $("editorPerfil").hidden = !p;
+  $("pBorrar").classList.remove("seguro"); $("pBorrar").textContent = "Borrar";
+  if (!p) return pintarPerfiles();
+  $("editorTitulo").textContent = p.nombre ? `Editar «${p.nombre}»` : "Perfil nuevo";
+  $("pNombre").value = p.nombre || ""; $("pAvatar").value = p.avatar || "";
+  $("pExtra").value = p.extrapolacion ?? ""; $("pNota").value = p.nota || "";
+  $("pBandera").value = p.bandera || "auto";
+  claveEditada = p.clave || null; claveVisibleP = false; $("pPegarClave").value = "";
+  pintarClaveP(); pintarPerfiles();
+}
+function perfilDelFormulario() {
+  return { ...perfilEditado, nombre: $("pNombre").value.trim(), avatar: [...$("pAvatar").value.trim()].slice(0, 2).join(""),
+           extrapolacion: $("pExtra").value === "" ? null : Number($("pExtra").value), nota: $("pNota").value.trim(),
+           bandera: $("pBandera").value, clave: claveEditada };
+}
+async function guardarPerfil() {
+  const r = await river.perfiles("guardar", perfilDelFormulario());
+  if (!r.ok) { avisoPerfil(r.mensaje || "No se pudo guardar.", true); return null; }
+  aj = await river.ajustes();
+  perfilEditado = perfilesDe().find((x) => x.id === r.id) || null;
+  avisoPerfil("Perfil guardado.");
+  pintarPerfiles();
+  return r.id;
+}
+$("listaPerfiles").onclick = (e) => { const li = e.target.closest("[data-perfil]"); if (li) { avisoPerfil(""); editarPerfil(perfilesDe().find((p) => p.id === li.dataset.perfil)); } };
+$("crearPerfil").onclick = () => { avisoPerfil(""); editarPerfil({ nombre: "", avatar: "", bandera: "auto", extrapolacion: null, nota: "", clave: null }); $("pNombre").focus(); };
+$("importarPerfil").onclick = async () => {
+  const r = await river.perfiles("importar");
+  if (!r.ok) return avisoPerfil(r.mensaje, true);
+  aj = await river.ajustes(); editarPerfil(perfilesDe().find((p) => p.id === r.id)); avisoPerfil("Listo: ya tenés tu perfil de Haxball guardado.");
+};
+$("pGuardar").onclick = guardarPerfil;
+$("pUsar").onclick = async () => {
+  const id = await guardarPerfil(); if (!id) return;
+  const r = await river.perfiles("usar", id);
+  if (r.ok) { aj = await river.ajustes(); pintarPerfiles(); avisoPerfil("Listo: Haxball ya usa este perfil."); }
+  else if (r.mensaje) avisoPerfil(r.mensaje, true);
+};
+$("pDuplicar").onclick = () => { const p = perfilDelFormulario(); editarPerfil({ ...p, id: undefined, nombre: (p.nombre + " 2").slice(0, 25) }); avisoPerfil("Copia lista: cambiale lo que quieras y guardala."); };
+$("pBorrar").onclick = async () => {
+  const b = $("pBorrar");
+  if (!perfilEditado?.id) return editarPerfil(null);
+  if (!b.classList.contains("seguro")) { b.classList.add("seguro"); b.textContent = "¿Seguro? Borrar"; return; }
+  await river.perfiles("borrar", perfilEditado.id); aj = await river.ajustes(); editarPerfil(null); avisoPerfil("Perfil borrado.");
+};
+$("pVerClave").onclick = () => { claveVisibleP = !claveVisibleP; pintarClaveP(); };
+$("pCopiarClave").onclick = () => { if (claveEditada) { river.copiar(claveEditada); avisoPerfil("Clave copiada. No se la pases a nadie."); } };
+$("pSinClave").onclick = () => { claveEditada = null; pintarClaveP(); avisoPerfil("Sin clave propia: guardá el perfil para que quede así."); };
+$("pNuevaClave").onclick = async () => {
+  claveEditada = await river.perfiles("clave-nueva"); claveVisibleP = false; pintarClaveP();
+  avisoPerfil("Clave nueva: es otra identidad, las salas con registro no la conocen. Guardá el perfil para quedártela.");
+};
+$("pUsarClave").onclick = async () => {
+  const t = $("pPegarClave").value.trim();
+  if (!(await river.perfiles("clave-valida", t))) return avisoPerfil("Eso no es una clave de Haxball (empieza con idkey.).", true);
+  claveEditada = t; $("pPegarClave").value = ""; pintarClaveP(); avisoPerfil("Clave puesta: guardá el perfil para quedártela.");
+};
+async function prepararPerfiles() {
+  paises = await river.paises();
+  $("pBandera").innerHTML = '<option value="auto">Automática (la de tu conexión)</option>' + paises.map(([c, n]) => `<option value="${esc(c)}">${esc(n)}</option>`).join("");
+  pintarPerfiles();
+}
+document.querySelectorAll("#limitesSala .chip").forEach((b) => (b.onclick = () => guardar({ limitesSala: b.dataset.limites })));
+
 (async () => {
   aj = await river.ajustes();
   river.alAjustes((a) => { aj = { ...aj, ...a }; pintarAjustes(); });
   river.alAbrirPanel((nombre) => { if (abierta !== nombre) abrir(nombre); });
   pintarAjustes();
+  prepararPerfiles();
   refrescarBot(); setInterval(refrescarBot, 4000);
   pintarDiscord(await river.estadoDiscord());
   pintarProximo(); setInterval(pintarProximo, 5 * 60 * 1000);

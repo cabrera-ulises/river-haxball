@@ -526,20 +526,22 @@ const SALA_CSS = `
 .room-view .player-list-item.rv-ping-bien{--b1:#4fd18b;--b2:#4fd18b;--b3:#4fd18b}
 .room-view .player-list-item.rv-ping-medio{--b1:var(--rv-ambar);--b2:var(--rv-ambar);--b3:#3a3a40}
 .room-view .player-list-item.rv-ping-mal{--b1:var(--rv-rojo);--b2:#3a3a40;--b3:#3a3a40}
-.room-view>.container>.settings{display:flex!important;gap:10px;margin-top:14px!important;align-items:stretch;width:auto!important;
+html[data-rv-limites=tarjetas] .room-view>.container>.settings{display:flex!important;gap:10px;margin-top:14px!important;align-items:stretch;width:auto!important;
   height:auto!important;align-self:stretch!important}
-.room-view>.container>.settings>div>.lbl{flex:none!important}
-.room-view>.container>.settings>div:last-child>.lbl{flex:0 0 100%!important}
-.room-view>.container>.settings>div>select{margin:0!important}
-.room-view>.container>.settings>div{display:flex!important;flex-direction:column;justify-content:center;gap:4px;padding:10px 14px!important;
+html[data-rv-limites=tarjetas] .room-view>.container>.settings>div>.lbl{flex:none!important}
+html[data-rv-limites=tarjetas] .room-view>.container>.settings>div:last-child>.lbl{flex:0 0 100%!important}
+html[data-rv-limites=tarjetas] .room-view>.container>.settings>div>select{margin:0!important}
+html[data-rv-limites=tarjetas] .room-view>.container>.settings>div{display:flex!important;flex-direction:column;justify-content:center;gap:4px;padding:10px 14px!important;
   border-radius:10px;background:var(--rv-tarjeta);border:1px solid var(--rv-linea);margin:0!important;min-width:120px;width:auto!important;
   height:auto!important;justify-content:flex-start!important}
-.room-view>.container>.settings>div:last-child{flex:1;flex-direction:row;align-items:center;flex-wrap:wrap;column-gap:12px}
-.room-view>.container>.settings>div:last-child .lbl{flex-basis:100%}
-.room-view>.container>.settings .lbl{font:700 10.5px var(--rv-letra)!important;letter-spacing:1.4px;text-transform:uppercase;color:var(--rv-gris2)!important;width:auto!important}
-.room-view>.container>.settings select{font:800 20px var(--rv-titulo)!important;height:32px;padding:0 8px!important;width:auto!important;min-width:70px}
-.room-view>.container>.settings select:disabled{opacity:1;background:transparent!important;border-color:transparent!important;-webkit-appearance:none;appearance:none;padding:0!important}
-.room-view>.container>.settings [data-hook=stadium-name]{font:800 19px var(--rv-titulo)!important;letter-spacing:.3px;flex:1}
+html[data-rv-limites=tarjetas] .room-view>.container>.settings>div:last-child{flex:1;flex-direction:row;align-items:center;flex-wrap:wrap;column-gap:12px}
+html[data-rv-limites=tarjetas] .room-view>.container>.settings>div:last-child .lbl{flex-basis:100%}
+html[data-rv-limites=tarjetas] .room-view>.container>.settings .lbl{font:700 10.5px var(--rv-letra)!important;letter-spacing:1.4px;text-transform:uppercase;color:var(--rv-gris2)!important;width:auto!important}
+html[data-rv-limites=tarjetas] .room-view>.container>.settings select{font:800 20px var(--rv-titulo)!important;height:32px;padding:0 8px!important;width:auto!important;min-width:70px}
+html[data-rv-limites=tarjetas] .room-view>.container>.settings select:disabled{opacity:1;background:transparent!important;border-color:transparent!important;-webkit-appearance:none;appearance:none;padding:0!important}
+html[data-rv-limites=tarjetas] .room-view>.container>.settings [data-hook=stadium-name]{font:800 19px var(--rv-titulo)!important;letter-spacing:.3px;flex:1}
+html:not([data-rv-limites=tarjetas]) .room-view>.container>.settings{margin-top:14px!important}
+html:not([data-rv-limites=tarjetas]) .room-view>.container>.settings .lbl{color:var(--rv-gris)!important}
 .room-view>.container>.controls{margin-top:14px!important;display:flex;justify-content:center;gap:8px}
 .room-view>.container>.controls button{height:38px;padding:0 18px!important;font:700 13px var(--rv-letra)!important}
 
@@ -560,6 +562,35 @@ const SALA_CSS = `
 .game-state-view .game-timer-view{font-family:var(--rv-titulo)!important;font-weight:800!important}
 .rv-chat-nombre{font-weight:700}
 .rv-chat-nombre.rojo{color:#ff8a76}.rv-chat-nombre.azul{color:#86a9ff}.rv-chat-nombre.espectador{color:var(--rv-gris)}
+
+/* pantalla completa (F11): los botones de arriba a la derecha de Haxball se esconden hasta que pasás el mouse */
+html.rv-completa .game-view>.buttons{opacity:0;transition:opacity .25s}
+html.rv-completa .game-view>.buttons:hover,html.rv-completa .game-view>.buttons:focus-within{opacity:1}
+
+/* pantalla de inicio (elegir nick) */
+.choose-nickname-view>img{display:none!important}
+.rv-inicio{display:flex;flex-direction:column;align-items:center;text-align:center;margin-bottom:22px;font-family:var(--rv-letra)}
+.rv-inicio img{width:92px;height:92px;filter:drop-shadow(0 12px 28px rgba(227,6,19,.35))}
+.rv-inicio h2{margin:12px 0 0;font:800 64px/.95 var(--rv-titulo);letter-spacing:.5px;color:var(--rv-blanco)}
+.rv-inicio h2 span{color:var(--rv-rojo)}
+.rv-inicio p{margin:10px 0 0;color:var(--rv-gris);font-size:15px}
+.choose-nickname-view>.dialog{width:380px!important;padding:20px 22px 22px!important;box-sizing:border-box}
+.choose-nickname-view>.dialog>h1{font-size:22px!important;margin-bottom:14px!important}
+.choose-nickname-view .label-input{background:none!important;padding:0!important;display:block!important}
+.choose-nickname-view .label-input label{display:none!important}
+.choose-nickname-view .label-input input{width:100%!important;height:46px!important;box-sizing:border-box;padding:0 14px!important;font-size:17px!important}
+.choose-nickname-view [data-hook=ok]{width:100%!important;height:44px!important;margin-top:12px!important;font:700 15px var(--rv-letra)!important}
+.rv-inicio-perfiles{width:380px;margin-top:18px;font-family:var(--rv-letra)}
+.rv-inicio-perfiles p{margin:0 0 8px;font:700 11px var(--rv-letra);letter-spacing:1.4px;text-transform:uppercase;color:var(--rv-gris2);text-align:center}
+.rv-inicio-perfiles div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.rv-inicio-perfiles button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px 0 5px;border-radius:19px;
+  background:var(--rv-tarjeta2);color:var(--rv-blanco);font:600 13.5px var(--rv-letra);border:1px solid var(--rv-linea)}
+.rv-inicio-perfiles button:hover{background:var(--rv-hover);border-color:var(--rv-rojo)}
+.rv-inicio-perfiles i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--rv-negro);font-style:normal;font-size:13px}
+.rv-inicio-proximo{margin-top:22px;display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:12px;background:rgba(18,18,20,.85);
+  border:1px solid var(--rv-linea);font:13px var(--rv-letra);color:var(--rv-gris)}
+.rv-inicio-proximo b{color:var(--rv-blanco);font:800 17px var(--rv-titulo);letter-spacing:.3px}
+.rv-inicio-proximo span.rv-falta{padding:1px 8px;border-radius:9px;background:var(--rv-rojo);color:#fff;font-weight:600;font-size:12px}
 `;
 
 const TEXTOS_SALA = [
@@ -567,7 +598,10 @@ const TEXTOS_SALA = [
   ['.controls [data-hook="start-btn"]', "Empezar"], ['.controls [data-hook="stop-btn"]', "Parar"],
   ['.t-red [data-hook="join-btn"]', "Rojo"], ['.t-spec [data-hook="join-btn"]', "Espectadores"], ['.t-blue [data-hook="join-btn"]', "Azul"],
 ];
-const ETIQUETAS_SALA = { "time limit": "Límite de tiempo", "score limit": "Límite de goles", "stadium": "Estadio" };
+const ETIQUETAS_SALA = {  // [clásico, cuadros]
+  tiempo: ["Tiempo", "Límite de tiempo"], goles: ["Goles", "Límite de goles"], estadio: ["Estadio", "Estadio"] };
+const QUE_ETIQUETA = { "time limit": "tiempo", "tiempo": "tiempo", "límite de tiempo": "tiempo", "score limit": "goles", "goles": "goles",
+  "límite de goles": "goles", "stadium": "estadio", "estadio": "estadio" };
 
 function ponerTextoBoton(boton, texto) {
   // el texto de un botón de Haxball, sin tocar su ícono
@@ -596,9 +630,11 @@ function mejorarSalaDeJuego() {
     const b = caja.querySelector(sel);
     if (b) ponerTextoBoton(b, texto);
   }
+  const cuadros = ajustes.limitesSala === "tarjetas" ? 1 : 0;
   for (const lbl of caja.querySelectorAll(".settings .lbl")) {
-    const t = ETIQUETAS_SALA[lbl.textContent.trim().toLowerCase()];
-    if (t) lbl.textContent = t;
+    const cual = QUE_ETIQUETA[lbl.textContent.trim().toLowerCase()];
+    const t = cual && ETIQUETAS_SALA[cual][cuadros];
+    if (t && lbl.textContent !== t) lbl.textContent = t;
   }
   for (const vista of caja.querySelectorAll(".player-list-view")) {
     const boton = vista.querySelector('[data-hook="join-btn"]');
@@ -670,7 +706,59 @@ function colorearChat() {
   }
 }
 
+// ---------- pantalla de inicio: la de elegir nick, con la cara de River Haxball y tus perfiles ----------
+let logoRiver = null;
+function mejorarInicio() {
+  const vista = document.querySelector(".choose-nickname-view");
+  const dialogo = vista?.querySelector(":scope > .dialog");
+  if (!dialogo) return;
+  if (!vista.querySelector(".rv-inicio")) {
+    if (logoRiver === null) { try { logoRiver = ipcRenderer.sendSync("logo-river") || ""; } catch { logoRiver = ""; } }
+    const cara = document.createElement("div");
+    cara.className = "rv-inicio";
+    cara.innerHTML = `${logoRiver ? `<img src="${logoRiver}" alt="">` : ""}<h2>River <span>Haxball</span></h2><p>Elegí con qué nick entrás a las salas.</p>`;
+    vista.insertBefore(cara, dialogo);
+    const h1 = dialogo.querySelector("h1");
+    if (h1) h1.textContent = "Tu nick";
+    const ok = dialogo.querySelector('[data-hook="ok"]');
+    if (ok) ok.textContent = "Entrar";
+    const campo = dialogo.querySelector("input");
+    if (campo) campo.placeholder = "Tu nick";
+  }
+  let perfiles = vista.querySelector(".rv-inicio-perfiles");
+  const lista = (ajustes.perfiles || []).filter((x) => x.nombre);
+  const firma = lista.map((x) => `${x.id}:${x.nombre}:${x.avatar}`).join("|");
+  if (!lista.length) perfiles?.remove();
+  else if (!perfiles || perfiles.dataset.firma !== firma) {
+    perfiles?.remove();
+    perfiles = document.createElement("div");
+    perfiles.className = "rv-inicio-perfiles";
+    perfiles.dataset.firma = firma;
+    perfiles.innerHTML = `<p>O entrá con un perfil</p><div>${lista.map((x) =>
+      `<button data-perfil="${escapar(x.id)}"><i>${escapar(x.avatar || x.nombre.slice(0, 1).toUpperCase())}</i>${escapar(x.nombre)}</button>`).join("")}</div>`;
+    perfiles.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-perfil]");
+      if (b) ipcRenderer.invoke("perfiles", "usar", b.dataset.perfil).catch(() => {});
+    });
+    dialogo.after(perfiles);
+  }
+  if (!vista.querySelector(".rv-inicio-proximo")) {
+    const caja = document.createElement("div");
+    caja.className = "rv-inicio-proximo";
+    caja.hidden = true;
+    vista.appendChild(caja);
+    pedirClub().then((c) => {
+      const p = c?.proximo;
+      if (!p) return;
+      const falta = faltaPara(p.ts);
+      caja.innerHTML = `Próximo partido <b>River vs ${escapar(p.rival || "a confirmar")}</b> ${cuandoEs(p.ts)}${falta ? ` <span class="rv-falta">${falta}</span>` : ""}`;
+      caja.hidden = false;
+    }).catch(() => {});
+  }
+}
+
 function mejorarPartido() {
+  mejorarInicio();
   mejorarSalaDeJuego();
   mejorarStats();
   colorearChat();
@@ -858,11 +946,14 @@ let riel = null;
 function ponerRiel() {
   if (riel === null) { try { riel = ipcRenderer.sendSync("riel-ya"); } catch { riel = 0; } }
   document.documentElement.style.setProperty("--rv-riel", `${Number(riel) || 0}px`);
+  document.documentElement.classList.toggle("rv-completa", !(Number(riel) > 0));  // pantalla completa (F11)
 }
 ipcRenderer.on("riel", (e, px) => { riel = px; ponerRiel(); });
 function ponerTema() {
   if (!document.head) return;
   document.documentElement.dataset.riverTema = ajustes.tema || "noche";
+  const limites = ajustes.limitesSala === "tarjetas" ? "tarjetas" : "clasico";
+  if (document.documentElement.dataset.rvLimites !== limites) document.documentElement.dataset.rvLimites = limites;
   ponerRiel();
   if (document.getElementById("river-hax-tema")) return;
   const s = document.createElement("style");
