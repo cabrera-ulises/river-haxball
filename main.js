@@ -55,6 +55,7 @@ app.commandLine.appendSwitch("disable-features", "WebRtcHideLocalIpsWithMdns");
 const guardarAjustes = () => { try { fs.writeFileSync(RUTA_AJUSTES, JSON.stringify(ajustes, null, 2)); } catch { /* no es grave */ } };
 
 let ventana = null, interfaz = null, juego = null, panelAbierto = false, pantallaCompleta = false, visorAbierto = false;
+let enCancha = false;  // el juego avisa si estás dentro de una sala (la cancha) o en los menús
 let bandeja = null;  // el escudo al lado del reloj (si River Haxball arranca con Windows)
 const RECURSO = (n) => path.join(__dirname, "recursos", n);
 app.setAppUserModelId?.("ar.rivercamp5.riverhaxball");  // sin esto Windows no muestra las notificaciones
@@ -194,11 +195,14 @@ async function abrirRiverBot(verVentana) {
 // ---------- ventana ----------
 function acomodar() {
   const [ancho, alto] = ventana.getContentSize();
-  const arriba = pantallaCompleta ? 0 : BARRA;
+  // en pantalla completa la barra se va sólo dentro de una sala (para ver la cancha entera); en la lista de salas
+  // y los demás menús sigue, porque ahí sobra lugar
+  const sinBarra = pantallaCompleta && enCancha;
+  const arriba = sinBarra ? 0 : BARRA;
   // con un panel, el visor o el cartel abiertos, la interfaz ocupa toda la ventana (afuera del panel es transparente
-  // y tocarlo lo cierra); si no, sólo la barra de arriba. En pantalla completa no hay barra.
-  const todo = cartelAbierto || visorAbierto || (panelAbierto && !pantallaCompleta);
-  interfaz.setBounds(todo ? { x: 0, y: 0, width: ancho, height: alto } : { x: 0, y: 0, width: pantallaCompleta ? 0 : ancho, height: arriba });
+  // y tocarlo lo cierra); si no, sólo la barra de arriba.
+  const todo = cartelAbierto || visorAbierto || (panelAbierto && !sinBarra);
+  interfaz.setBounds(todo ? { x: 0, y: 0, width: ancho, height: alto } : { x: 0, y: 0, width: sinBarra ? 0 : ancho, height: arriba });
   juego.setBounds({ x: 0, y: arriba, width: ancho, height: Math.max(0, alto - arriba) });
   aLosMarcos("completa", pantallaCompleta);
 }
@@ -285,7 +289,7 @@ function crearVentana() {
   const afuera = (url) => { if (!esHaxball(url)) { shell.openExternal(url); return true; } return false; };
   juego.webContents.setWindowOpenHandler(({ url }) => { if (!afuera(url)) juego.webContents.loadURL(url); return { action: "deny" }; });
   juego.webContents.on("will-navigate", (e, url) => { if (afuera(url)) e.preventDefault(); });
-  juego.webContents.on("did-navigate", (e, url) => anotarSala(url));
+  juego.webContents.on("did-navigate", (e, url) => { anotarSala(url); if (enCancha) { enCancha = false; acomodar(); } });
   juego.webContents.on("did-navigate-in-page", (e, url) => anotarSala(url));
   interfaz.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: "deny" }; });
   interfaz.webContents.on("before-input-event", atajos);
@@ -302,6 +306,13 @@ ipcMain.on("ajustes-ya", (e) => { e.returnValue = ajustesParaJuego(); });  // el
 ipcMain.handle("version", () => app.getVersion());
 ipcMain.on("riel-ya", (e) => { e.returnValue = 0; });  // con la barra arriba, los menús de Haxball ya quedan al medio
 ipcMain.on("completa-ya", (e) => { e.returnValue = pantallaCompleta; });
+ipcMain.on("en-cancha", (e, si) => {
+  if (!juego || e.sender !== juego.webContents) return;
+  si = !!si;
+  if (si === enCancha) return;
+  enCancha = si;
+  if (ventana && interfaz) acomodar();
+});
 let logoRiver = null;  // el logo de River Haxball para la pantalla de inicio de Haxball
 ipcMain.on("logo-river", (e) => {
   if (logoRiver === null) { try { logoRiver = "data:image/png;base64," + fs.readFileSync(RECURSO("logo.png")).toString("base64"); } catch { logoRiver = ""; } }

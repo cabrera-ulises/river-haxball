@@ -41,7 +41,7 @@ igual que en Haxball normal.
   De fondo, una cancha de Haxball apenas marcada con la banda roja cruzando por el medio, y los menús quedan en el
   centro de la ventana (no al lado de la barra de River).
 - **Barra de River arriba**: Jugar, Perfiles, Clips, Crear sala, Gráficos, River Bot y Ajustes. Los paneles se abren
-  debajo, a la izquierda; tocando afuera se cierran. En pantalla completa (F11) la barra se esconde.
+  debajo, a la izquierda; tocando afuera se cierran. En pantalla completa (F11) la barra se esconde dentro de una sala; en la lista y los menús sigue.
 - **Noticias** (a la izquierda de la lista de salas, en pantallas anchas): **River**, los títulos de los diarios de las
   últimas semanas (Google Noticias; al tocar una se abre la nota en el navegador), y **River Camp**, lo último del canal
   #anuncios del Discord (lo publica River Bot; con `NOTICIAS_CHANNEL_ID` se usa otro canal; tocar abre el mensaje).
@@ -114,7 +114,7 @@ cerrarla. La versión que tenés se ve abajo del escudo, en la barra de la izqui
 
 1. Hace falta **Node.js** (ya lo tenés por el analizador de recs).
 2. Doble clic en **`armar_app.bat`**. La primera vez baja Electron y tarda unos minutos.
-3. En `dist` queda **`River-Haxball-Setup-1.9.3.exe`**: instalalo y te deja el acceso directo en el escritorio.
+3. En `dist` queda **`River-Haxball-Setup-1.9.4.exe`**: instalalo y te deja el acceso directo en el escritorio.
    Windows puede decir "protegió su PC" porque no está firmada: «Más información» → «Ejecutar de todas formas».
 
 Para probar cambios sin instalar: `probar_app.bat`.

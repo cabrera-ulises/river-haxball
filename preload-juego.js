@@ -1347,6 +1347,17 @@ function revisar() {
   try { mejorarSalas(); } catch { /* la lista de Haxball queda como viene */ }
   try { mejorarPartido(); } catch { /* la sala de Haxball queda como viene */ }
   try { if (document.querySelector(".game-view, .roomlist-view")) pedirFotos(); } catch { /* sin fotos */ }
+  try { avisarCancha(); } catch { /* la barra queda como está */ }
+}
+// le dice a la app si estás dentro de una sala o en los menús (en pantalla completa la barra sólo se va en la sala).
+// Sólo avisa el marco donde está Haxball de verdad: los otros no tienen sus pantallas.
+let enCancha = null;
+function avisarCancha() {
+  if (!document.querySelector('body>div>[class$="-view"], .game-view, .roomlist-view')) return;
+  const si = !!document.querySelector(".game-view");
+  if (si === enCancha) return;
+  enCancha = si;
+  ipcRenderer.send("en-cancha", si);
 }
 function programar() {
   if (pendiente) return;
