@@ -162,6 +162,37 @@ select.entrada{appearance:none;background:var(--negro) url("data:image/svg+xml,%
 .acciones-perfil .btn{justify-content:center}
 .btn.peligro{color:#ff6b73}.btn.peligro.seguro{background:var(--rojo);color:#fff}
 
+/* ajustes: más ancho, con los temas a la izquierda (como los ajustes de Discord) */
+.panel.ancho{width:min(700px,calc(100vw - 32px))}
+.ajustes{display:grid;grid-template-columns:158px minmax(0,1fr);gap:22px;align-items:start}
+.cats{position:sticky;top:0;display:flex;flex-direction:column;gap:2px;padding-top:2px}
+.cats button{display:flex;align-items:center;gap:10px;height:38px;padding:0 12px;border-radius:9px;color:var(--gris);font:600 14px "Segoe UI",sans-serif;text-align:left;white-space:nowrap}
+.cats button svg{width:17px;height:17px}
+.cats button:hover{background:var(--tarjeta);color:var(--blanco)}
+.cats button[aria-selected=true]{background:var(--tarjeta2);color:var(--blanco);box-shadow:inset 3px 0 0 var(--rojo)}
+.cats button[hidden]{display:none}
+.cats hr{border:0;border-top:1px solid var(--linea);margin:8px 6px}
+.cat{display:none}.cat.activa{display:block}
+.cat>h3:first-child{margin-top:4px}
+@media (max-width:760px){
+  .ajustes{grid-template-columns:1fr;gap:12px}
+  .cats{flex-direction:row;overflow-x:auto;background:var(--fondo);z-index:1;padding-bottom:6px;scrollbar-width:none}
+  .cats hr{display:none}
+}
+
+/* bienvenida (la primera vez que abrís la app) */
+.bienvenida{position:fixed;inset:0;z-index:19;display:grid;place-items:center;background:rgba(0,0,0,.66)}
+.bienvenida[hidden]{display:none}
+.caja-bien{position:relative;overflow:hidden;width:min(560px,calc(100vw - 40px));padding:30px 30px 24px;border-radius:18px;background:var(--fondo);border:1px solid var(--linea);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.caja-bien::after{content:"";position:absolute;top:-40px;right:46px;width:30px;height:190px;background:var(--rojo);transform:skewX(-33deg)}
+.caja-bien h2{position:relative;z-index:1;margin:0;font:800 40px/1 "Barlow Condensed",sans-serif}
+.caja-bien>p{position:relative;z-index:1;margin:8px 0 18px;color:var(--gris);max-width:36ch}
+.presets+.tarjeta{margin-top:12px}
+.pasos{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:10px}
+.pasos li{display:flex;gap:14px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--tarjeta)}
+.pasos svg{width:22px;height:22px;color:var(--rojo);margin-top:1px}
+.pasos b{display:block;font-weight:600}.pasos small{display:block;color:var(--gris);font-size:12.5px;margin-top:2px}
+
 /* tu perfil en la barra y la cuenta de Discord */
 .yo{display:flex;align-items:center;gap:9px;margin:0 6px;padding:0 12px 0 8px;height:40px;align-self:center;border-radius:20px;
   background:var(--tarjeta);font:600 13.5px "Segoe UI",sans-serif;color:var(--blanco);max-width:220px}
@@ -278,12 +309,10 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
   <button class="nav" data-panel="sala" title="Crear sala" aria-label="Crear sala">
     <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14M3 9.5h3v5H3M21 9.5h-3v5h3"/><circle cx="12" cy="12" r="2.2"/></svg><span class="txt">Crear sala</span>
     <span class="punto" id="puntoSala" hidden></span></button>
-  <button class="nav" data-panel="graficos" title="Gráficos" aria-label="Gráficos">
-    <svg viewBox="0 0 24 24"><path d="M12 3l1.6 4.9L18.5 9.5l-4.9 1.6L12 16l-1.6-4.9L5.5 9.5l4.9-1.6z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span class="txt">Gráficos</span></button>
-  <button class="nav" data-panel="bot" title="River Bot" aria-label="River Bot">
-    <svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9.5 16.5h5"/></svg><span class="txt">River Bot</span>
-    <span class="punto" id="puntoRiel"></span></button>
   <div class="espacio"></div>
+  <button class="nav solo-icono" data-panel="bot" id="navBot" hidden title="River Bot" aria-label="River Bot">
+    <svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9.5 16.5h5"/></svg>
+    <span class="punto" id="puntoRiel"></span></button>
   <button class="yo" id="yo" title="Tu perfil"><span class="ava" id="yoAva"></span><span id="yoNombre"></span></button>
   <button class="nav solo-icono" data-panel="ajustes" title="Ajustes" aria-label="Ajustes">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
@@ -316,6 +345,24 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
     <div class="fila-btns" id="cartelActBotones">
       <button class="btn rojo" id="cartelActAhora">Actualizar ahora</button>
       <button class="btn" id="cartelActDespues">Más tarde</button>
+    </div>
+  </div>
+</div>
+
+<div class="bienvenida" id="bienvenida" hidden>
+  <div class="caja-bien" role="dialog" aria-modal="true" aria-labelledby="bienTitulo">
+    <h2 id="bienTitulo">Bienvenido a River Haxball</h2>
+    <p>Es Haxball, con cosas del club arriba. Tres cosas para arrancar:</p>
+    <ul class="pasos">
+      <li><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0115 0"/></svg><span><b>Armá tu perfil</b><small>Nick, avatar, bandera y foto. Si tenés más de un nick, cambiás con un clic.</small></span></li>
+      <li><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span><b>Elegí una sala</b><small>Arriba de la lista filtrás por las salas 24/7, la modalidad (futsal, real…) y el formato (x3, x4…).</small></span></li>
+      <li><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg><span><b>Guardá tus jugadas</b><small>En un partido tocá <kbd>F9</kbd> y se guardan los últimos 30 segundos. Los ves en Clips.</small></span></li>
+    </ul>
+    <div class="fila-btns">
+      <button class="btn rojo" id="bienPerfil">Armar mi perfil</button>
+      <button class="btn" id="bienJugar">Ir a las salas</button>
+      <span class="espacio"></span>
+      <span class="nota" style="align-self:center">Todo lo demás está en Ajustes <svg viewBox="0 0 24 24" style="width:14px;height:14px;vertical-align:-2px"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span>
     </div>
   </div>
 </div>
@@ -447,44 +494,6 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
     </section>
 
     <!-- GRÁFICOS -->
-    <section class="seccion" data-seccion="graficos" data-titulo="Gráficos" data-sub="Calidad y resolución.">
-      <h3 style="margin-top:0">Calidad gráfica</h3>
-      <div class="presets" id="calidades">
-        <button class="preset" data-calidad="alta"><span class="marca"></span><span><b>Alta</b><small>Fuegos al entrar a la sala y festejo con pirotecnia en cada gol de tu equipo.</small></span></button>
-        <button class="preset" data-calidad="media"><span class="marca"></span><span><b>Media</b><small>Sin pirotecnia: en cada gol, sólo la banda de River con «GOL».</small></span></button>
-        <button class="preset" data-calidad="baja"><span class="marca"></span><span><b>Baja</b><small>Sin efectos de River en la cancha. Lo más liviano.</small></span></button>
-      </div>
-      <h3>Rendimiento</h3>
-      <div class="tarjeta" style="padding:0 16px">
-        <div class="opcion-col"><span class="txt"><b>Escala de resolución</b><small>Dibuja la cancha con menos píxeles: más FPS en las PCs justas. Es la misma de los ajustes de Haxball y se aplica la próxima vez que abras River Haxball.</small></span>
-          <div class="elegir" id="escala" role="group" aria-label="Escala de resolución">
-            <button class="chip" data-escala="1">100%</button><button class="chip" data-escala="0.75">75%</button>
-            <button class="chip" data-escala="0.5">50%</button></div></div>
-        <div class="opcion-col"><span class="txt"><b>FPS</b><small>«Monitor» va a la par de tu pantalla y es lo más seguro. «Sin límite» es lo que recomienda Haxball para bajar el delay: usa más la placa y es experimental. Si sentís las teclas con delay, volvé a Monitor.</small></span>
-          <div class="elegir" id="fpsModo" role="group" aria-label="FPS">
-            <button class="chip" data-fps="monitor">Monitor</button><button class="chip" data-fps="sin">Sin límite (experimental)</button></div></div>
-        <div class="opcion-col"><span class="txt"><b>Límites de la sala</b><small>Cómo se ven el tiempo, los goles y el estadio en la sala: como en Haxball, o en cuadros.</small></span>
-          <div class="elegir" id="limitesSala" role="group" aria-label="Límites de la sala">
-            <button class="chip" data-limites="clasico">Clásico</button><button class="chip" data-limites="tarjetas">Cuadros</button></div></div>
-      </div>
-      <div class="reiniciar" id="avisoReiniciar"><span>El cambio de FPS se aplica al reiniciar River Haxball.</span><button class="btn chico rojo" id="reiniciarApp">Reiniciar</button></div>
-      <h3>A tu medida</h3>
-      <div class="tarjeta" style="padding:4px 16px">
-        <label class="opcion"><span class="txt"><b>Fotos en la cancha</b><small>Tu foto y la de los del club que la compartieron (/foto en Discord) en su jugador, con el aro del color del equipo. Sólo cambia lo que ves vos.</small></span>
-          <span class="switch"><input type="checkbox" id="optFotos"><span></span></span></label>
-        <label class="opcion"><span class="txt"><b>Fuegos artificiales de bienvenida</b><small>Al entrar a una sala.</small></span>
-          <span class="switch"><input type="checkbox" id="optFuegos"><span></span></span></label>
-        <label class="opcion"><span class="txt"><b>Festejo de gol</b><small>La banda roja con «GOL» cuando mete tu equipo.</small></span>
-          <span class="switch"><input type="checkbox" id="optFestejo"><span></span></span></label>
-        <label class="opcion"><span class="txt"><b>Pirotecnia en el festejo</b><small>Fuegos artificiales junto con la banda del gol.</small></span>
-          <span class="switch"><input type="checkbox" id="optPirotecnia"><span></span></span></label>
-      </div>
-      <div class="fila-btns" style="margin-top:14px">
-        <button class="btn" data-festejo="bienvenida">Probar bienvenida</button>
-        <button class="btn" data-festejo="gol">Probar festejo de gol</button>
-      </div>
-      <p class="nota" style="margin-top:8px">Las pruebas se ven cuando estás adentro de una sala.</p>
-    </section>
 
     <!-- RIVER BOT -->
     <section class="seccion" data-seccion="bot" data-titulo="River Bot" data-sub="El bot del club en Discord.">
@@ -504,45 +513,130 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
     </section>
 
     <!-- AJUSTES -->
-    <section class="seccion" data-seccion="ajustes" data-titulo="Ajustes" data-sub="Avisos, chat, tema, tu clave y tu nick.">
+    <!-- AJUSTES (con Gráficos adentro: todo lo que se configura, en un solo lugar y por temas) -->
+    <section class="seccion" data-seccion="ajustes" data-titulo="Ajustes" data-sub="">
+    <div class="ajustes">
+      <div class="cats" role="tablist" aria-label="Temas de ajustes" aria-orientation="vertical">
+        <button role="tab" data-ir="general"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>General</button>
+        <button role="tab" data-ir="cancha"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.2"/></svg>Cancha</button>
+        <button role="tab" data-ir="rendimiento"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1116 0"/><path d="M12 18l4-6"/></svg>Rendimiento</button>
+        <button role="tab" data-ir="chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat</button>
+        <button role="tab" data-ir="clips"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Clips</button>
+        <button role="tab" data-ir="discord"><svg viewBox="0 0 24 24"><path d="M7 7.5c3.3-1.3 6.7-1.3 10 0l1.6 8.5c-1.4 1.2-3 1.9-4.6 2.2l-.9-1.6M7 7.5L5.4 16c1.4 1.2 3 1.9 4.6 2.2l.9-1.6"/><circle cx="9.6" cy="12.5" r="1" fill="currentColor"/><circle cx="14.4" cy="12.5" r="1" fill="currentColor"/></svg>Discord</button>
+        <button role="tab" data-ir="teclas"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg>Teclas</button>
+        <hr>
+        <button role="tab" data-ir="avanzado"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 01-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 005.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/></svg>Avanzado</button>
+        <button data-ir-panel="bot" id="catBot"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg>River Bot</button>
+      </div>
+      <div class="cats-cuerpo">
+      <div class="cat activa" data-cat="general" data-sub="Tema, avisos y la app.">
+        <h3>Tema</h3>
+        <div class="temas" id="temas">
+        <button class="tema" data-tema="noche"><span class="muestra"><i style="width:30%;background:#0b0b0b"></i><i style="flex:1;background:#121214"></i><i style="width:14%;background:#e30613"></i></span><b>Noche</b></button>
+        <button class="tema" data-tema="carbon"><span class="muestra"><i style="width:30%;background:#1a1b1f"></i><i style="flex:1;background:#2a2b31"></i><i style="width:14%;background:#e30613"></i></span><b>Carbón</b></button>
+        <button class="tema" data-tema="rojo"><span class="muestra"><i style="width:30%;background:#c4050f"></i><i style="flex:1;background:#121214"></i><i style="width:14%;background:#f4f4f5"></i></span><b>Rojo</b></button>
+      </div>
+        <h3>La app</h3>
       <div class="tarjeta" style="padding:4px 16px">
-        <label class="opcion"><span class="txt"><b>VOS al lado de mi nick</b><small>En la lista de la sala. El clic en tu nick para la SS sigue igual.</small></span>
-          <span class="switch"><input type="checkbox" id="optVos"><span></span></span></label>
         <label class="opcion"><span class="txt"><b>Sin anuncios</b><small>Saca la columna de publicidad de Haxball y no descarga anuncios.</small></span>
           <span class="switch"><input type="checkbox" id="optAnuncios"><span></span></span></label>
-        <label class="opcion"><span class="txt"><b>Clips con F9</b><small>Guarda los últimos 30 segundos de la cancha en un MP4 (Documentos\River Haxball\Clips). Usa un poco de procesador mientras estás en una sala.</small></span>
-          <span class="switch"><input type="checkbox" id="optClips"><span></span></span></label>
         <label class="opcion"><span class="txt"><b>Avisos de partido</b><small>Una notificación 30 y 5 minutos antes de cada oficial y amistoso del club.</small></span>
           <span class="switch"><input type="checkbox" id="optAvisos"><span></span></span></label>
         <label class="opcion"><span class="txt"><b>Arrancar con Windows</b><small>Queda en la bandeja, al lado del reloj, y te avisa de los partidos aunque cierres la ventana. Para salir del todo: clic derecho en el escudo → Salir.</small></span>
           <span class="switch"><input type="checkbox" id="optArranque"><span></span></span></label>
       </div>
-      <h3>Tema</h3>
-      <div class="temas" id="temas">
-        <button class="tema" data-tema="noche"><span class="muestra"><i style="width:30%;background:#0b0b0b"></i><i style="flex:1;background:#121214"></i><i style="width:14%;background:#e30613"></i></span><b>Noche</b></button>
-        <button class="tema" data-tema="carbon"><span class="muestra"><i style="width:30%;background:#1a1b1f"></i><i style="flex:1;background:#2a2b31"></i><i style="width:14%;background:#e30613"></i></span><b>Carbón</b></button>
-        <button class="tema" data-tema="rojo"><span class="muestra"><i style="width:30%;background:#c4050f"></i><i style="flex:1;background:#121214"></i><i style="width:14%;background:#f4f4f5"></i></span><b>Rojo</b></button>
-      </div>
-      <h3>Discord</h3>
-      <div class="tarjeta" style="padding:4px 16px">
-        <label class="opcion"><span class="txt"><b>Mostrar en Discord que estoy jugando</b><small>Tu perfil dice «Jugando River Haxball» con el marcador. Discord tiene que estar abierto en esta PC.</small></span>
-          <span class="switch"><input type="checkbox" id="optDiscord"><span></span></span></label>
-        <label class="opcion"><span class="txt"><b>Mostrar el nombre de la sala</b><small>Si está apagado, dice «En una sala de Haxball».</small></span>
-          <span class="switch"><input type="checkbox" id="optSalaDiscord"><span></span></span></label>
-        <div style="padding:8px 0 14px">
-          <label for="optAppId" class="nota" style="display:block;margin-bottom:6px">Application ID de la app de Discord</label>
-          <input class="entrada" id="optAppId" style="width:100%" placeholder="Ej.: 1234567890123456789" inputmode="numeric" spellcheck="false">
-          <p class="nota estado-discord" id="estadoDiscord" style="margin:8px 0 0"></p>
+        <h3>Versión</h3>
+      <div class="tarjeta">
+        <div class="estado-bot"><span class="grande" id="actPunto"></span><span><b id="actTitulo">River Haxball</b><small id="actDetalle"></small></span></div>
+        <div class="fila-btns" style="margin-top:12px">
+          <button class="btn" id="actBuscar">Buscar ahora</button>
+          <button class="btn rojo" id="actInstalar" hidden>Actualizar ahora</button>
         </div>
       </div>
-      <h3>Chat</h3>
+      </div>
+      <div class="cat" data-cat="cancha" data-sub="Lo que ves adentro de una sala.">
+      <h3>Efectos de River</h3>
+      <p class="nota" style="margin:-4px 0 10px">Elegí uno de los tres o prendé y apagá cada cosa abajo.</p>
+      <div class="presets" id="calidades">
+        <button class="preset" data-calidad="alta"><span class="marca"></span><span><b>Alta</b><small>Fuegos al entrar a la sala y festejo con pirotecnia en cada gol de tu equipo.</small></span></button>
+        <button class="preset" data-calidad="media"><span class="marca"></span><span><b>Media</b><small>Sin pirotecnia: en cada gol, sólo la banda de River con «GOL».</small></span></button>
+        <button class="preset" data-calidad="baja"><span class="marca"></span><span><b>Baja</b><small>Sin efectos de River en la cancha. Lo más liviano.</small></span></button>
+      </div>
+      <div class="tarjeta" style="padding:4px 16px">
+        <label class="opcion"><span class="txt"><b>Fotos en la cancha</b><small>Tu foto y la de los del club que la compartieron (/foto en Discord) en su jugador, con el aro del color del equipo. Sólo cambia lo que ves vos.</small></span>
+          <span class="switch"><input type="checkbox" id="optFotos"><span></span></span></label>
+        <label class="opcion"><span class="txt"><b>Fuegos artificiales de bienvenida</b><small>Al entrar a una sala.</small></span>
+          <span class="switch"><input type="checkbox" id="optFuegos"><span></span></span></label>
+        <label class="opcion"><span class="txt"><b>Festejo de gol</b><small>La banda roja con «GOL» cuando mete tu equipo.</small></span>
+          <span class="switch"><input type="checkbox" id="optFestejo"><span></span></span></label>
+        <label class="opcion"><span class="txt"><b>Pirotecnia en el festejo</b><small>Fuegos artificiales junto con la banda del gol.</small></span>
+          <span class="switch"><input type="checkbox" id="optPirotecnia"><span></span></span></label>
+      </div>
+      <div class="fila-btns" style="margin-top:14px">
+        <button class="btn" data-festejo="bienvenida">Probar bienvenida</button>
+        <button class="btn" data-festejo="gol">Probar festejo de gol</button>
+      </div>
+      <p class="nota" style="margin-top:8px">Las pruebas se ven cuando estás adentro de una sala.</p>
+        <h3>Cómo se ve la sala</h3>
+      <div class="tarjeta" style="padding:0 16px">
+        <div class="opcion-col"><span class="txt"><b>Límites de la sala</b><small>Cómo se ven el tiempo, los goles y el estadio en la sala: como en Haxball, o en cuadros.</small></span>
+          <div class="elegir" id="limitesSala" role="group" aria-label="Límites de la sala">
+            <button class="chip" data-limites="clasico">Clásico</button><button class="chip" data-limites="tarjetas">Cuadros</button></div></div>
+      </div>
+      </div>
+      <div class="cat" data-cat="rendimiento" data-sub="FPS y resolución, si el juego anda lento o con delay.">
+        <h3>Rendimiento</h3>
+      <div class="tarjeta" style="padding:0 16px">
+        <div class="opcion-col"><span class="txt"><b>Escala de resolución</b><small>Dibuja la cancha con menos píxeles: más FPS en las PCs justas. Es la misma de los ajustes de Haxball y se aplica la próxima vez que abras River Haxball.</small></span>
+          <div class="elegir" id="escala" role="group" aria-label="Escala de resolución">
+            <button class="chip" data-escala="1">100%</button><button class="chip" data-escala="0.75">75%</button>
+            <button class="chip" data-escala="0.5">50%</button></div></div>
+        <div class="opcion-col"><span class="txt"><b>FPS</b><small>«Monitor» va a la par de tu pantalla y es lo más seguro. «Sin límite» es lo que recomienda Haxball para bajar el delay: usa más la placa y es experimental. Si sentís las teclas con delay, volvé a Monitor.</small></span>
+          <div class="elegir" id="fpsModo" role="group" aria-label="FPS">
+            <button class="chip" data-fps="monitor">Monitor</button><button class="chip" data-fps="sin">Sin límite (experimental)</button></div></div>
+      </div>
+      <div class="reiniciar" id="avisoReiniciar"><span>El cambio de FPS se aplica al reiniciar River Haxball.</span><button class="btn chico rojo" id="reiniciarApp">Reiniciar</button></div>
+      <p class="nota" style="margin-top:12px">Si la cancha va a tirones: probá Escala 75% y dejá FPS en Monitor.</p>
+      </div>
+      <div class="cat" data-cat="chat" data-sub="Tu nick en la lista, atajos de texto y silenciados.">
+        <h3>En la sala</h3>
+      <div class="tarjeta" style="padding:4px 16px">
+        <label class="opcion"><span class="txt"><b>VOS al lado de mi nick</b><small>En la lista de la sala. El clic en tu nick para la SS sigue igual.</small></span>
+          <span class="switch"><input type="checkbox" id="optVos"><span></span></span></label>
+      </div>
+        <h3>Atajos y silenciados</h3>
       <div class="tarjeta">
         <label for="optAtajos" class="nota" style="display:block;margin-bottom:8px">Atajos, uno por renglón: <b>atajo = texto</b>. Escribís el atajo en el chat y al mandarlo se cambia por el texto.</label>
         <textarea class="entrada" id="optAtajos" rows="4" spellcheck="false"></textarea>
         <p class="nota" style="margin:14px 0 8px">Silenciados: sólo vos dejás de ver sus mensajes. En el chat de la sala escribí <b>/silenciar Nick</b> o <b>/desilenciar Nick</b>.</p>
         <ul class="lista" id="silenciados"></ul>
       </div>
-      <h3>Tu clave de Haxball</h3>
+      </div>
+      <div class="cat" data-cat="clips" data-sub="Guardá las jugadas con una tecla.">
+        <h3>Clips</h3>
+      <div class="tarjeta" style="padding:4px 16px">
+        <label class="opcion"><span class="txt"><b>Clips con F9</b><small>Guarda los últimos 30 segundos de la cancha en un MP4 (Documentos\River Haxball\Clips). Usa un poco de procesador mientras estás en una sala.</small></span>
+          <span class="switch"><input type="checkbox" id="optClips"><span></span></span></label>
+      </div>
+      <div class="fila-btns" style="margin-top:12px"><button class="btn rojo" id="ajVerClips">Ver mis clips</button><button class="btn" id="ajCarpetaClips">Abrir carpeta</button></div>
+      <p class="nota" style="margin-top:8px">En un partido, tocá <kbd>F9</kbd>: se guardan los últimos 30 segundos.</p>
+      </div>
+      <div class="cat" data-cat="discord" data-sub="Lo que ve la gente en tu perfil de Discord.">
+        <h3>Actividad</h3>
+      <div class="tarjeta" style="padding:4px 16px">
+        <label class="opcion"><span class="txt"><b>Mostrar en Discord que estoy jugando</b><small>Tu perfil dice «Jugando River Haxball» con el marcador. Discord tiene que estar abierto en esta PC.</small></span>
+          <span class="switch"><input type="checkbox" id="optDiscord"><span></span></span></label>
+        <label class="opcion"><span class="txt"><b>Mostrar el nombre de la sala</b><small>Si está apagado, dice «En una sala de Haxball».</small></span>
+          <span class="switch"><input type="checkbox" id="optSalaDiscord"><span></span></span></label>
+      </div>
+      <div class="tarjeta" style="margin-top:12px;display:flex;align-items:center;gap:12px"><span class="nota" style="flex:1">Para usar tu foto de Discord como avatar, vinculá tu cuenta en Perfiles.</span><button class="btn chico" data-ir-panel="perfiles">Ir a Perfiles</button></div>
+      </div>
+      <div class="cat" data-cat="teclas" data-sub="Atajos de teclado de River Haxball.">
+        <h3>Teclas</h3>
+      <div class="atajos"><kbd>F11</kbd><span>Pantalla completa</span><kbd>Esc</kbd><span>Cerrar el panel</span><kbd>F9</kbd><span>Clip de los últimos 30 segundos</span><kbd>Doble clic</kbd><span>En el gráfico de ping (abajo a la derecha): manda tu ping, el máximo, los FPS y los paquetes perdidos al chat</span></div>
+      </div>
+      <div class="cat" data-cat="avanzado" data-sub="Para cuando algo no anda o te lo pide alguien del club.">
+        <h3>Tu clave de Haxball</h3>
       <div class="tarjeta">
         <p class="nota" style="margin:0 0 10px">Con esta clave las salas con registro (las de las ligas) te reconocen. Si formateás o se borra, Haxball te da otra y dejan de reconocerte: guardá una copia. No se la pases a nadie.</p>
         <div class="clave"><code id="clave">Entrá a Haxball para verla</code><button class="btn chico" id="verClave" aria-pressed="false">Ver</button></div>
@@ -552,25 +646,24 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
           <button class="btn chico" id="restaurarClave">Restaurar…</button>
         </div>
       </div>
-      <h3>Mi nick</h3>
+        <h3>Mi nick</h3>
       <input class="entrada" id="optNick" style="width:100%" placeholder="Se toma solo de Haxball" spellcheck="false" aria-label="Mi nick">
       <p class="nota" style="margin-top:6px">Escribilo solo si el VOS no aparece, igual que en Haxball.</p>
-      <h3>Atajos</h3>
-      <div class="atajos"><kbd>F11</kbd><span>Pantalla completa</span><kbd>Esc</kbd><span>Cerrar el panel</span><kbd>F9</kbd><span>Clip de los últimos 30 segundos</span><kbd>Doble clic</kbd><span>En el gráfico de ping (abajo a la derecha): manda tu ping, el máximo, los FPS y los paquetes perdidos al chat</span></div>
-      <h3>Versión</h3>
+        <h3>App de Discord</h3>
       <div class="tarjeta">
-        <div class="estado-bot"><span class="grande" id="actPunto"></span><span><b id="actTitulo">River Haxball</b><small id="actDetalle"></small></span></div>
-        <div class="fila-btns" style="margin-top:12px">
-          <button class="btn" id="actBuscar">Buscar ahora</button>
-          <button class="btn rojo" id="actInstalar" hidden>Actualizar ahora</button>
-        </div>
+          <label for="optAppId" class="nota" style="display:block;margin-bottom:6px">Application ID para «Jugando River Haxball». Dejalo vacío si no sabés qué es.</label>
+          <input class="entrada" id="optAppId" style="width:100%" placeholder="Ej.: 1234567890123456789" inputmode="numeric" spellcheck="false">
+          <p class="nota estado-discord" id="estadoDiscord" style="margin:8px 0 0"></p>
       </div>
-      <h3>Diagnóstico</h3>
+        <h3>Diagnóstico</h3>
       <div class="tarjeta">
         <p style="margin:0 0 12px" class="nota">Entrá a una sala con un partido andando y tocá Grabar. Tarda unos segundos y guarda cómo arma y dibuja Haxball la pantalla, para sumar pelotas, avatar con imagen y el estadio alrededor de la cancha.</p>
         <button class="btn rojo" id="diag">Grabar diagnóstico</button>
         <button class="btn" id="carpetaApp" style="margin-left:6px">Abrir carpeta</button>
       </div>
+      </div>
+      </div>
+    </div>
     </section>
   </div>
 </aside>
@@ -599,6 +692,8 @@ function abrir(nombre) {
   document.querySelectorAll(".seccion").forEach((s) => s.classList.toggle("activa", s === sec));
   $("panelTitulo").textContent = sec.dataset.titulo;
   $("panelSub").textContent = sec.dataset.sub;
+  $("panel").classList.toggle("ancho", nombre === "ajustes");
+  if (nombre === "ajustes") irCat(catAjustes);
   $("panel").hidden = false;
   $("fondoPanel").hidden = false;
   river.panel(true);
@@ -607,6 +702,18 @@ function abrir(nombre) {
   if (nombre === "ajustes") { claveVisible = false; pintarClave(); }
   if (nombre === "perfiles") { avisoPerfil(""); pintarPerfiles(); }
 }
+// los temas de Ajustes (General, Cancha, Rendimiento…)
+let catAjustes = "general";
+function irCat(k) {
+  if (!document.querySelector(`.cat[data-cat="${k}"]`)) k = "general";
+  catAjustes = k;
+  document.querySelectorAll(".cats [data-ir]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.ir === k)));
+  document.querySelectorAll(".cat").forEach((c) => c.classList.toggle("activa", c.dataset.cat === k));
+  if (abierta === "ajustes") $("panelSub").textContent = document.querySelector(`.cat[data-cat="${k}"]`).dataset.sub;
+  document.querySelector(".cuerpo").scrollTop = 0;
+}
+document.querySelectorAll(".cats [data-ir]").forEach((b) => (b.onclick = () => irCat(b.dataset.ir)));
+document.querySelectorAll("[data-ir-panel]").forEach((b) => (b.onclick = () => abrir(b.dataset.irPanel)));
 function cerrar() {
   abierta = null;
   document.querySelectorAll(".nav").forEach((b) => b.classList.remove("activo"));
@@ -932,6 +1039,7 @@ async function refrescarBot() {
   if (ocupado) return;
   const e = await river.estadoBot(), k = BOT[e.estado] ? e.estado : "cerrado";
   $("puntoRiel").className = "punto " + k; $("puntoBot").className = "grande " + k;
+  if (k !== "cerrado") $("navBot").hidden = false;
   $("botTitulo").textContent = BOT[k][0]; $("botDetalle").textContent = BOT[k][1](e);
   const vivo = ["conectado", "prendiendo", "reconectando"].includes(k);
   document.querySelector('[data-orden="prender"]').disabled = vivo;
@@ -1006,6 +1114,8 @@ $("navClips").onclick = abrirVisor;
 $("visorCerrar").onclick = cerrarVisor;
 $("visor").addEventListener("mousedown", (e) => { if (e.target === $("visor")) cerrarVisor(); });
 $("visorCarpeta").onclick = () => river.abrirClips();
+$("ajVerClips").onclick = () => { cerrar(); abrirVisor(); };
+$("ajCarpetaClips").onclick = () => river.abrirClips();
 document.querySelectorAll("[data-vp]").forEach((b) => (b.onclick = () => { pestanaVisor = b.dataset.vp; pintarVisor(); }));
 $("visorCuerpo").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-accion]");
@@ -1165,6 +1275,20 @@ $("optFotos").onchange = (e) => guardar({ fotosCancha: e.target.checked });
 document.querySelectorAll("#fpsModo .chip").forEach((b) => (b.onclick = () => guardar({ fpsSinLimite: b.dataset.fps === "sin" })));
 $("reiniciarApp").onclick = () => river.reiniciarApp();
 
+/* ---------- bienvenida: una sola vez, para el que abre la app por primera vez ---------- */
+function mostrarBienvenida() {
+  $("bienvenida").hidden = false; river.panel(true);
+  setTimeout(() => $("bienPerfil").focus(), 50);
+}
+function cerrarBienvenida(despues) {
+  $("bienvenida").hidden = true;
+  guardar({ bienvenidaVista: true });
+  if (despues) abrir(despues); else river.panel(false);
+}
+$("bienPerfil").onclick = () => cerrarBienvenida("perfiles");
+$("bienJugar").onclick = () => cerrarBienvenida(null);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("bienvenida").hidden) cerrarBienvenida(null); });
+
 (async () => {
   aj = await river.ajustes();
   river.alAjustes((a) => { aj = { ...aj, ...a }; pintarAjustes(); });
@@ -1172,6 +1296,8 @@ $("reiniciarApp").onclick = () => river.reiniciarApp();
   pintarAjustes();
   prepararPerfiles();
   refrescarBot(); setInterval(refrescarBot, 4000);
+  river.carpetaBot().then((c) => { if (c) $("navBot").hidden = false; }).catch(() => {});
+  if (!aj.bienvenidaVista) mostrarBienvenida();
   pintarDiscord(await river.estadoDiscord());
   pintarProximo(); setInterval(pintarProximo, 5 * 60 * 1000);
 })();

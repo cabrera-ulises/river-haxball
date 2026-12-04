@@ -1,7 +1,7 @@
 # River Haxball
 
-Haxball **oficial** adentro de una app con la interfaz de River alrededor: un riel a la izquierda con paneles
-que se abren encima del juego (Jugar, Crear sala, Gráficos, River Bot y Ajustes). Con los paneles cerrados,
+Haxball **oficial** adentro de una app con la interfaz de River alrededor: una barra arriba con paneles
+que se abren encima del juego (Jugar, Perfiles, Clips, Crear sala y Ajustes). Con los paneles cerrados,
 el juego ocupa toda la pantalla. Las salas, el clic en tu nick y el cartel del medio para la SS quedan
 igual que en Haxball normal.
 
@@ -40,7 +40,9 @@ igual que en Haxball normal.
   de arriba de la página (HaxBall / News / Play / About / Community). Es sólo CSS: todo se clickea y se juega igual.
   De fondo, una cancha de Haxball apenas marcada con la banda roja cruzando por el medio, y los menús quedan en el
   centro de la ventana (no al lado de la barra de River).
-- **Barra de River arriba**: Jugar, Perfiles, Clips, Crear sala, Gráficos, River Bot y Ajustes. Los paneles se abren
+- **Bienvenida**: la primera vez que abrís la app, un cartel con tres cosas para arrancar (perfil, salas y clips).
+- **Barra de River arriba**: Jugar, Perfiles, Clips, Crear sala, tu perfil y Ajustes (River Bot aparece sólo en la PC donde
+  está instalado; si no, está en Ajustes). Los paneles se abren
   debajo, a la izquierda; tocando afuera se cierran. En pantalla completa (F11) la barra se esconde dentro de una sala; en la lista y los menús sigue.
 - **Noticias** (a la izquierda de la lista de salas, en pantallas anchas): **River**, los títulos de los diarios de las
   últimas semanas (Google Noticias; al tocar una se abre la nota en el navegador), y **River Camp**, lo último del canal
@@ -59,7 +61,7 @@ igual que en Haxball normal.
   como foto la de Discord o una tuya: sale en la barra, en los perfiles, en la pantalla de inicio, en las listas de la
   sala y en tu jugador dentro de la cancha (con un aro del color del equipo). Los del club que escriben **/foto** en el
   Discord comparten la suya: River Bot la publica y River Haxball la pone en su jugador. Sólo cambia lo que ve cada uno
-  en su pantalla: a la sala siguen viajando las 2 letras del avatar. Se apaga en Gráficos → «Fotos en la cancha».
+  en su pantalla: a la sala siguen viajando las 2 letras del avatar. Se apaga en Ajustes → Cancha → «Fotos en la cancha».
 - **Pantalla de inicio**: la de elegir nick, con el logo de River Haxball, tus perfiles para entrar con un clic y el
   próximo partido del club.
 - **Perfiles** (el ícono de la persona en la barra): varios nicks guardados, cada uno con avatar, bandera, extrapolación,
@@ -68,31 +70,32 @@ igual que en Haxball normal.
   salvo la del perfil que usás, que es donde Haxball la guarda siempre. Lista de países: world-countries (ODbL).
 - **La sala**: nombre grande con «EN JUEGO» / «ESPERANDO», columnas Rojo / Espectadores / Azul con su color y cuántos
   hay, cada jugador con barritas de ping (verde, amarillo o rojo) y cuadros con el límite de tiempo, de goles y el estadio.
-- **Límites de la sala**: en Gráficos elegís cómo se ven el tiempo, los goles y el estadio: **Clásico** (como Haxball) o
+- **Límites de la sala**: en Ajustes → Cancha elegís cómo se ven el tiempo, los goles y el estadio: **Clásico** (como Haxball) o
   **Cuadros**.
 - **En el partido**: caja de FPS y ping más clara (el gráfico con barritas blancas y las de paquetes perdidos en rojo;
   doble clic la manda al chat), marcador con letra de River y el nombre de cada uno en el chat con el color de su equipo.
-  En pantalla completa (F11) los botones de arriba a la derecha de Haxball se esconden y aparecen al pasar el mouse.
+  En pantalla completa (F11) los botones de arriba a la derecha de Haxball se siguen viendo y un cartelito dice cómo salir.
 - **Sonidos**: los de Haxball (patadas, goles, la tribuna), como en el juego original.
-- **Gráficos**
-  - **Calidad gráfica**: **Alta** (fuegos al entrar y festejo con pirotecnia), **Media** (sin pirotecnia: sólo la
+- **Ajustes** (un solo panel, con los temas a la izquierda: General, Cancha, Rendimiento, Chat, Clips, Discord, Teclas,
+  Avanzado y River Bot)
+  - **Cancha → Efectos de River**: **Alta** (fuegos al entrar y festejo con pirotecnia), **Media** (sin pirotecnia: sólo la
     banda de River con «GOL») y **Baja** (sin efectos de River). Los efectos se dibujan en una capa transparente:
     no tapan ningún clic.
-  - **FPS**: **Monitor** (a la par de tu pantalla, lo más seguro) o **Sin límite (experimental)**: lo que recomienda la
+  - **Rendimiento → FPS**: **Monitor** (a la par de tu pantalla, lo más seguro) o **Sin límite (experimental)**: lo que recomienda la
     wiki de Haxball para bajar el delay (`--disable-frame-rate-limit` con ANGLE en D3D9, sin `--disable-gpu-vsync`, que fue
     lo que en la 1.7.3 trababa las teclas). Se aplica al reiniciar. Si sentís delay, volvé a Monitor.
-  - **Escala de resolución**: 100%, 75% o 50% (la misma de los ajustes de Haxball; se aplica al abrir la app).
+  - **Rendimiento → Escala de resolución**: 100%, 75% o 50% (la misma de los ajustes de Haxball; se aplica al abrir la app).
 - **River Bot**: estado y botones para prender, reiniciar, apagar o abrir su ventana.
   Si la app de River Bot no está abierta, «Prender» la abre (con su pantalla de carga) y «Abrir ventana» la abre y muestra la ventana.
   River Haxball la encuentra solo si abriste River Bot alguna vez con doble clic; si no, elegí la carpeta en «Carpeta de River Bot».
 - **Discord**: tu perfil muestra «Jugando River Haxball» con el marcador (y el nombre de la sala si querés).
   Para activarlo, una sola vez: discord.com/developers → **New Application** → nombre **River Haxball** →
-  copiá el **Application ID** y pegalo en Ajustes → Discord. No es secreto y no usa tu cuenta ni el token del bot;
+  copiá el **Application ID** y pegalo en Ajustes → Avanzado → App de Discord. No es secreto y no usa tu cuenta ni el token del bot;
   anda cuando Discord está abierto en la misma PC.
-- **Ajustes**: el **VOS** al lado de tu nick, **sin anuncios** (prendido de entrada: saca la columna de publicidad de Haxball),
+- **El resto de Ajustes**: el **VOS** al lado de tu nick (Chat), **sin anuncios** (prendido de entrada: saca la columna de publicidad de Haxball),
   avisos de partido, **arrancar con Windows** (queda en la bandeja al lado del reloj y avisa de los partidos aunque
   cierres la ventana; para salir del todo, clic derecho en el escudo → Salir), **tema** (Noche, Carbón o Rojo),
-  Discord, tu nick a mano si hace falta y diagnóstico.
+  Discord, y en Avanzado tu clave de Haxball, tu nick a mano si hace falta y diagnóstico.
 - **Chat**: atajos propios (`atajo = texto`; vienen `/e` → `/extrapolation` y `;vr` → `VAMOS RIVER`)
   y **silenciar** a alguien sólo para vos: en el chat de la sala `/silenciar Nick` y `/desilenciar Nick`
   (esas órdenes no se mandan a la sala). Los silenciados se ven y se sacan en Ajustes → Chat.
@@ -114,7 +117,7 @@ cerrarla. La versión que tenés se ve abajo del escudo, en la barra de la izqui
 
 1. Hace falta **Node.js** (ya lo tenés por el analizador de recs).
 2. Doble clic en **`armar_app.bat`**. La primera vez baja Electron y tarda unos minutos.
-3. En `dist` queda **`River-Haxball-Setup-1.9.4.exe`**: instalalo y te deja el acceso directo en el escritorio.
+3. En `dist` queda **`River-Haxball-Setup-1.9.5.exe`**: instalalo y te deja el acceso directo en el escritorio.
    Windows puede decir "protegió su PC" porque no está firmada: «Más información» → «Ejecutar de todas formas».
 
 Para probar cambios sin instalar: `probar_app.bat`.
@@ -125,7 +128,7 @@ Para probar cambios sin instalar: `probar_app.bat`.
 Cambiarle la cara a las pantallas propias de Haxball (lista de salas, sala, chat), los diseños de pelota,
 el avatar con imagen, el estadio alrededor de la cancha necesitan saber
 cómo arma y dibuja Haxball la pantalla por dentro. Para eso: entrá a una sala con un partido andando,
-Ajustes → «Grabar diagnóstico», y pasá el archivo `diagnostico.html` que queda en Documentos\River Haxball.
+Ajustes → Avanzado → «Grabar diagnóstico», y pasá el archivo `diagnostico.html` que queda en Documentos\River Haxball.
 
 ## Qué no hace (a propósito)
 

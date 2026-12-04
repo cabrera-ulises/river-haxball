@@ -768,9 +768,6 @@ html:not([data-rv-limites=tarjetas]) .room-view>.container>.settings .lbl{color:
 .rv-chat-nombre{font-weight:700}
 .rv-chat-nombre.rojo{color:#ff8a76}.rv-chat-nombre.azul{color:#86a9ff}.rv-chat-nombre.espectador{color:var(--rv-gris)}
 
-/* pantalla completa (F11): los botones de arriba a la derecha de Haxball se esconden hasta que pasás el mouse */
-html.rv-completa .game-view>.buttons{opacity:0;transition:opacity .25s}
-html.rv-completa .game-view>.buttons:hover,html.rv-completa .game-view>.buttons:focus-within{opacity:1}
 
 /* pantalla de inicio (elegir nick) */
 .choose-nickname-view>img{display:none!important}
@@ -1166,7 +1163,15 @@ function ponerRiel() {
   document.documentElement.classList.toggle("rv-completa", completa);  // pantalla completa (F11)
 }
 let completa = null;
-ipcRenderer.on("completa", (e, si) => { completa = !!si; ponerRiel(); });
+ipcRenderer.on("completa", (e, si) => { completa = !!si; ponerRiel(); avisarCompleta(); });
+// al entrar en pantalla completa dentro de una sala, un cartelito dice cómo salir (la barra de River no se ve)
+let avisoCompleta = false;
+function avisarCompleta() {
+  if (!completa) { avisoCompleta = false; return; }
+  if (avisoCompleta || !enCancha) return;
+  avisoCompleta = true;
+  cartelito("Pantalla completa · F11 para salir");
+}
 function ponerTema() {
   if (!document.head) return;
   document.documentElement.dataset.riverTema = ajustes.tema || "noche";
@@ -1358,6 +1363,7 @@ function avisarCancha() {
   if (si === enCancha) return;
   enCancha = si;
   ipcRenderer.send("en-cancha", si);
+  if (completa) avisarCompleta();
 }
 function programar() {
   if (pendiente) return;
