@@ -35,6 +35,9 @@ igual que en Haxball normal.
 - **Barra de tareas de Windows**: clic derecho en River Haxball → **Volver a la última sala**, **Prender River Bot**
   o **Página del club**. El ícono muestra un puntito con el estado de River Bot (verde conectado, amarillo conectando,
   rojo caído) y la miniatura tiene botones para River Bot y la página.
+- **Haxball con el estilo de River**: la lista de salas, la sala, el chat, los ajustes, el marcador y todos los cuadros
+  de Haxball van con los colores, botones y letras de River Haxball (siguen el tema Noche, Carbón o Rojo). Sin la barra
+  de arriba de la página (HaxBall / News / Play / About / Community). Es sólo CSS: todo se clickea y se juega igual.
 - **Sonidos**: los de Haxball (patadas, goles, la tribuna), como en el juego original.
 - **Gráficos**
   - **Calidad gráfica**: **Alta** (fuegos al entrar y festejo con pirotecnia), **Media** (sin pirotecnia: sólo la
@@ -73,7 +76,7 @@ cerrarla. La versión que tenés se ve abajo del escudo, en la barra de la izqui
 
 1. Hace falta **Node.js** (ya lo tenés por el analizador de recs).
 2. Doble clic en **`armar_app.bat`**. La primera vez baja Electron y tarda unos minutos.
-3. En `dist` queda **`River-Haxball-Setup-1.7.4.exe`**: instalalo y te deja el acceso directo en el escritorio.
+3. En `dist` queda **`River-Haxball-Setup-1.7.5.exe`**: instalalo y te deja el acceso directo en el escritorio.
    Windows puede decir "protegió su PC" porque no está firmada: «Más información» → «Ejecutar de todas formas».
 
 Para probar cambios sin instalar: `probar_app.bat`.

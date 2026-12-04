@@ -7,7 +7,7 @@ let ajustes = { marcarVos: true, nickManual: "", festejoGol: true, fuegosBienven
                 silenciados: [], atajosChat: [], clips: true, escala: 1 };
 try { ajustes = ipcRenderer.sendSync("ajustes-ya") || ajustes; } catch { /* se piden de nuevo abajo */ }
 ipcRenderer.invoke("ajustes").then((a) => { ajustes = a; revisar(); }).catch(() => {});
-ipcRenderer.on("ajustes", (e, a) => { ajustes = a; ponerEscala(); limpiarVos(); mostrarSilenciados(); revisar(); });
+ipcRenderer.on("ajustes", (e, a) => { ajustes = a; ponerEscala(); ponerTema(); limpiarVos(); mostrarSilenciados(); revisar(); });
 
 // ---------- gráficos: escala de resolución ----------
 // Es la misma opción «Resolution Scaling» de Haxball (localStorage resolution_scale): se deja antes de que
@@ -49,8 +49,165 @@ function ponerSinAnuncios() {
   } else if (!quiero && s) s.remove();
 }
 
+// ---------- tema River: toda la interfaz de Haxball con los colores y letras de River Haxball ----------
+// Sólo CSS (colores, bordes, letras): no se mueve ni se tapa nada, así que todo se clickea igual que siempre.
+// También saca la barra de arriba de la página (HaxBall / News / Play / About / Community).
+const TEMA_RIVER = `:root{--rv-negro:#0b0b0b;--rv-fondo:#121214;--rv-tarjeta:#19191c;--rv-tarjeta2:#222226;--rv-hover:#2c2c31;--rv-linea:#2a2a2f;
+  --rv-rojo:#e30613;--rv-rojo2:#b8050f;--rv-blanco:#f4f4f5;--rv-gris:#9b9ea6;--rv-gris2:#6b6e76;--rv-verde:#23a559;--rv-ambar:#f0b232;
+  --rv-letra:"Segoe UI",system-ui,-apple-system,sans-serif;--rv-titulo:"River Barlow","Segoe UI",sans-serif}
+html[data-river-tema=carbon]{--rv-negro:#1a1b1f;--rv-fondo:#202126;--rv-tarjeta:#2a2b31;--rv-tarjeta2:#34353c;--rv-hover:#3d3e46;--rv-linea:#3b3c44}
+
+/* la página de afuera: sin la barra HaxBall / News / Play / About / Community, la cancha ocupa todo */
+.header{display:none!important}
+body{color:var(--rv-blanco)!important;font-family:var(--rv-letra)!important}
+/* el fondo de los menús: negro con la banda roja cruzada (la cancha del partido la tapa) */
+body{background:linear-gradient(118deg,transparent 0 58%,rgba(227,6,19,.13) 58% 70%,transparent 70%),
+  radial-gradient(ellipse at 20% 0%,#1d1d21 0,var(--rv-negro) 60%)!important;background-attachment:fixed!important}
+::selection{background:var(--rv-rojo);color:#fff}
+
+/* ---------- cuadros (lista de salas, sala, crear sala, ajustes, elegir cancha, etc.) ---------- */
+.dialog,.room-view>.container{background:var(--rv-fondo)!important;border-radius:14px!important;border:1px solid #000!important;
+  box-shadow:0 18px 50px rgba(0,0,0,.55)!important;color:var(--rv-blanco)}
+.dialog>h1,.room-view>.container>h1{font-family:var(--rv-titulo)!important;font-weight:800!important;font-size:26px!important;
+  line-height:1.1!important;letter-spacing:.2px;border-bottom:1px solid var(--rv-linea)!important;padding-bottom:8px!important}
+.dialog>h1::before,.room-view>.container>h1::before{content:"";display:inline-block;width:7px;height:.8em;margin:0 12px 0 3px;
+  background:var(--rv-rojo);transform:skewX(-20deg);vertical-align:-.04em;pointer-events:none}
+.dialog p,.dialog .lbl,.room-view .lbl{color:var(--rv-gris)}
+html[data-river-tema=rojo] .dialog,html[data-river-tema=rojo] .room-view>.container{border-top:3px solid var(--rv-rojo)!important}
+
+/* botones */
+.dialog button,.room-view button,.room-view>.container button,.game-view>.buttons button,.chatbox-view-contents>.input button,
+.replay-controls-view button,.disconnected-view button,.dialog .file-btn label,.room-view>.container .file-btn label,
+.dialog .label-input,.room-view>.container .label-input{background:var(--rv-tarjeta2)!important;color:var(--rv-blanco)!important;
+  border-radius:9px!important;transition:background .12s}
+.dialog button:hover,.room-view button:hover,.game-view>.buttons button:hover,.chatbox-view-contents>.input button:hover,
+.replay-controls-view button:hover,.disconnected-view button:hover,.dialog .file-btn label:hover,.room-view>.container .file-btn label:hover
+{background:var(--rv-hover)!important}
+.dialog button:active,.room-view button:active,.game-view>.buttons button:active,.chatbox-view-contents>.input button:active,
+.replay-controls-view button:active,.disconnected-view button:active{background:var(--rv-tarjeta)!important}
+.dialog button:disabled,.room-view button:disabled,.game-view>.buttons button:disabled,.chatbox-view-contents>.input button:disabled,
+.replay-controls-view button:disabled,.disconnected-view button:disabled,.connecting-view button:disabled
+{background:var(--rv-tarjeta2)!important;opacity:.4}
+/* lo principal, en rojo: entrar, crear, OK, empezar el partido */
+.dialog button[data-hook=join],.dialog button[data-hook=ok],.dialog button[data-hook=play],.create-room-view button[data-hook=create],
+.pick-stadium-view button[data-hook=pick],.kick-player-view button[data-hook=kick],
+.connecting-view button,.disconnected-view button[data-hook=ok]{background:var(--rv-rojo)!important;font-weight:600}
+.dialog button[data-hook=join]:hover,.dialog button[data-hook=ok]:hover,.create-room-view button[data-hook=create]:hover,
+.pick-stadium-view button[data-hook=pick]:hover,.kick-player-view button[data-hook=kick]:hover,
+.dialog button[data-hook=play]:hover,.connecting-view button:hover{background:var(--rv-rojo2)!important}
+.dialog button[data-hook=join]:disabled{background:var(--rv-tarjeta2)!important}
+.room-view button[data-hook=start-btn]{background:var(--rv-verde)!important;font-weight:600}
+.room-view button[data-hook=start-btn]:hover{background:#2bbf68!important}
+.room-view button[data-hook=stop-btn]{background:var(--rv-rojo)!important;font-weight:600}
+.room-view button[data-hook=stop-btn]:hover{background:var(--rv-rojo2)!important}
+.room-view button[data-hook=start-btn]:disabled,.room-view button[data-hook=stop-btn]:disabled{background:var(--rv-tarjeta2)!important}
+.room-view>.container>.header-btns [data-hook=rec-btn] i{color:var(--rv-gris2)!important}
+.room-view>.container>.header-btns [data-hook=rec-btn].active i{color:var(--rv-rojo)!important}
+
+/* campos */
+.dialog input:not([type=range]),.room-view>.container input:not([type=range]),.dialog select,.room-view>.container select,
+.chatbox-view-contents>.input input[type=text]{background:var(--rv-negro)!important;color:var(--rv-blanco)!important;
+  border:1px solid var(--rv-linea)!important;border-radius:9px!important}
+.dialog input:focus:not([type=range]),.room-view>.container input:focus:not([type=range]),.chatbox-view-contents>.input input[type=text]:focus,
+.dialog select:hover:not(:disabled),.room-view>.container select:hover:not(:disabled){border-color:var(--rv-rojo)!important;outline:none}
+.dialog .label-input input{border-color:transparent!important}
+option{background:var(--rv-fondo)!important;color:var(--rv-blanco)}
+
+/* ---------- lista de salas ---------- */
+.roomlist-view>.notice{background:var(--rv-fondo)!important;border:1px solid var(--rv-linea);border-radius:12px!important}
+.roomlist-view .list table.header{background:var(--rv-fondo)!important;color:var(--rv-gris)}
+.roomlist-view .list .separator{background:var(--rv-linea)!important}
+.roomlist-view .list tbody tr:hover{background:var(--rv-tarjeta2)!important}
+.roomlist-view .list tbody tr.selected{background:rgba(227,6,19,.2)!important}
+.roomlist-view .list tbody tr.selected td:first-child{box-shadow:inset 3px 0 0 var(--rv-rojo)}
+.roomlist-view .list tbody tr.old{color:var(--rv-gris2)!important}
+.roomlist-view .list tbody .flashtag{background:var(--rv-rojo2)!important}
+.roomlist-view .list .simplebar-scrollbar,.roomlist-view .list .simplebar-scrollbar::before{background:var(--rv-hover)!important}
+.roomlist-view .filters .bool{background:var(--rv-tarjeta2)!important;border-radius:8px!important}
+.roomlist-view .filters .bool:hover{background:var(--rv-hover)!important}
+.roomlist-view>.dialog>p[data-hook=count],.roomlist-view [data-hook=count]{color:var(--rv-gris)}
+
+/* ---------- la sala ---------- */
+.room-view>.container>.teams .player-list-view .list{background:var(--rv-negro)!important;border-radius:10px;border:1px solid var(--rv-linea)}
+.room-view .player-list-item:hover{background:var(--rv-tarjeta)!important}
+.room-view .player-list-item.admin [data-hook=name],.room-view>.container>.settings [data-hook=stadium-name].custom
+{color:var(--rv-ambar)!important}
+.room-view>.container>.teams .player-list-view.t-red button[data-hook=join-btn]{color:#ff7b7b!important}
+.room-view>.container>.teams .player-list-view.t-blue button[data-hook=join-btn]{color:#a9b4ff!important}
+
+/* ---------- elegir cancha, ubicación, ajustes ---------- */
+.pick-stadium-view .list>.elem:hover,.change-location-view .list>.elem:hover{background:var(--rv-tarjeta2)!important}
+.pick-stadium-view .list>.elem.selected,.change-location-view .list>.elem.selected{background:rgba(227,6,19,.2)!important}
+.pick-stadium-view .list>.elem.custom{color:var(--rv-ambar)!important}
+.pick-stadium-view .list,.change-location-view .list{background:var(--rv-negro);border-radius:10px}
+.settings-view .tabs button{background:var(--rv-tarjeta2)!important}
+.settings-view .tabs .selected{background:var(--rv-rojo)!important}
+.settings-view .section .inputrow:nth-child(odd){background:var(--rv-tarjeta)!important}
+.settings-view .section .inputrow>:not(:first-child),.settings-view .section select{background:var(--rv-tarjeta2)!important;border-radius:8px!important;border:0!important}
+.settings-view .section .inputrow>:not(:first-child):hover,.settings-view .section select:hover{background:var(--rv-hover)!important}
+.settings-view .section .toggle:hover{background:var(--rv-tarjeta2)!important}
+.settings-view [data-hook=presskey]{background:rgba(0,0,0,.8)!important}
+
+/* ---------- chat ---------- */
+.chatbox-view-contents{background:rgba(18,18,20,var(--chat-opacity,1))!important;border-top-left-radius:12px!important;
+  border-top-right-radius:12px!important;font-family:var(--rv-letra)}
+.game-view.chat-bg-full .bottom-section{background:rgba(18,18,20,var(--chat-opacity,1))!important}
+.game-view.chat-bg-full .bottom-section .chatbox-view-contents{background:none!important}
+.chatbox-view-contents>.log .log-contents p.notice{color:#7fd6a3!important}
+.chatbox-view-contents>.log .log-contents p.announcement{border-left-color:var(--rv-rojo)!important}
+.chatbox-view-contents>.autocompletebox{background:var(--rv-tarjeta2)!important;color:var(--rv-blanco)!important;
+  border:1px solid var(--rv-linea)!important;border-radius:8px;overflow:hidden}
+.chatbox-view-contents>.autocompletebox>div:hover{background:var(--rv-hover)!important}
+.chatbox-view-contents>.autocompletebox>div.selected{background:rgba(227,6,19,.35)!important}
+
+/* ---------- en el partido ---------- */
+.game-view>.buttons{background:var(--rv-fondo)!important;border-bottom-left-radius:12px!important}
+.game-view>[data-hook=popups]{background:rgba(0,0,0,.55)!important}
+.game-state-view .bar{background:var(--rv-negro)!important;border-radius:0 0 12px 12px!important;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.game-state-view .bar>.scoreboard .teamicon{border-radius:4px!important}
+.game-state-view.restricted{background:var(--rv-fondo)!important}
+.game-state-view.restricted .bar{background:none!important;box-shadow:none}
+.stats-view{background:rgba(11,11,11,.55)!important;border-radius:8px;font-family:var(--rv-letra)}
+.sound-button-container .sound-slider{background:var(--rv-fondo)!important;border-radius:10px!important}
+.sound-button-container .sound-slider-bar-bg{background:var(--rv-hover)!important}
+.sound-button-container .sound-slider-bar{background:var(--rv-rojo)!important}
+.sound-button-container .sound-slider:hover .sound-slider-bar{background:#ff2a36!important}
+
+/* ---------- repeticiones ---------- */
+.replay-controls-view{background:var(--rv-negro)!important}
+.replay-controls-view .timebar .barbg{background:var(--rv-tarjeta2)!important}
+.replay-controls-view .timebar .bar{background:var(--rv-rojo)!important}
+
+/* ---------- barras y deslizadores ---------- */
+.slider::-webkit-slider-thumb{background:var(--rv-rojo)!important}
+.slider::-webkit-slider-runnable-track{background:var(--rv-linea)!important}
+.ps__thumb-x,.ps__thumb-y{background-color:var(--rv-hover)!important}
+.thin-scrollbar::-webkit-scrollbar-thumb,.subtle-thin-scrollbar:hover::-webkit-scrollbar-thumb{background:var(--rv-hover)!important}
+.thin-scrollbar::-webkit-scrollbar,.subtle-thin-scrollbar:hover::-webkit-scrollbar{background:transparent!important}
+.dialog ::-webkit-scrollbar{width:8px;background:transparent}
+.dialog ::-webkit-scrollbar-thumb{background:var(--rv-hover);border-radius:4px}
+`;
+let fuentesRiver = null;
+function cssFuentes() {
+  if (fuentesRiver === null) {
+    try { fuentesRiver = ipcRenderer.sendSync("fuentes-river") || {}; } catch { fuentesRiver = {}; }
+  }
+  return Object.entries(fuentesRiver).map(([peso, b64]) =>
+    `@font-face{font-family:"River Barlow";font-weight:${peso};src:url(data:font/ttf;base64,${b64}) format("truetype")}`).join("\n");
+}
+function ponerTema() {
+  if (!document.head) return;
+  document.documentElement.dataset.riverTema = ajustes.tema || "noche";
+  if (document.getElementById("river-hax-tema")) return;
+  const s = document.createElement("style");
+  s.id = "river-hax-tema";
+  s.textContent = cssFuentes() + "\n" + TEMA_RIVER;
+  document.head.appendChild(s);
+}
+
 function ponerEstilos() {
   ponerSinAnuncios();
+  ponerTema();
   if (document.getElementById("river-hax-estilos") || !document.head) return;
   const s = document.createElement("style");
   s.id = "river-hax-estilos";

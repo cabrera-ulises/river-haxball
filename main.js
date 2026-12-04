@@ -283,6 +283,16 @@ function crearVentana() {
 ipcMain.handle("ajustes", () => ({ ...ajustes }));
 ipcMain.on("ajustes-ya", (e) => { e.returnValue = { ...ajustes }; });  // el juego, antes de que arranque Haxball
 ipcMain.handle("version", () => app.getVersion());
+let fuentesRiver = null;  // las letras de River Haxball para el tema de Haxball (se leen una vez)
+ipcMain.on("fuentes-river", (e) => {
+  if (!fuentesRiver) {
+    fuentesRiver = {};
+    for (const peso of [600, 800]) {
+      try { fuentesRiver[peso] = fs.readFileSync(RECURSO(`BarlowCondensed-${peso}.ttf`)).toString("base64"); } catch { /* sin esa letra */ }
+    }
+  }
+  e.returnValue = fuentesRiver;
+});
 ipcMain.handle("guardar-ajustes", (e, cambios) => {
   Object.assign(ajustes, cambios);
   guardarAjustes();
