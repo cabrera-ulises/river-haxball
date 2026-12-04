@@ -190,6 +190,7 @@ function acomodar() {
   const anchoInterfaz = cartelAbierto ? ancho : pantallaCompleta ? 0 : (panelAbierto ? RIEL + PANEL : RIEL);
   interfaz.setBounds({ x: 0, y: 0, width: anchoInterfaz, height: alto });
   juego.setBounds({ x: izquierda, y: 0, width: Math.max(0, ancho - izquierda), height: alto });
+  aLosMarcos("riel", izquierda);  // los menús de Haxball se corren para quedar centrados en la ventana, no al lado de la barra
 }
 const esHaxball = (url) => { try { return /(^|\.)haxball\.com$/i.test(new URL(url).hostname) || url.startsWith(HAXBALL); } catch { return false; } };
 
@@ -283,6 +284,7 @@ function crearVentana() {
 ipcMain.handle("ajustes", () => ({ ...ajustes }));
 ipcMain.on("ajustes-ya", (e) => { e.returnValue = { ...ajustes }; });  // el juego, antes de que arranque Haxball
 ipcMain.handle("version", () => app.getVersion());
+ipcMain.on("riel-ya", (e) => { e.returnValue = pantallaCompleta ? 0 : RIEL; });
 let fuentesRiver = null;  // las letras de River Haxball para el tema de Haxball (se leen una vez)
 ipcMain.on("fuentes-river", (e) => {
   if (!fuentesRiver) {

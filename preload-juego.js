@@ -60,9 +60,17 @@ html[data-river-tema=carbon]{--rv-negro:#1a1b1f;--rv-fondo:#202126;--rv-tarjeta:
 /* la página de afuera: sin la barra HaxBall / News / Play / About / Community, la cancha ocupa todo */
 .header{display:none!important}
 body{color:var(--rv-blanco)!important;font-family:var(--rv-letra)!important}
-/* el fondo de los menús: negro con la banda roja cruzada (la cancha del partido la tapa) */
-body{background:linear-gradient(118deg,transparent 0 58%,rgba(227,6,19,.13) 58% 70%,transparent 70%),
-  radial-gradient(ellipse at 20% 0%,#1d1d21 0,var(--rv-negro) 60%)!important;background-attachment:fixed!important}
+/* el fondo de los menús: negro, con una cancha de Haxball apenas marcada y la banda roja cruzando por el medio
+   (las dos se corren con los menús para quedar en el medio de la ventana; en el partido las tapa la cancha) */
+html{--rv-riel:0px}
+body{background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 700' fill='none' stroke='%23fff' stroke-opacity='.05' stroke-width='3'%3E%3Crect x='20' y='20' width='1160' height='660' rx='8'/%3E%3Cline x1='600' y1='20' x2='600' y2='680'/%3E%3Ccircle cx='600' cy='350' r='100'/%3E%3Ccircle cx='600' cy='350' r='5' fill='%23fff' fill-opacity='.08'/%3E%3Crect x='20' y='180' width='180' height='340'/%3E%3Crect x='1000' y='180' width='180' height='340'/%3E%3Crect x='20' y='275' width='64' height='150'/%3E%3Crect x='1116' y='275' width='64' height='150'/%3E%3Cpath d='M200 290a75 75 0 0 1 0 120M1000 290a75 75 0 0 0 0 120'/%3E%3C/svg%3E") calc(50% - var(--rv-riel) / 2) 50% / min(88vw,150vh) auto no-repeat fixed,
+  linear-gradient(118deg,transparent 0 44%,rgba(227,6,19,.12) 44% 56%,transparent 56%)
+    calc(var(--rv-riel) / -2) 0 / calc(100% + var(--rv-riel)) 100% no-repeat fixed,
+  radial-gradient(ellipse at calc(50% - var(--rv-riel) / 2) 42%,#1b1b1f 0,var(--rv-negro) 72%) fixed!important}
+body>div>[class$="-view"]:not(.game-view){padding-right:var(--rv-riel)!important;box-sizing:border-box!important}
+/* el logo de HaxBall de la pantalla del nick viene corrido 20px a la derecha: al medio */
+.choose-nickname-view>img{left:0!important}
 ::selection{background:var(--rv-rojo);color:#fff}
 
 /* ---------- cuadros (lista de salas, sala, crear sala, ajustes, elegir cancha, etc.) ---------- */
@@ -195,9 +203,18 @@ function cssFuentes() {
   return Object.entries(fuentesRiver).map(([peso, b64]) =>
     `@font-face{font-family:"River Barlow";font-weight:${peso};src:url(data:font/ttf;base64,${b64}) format("truetype")}`).join("\n");
 }
+// Haxball se dibuja a la derecha de la barra de River: los menús (no la cancha del partido) se corren la mitad
+// de esa barra para quedar en el medio de la ventana. En pantalla completa no hay barra y no se corren.
+let riel = null;
+function ponerRiel() {
+  if (riel === null) { try { riel = ipcRenderer.sendSync("riel-ya"); } catch { riel = 0; } }
+  document.documentElement.style.setProperty("--rv-riel", `${Number(riel) || 0}px`);
+}
+ipcRenderer.on("riel", (e, px) => { riel = px; ponerRiel(); });
 function ponerTema() {
   if (!document.head) return;
   document.documentElement.dataset.riverTema = ajustes.tema || "noche";
+  ponerRiel();
   if (document.getElementById("river-hax-tema")) return;
   const s = document.createElement("style");
   s.id = "river-hax-tema";
