@@ -473,11 +473,13 @@ setInterval(vigilarChat, 1500);
 
 
 // ---------- clips: los últimos 30 segundos de la cancha, con F9 ----------
-// Mientras estás en una sala se copia la cancha a 30 cuadros por segundo (1280x720) y se comprime en H.264.
+// Mientras estás en una sala se graba la cancha a 30 cuadros por segundo y se comprime en H.264 (hasta 1280x720).
 // Se guardan sólo los últimos ~32 segundos ya comprimidos (poca memoria). Con F9 la app arma el MP4.
-// Sólo se lee lo que ya se ve en pantalla: no toca el juego.
-const CLIP_SEG = 30, CLIP_FPS = 30, CLIP_W = 1280, CLIP_H = 720;
-let codificador = null, lienzoClip = null, pedazos = [], descripcion = null, cuadroClip = 0, ultimoCuadro = 0, origenClip = 0, clipActivo = false;
+// Los cuadros los saca Chromium directo de la cancha (captureStream) y se comprimen aparte: el hilo del juego no
+// copia ni dibuja nada, así no le saca tiempo al juego ni a las teclas. Sólo se lee lo que ya se ve: no toca el juego.
+const CLIP_SEG = 30, CLIP_FPS = 30, CLIP_MAX_W = 1280, CLIP_MAX_H = 720;
+let codificador = null, lector = null, pista = null, pedazos = [], descripcion = null, cuadroClip = 0, origenClip = 0;
+let clipActivo = false, clipW = 0, clipH = 0, canchaClip = null;
 
 let canchaGuardada = null, canchaRevisada = 0;
 function canchaDelJuego() {
@@ -497,62 +499,80 @@ function buscarCancha() {
   return mejor && mejor.width >= 400 ? mejor : null;
 }
 
-function prenderClips() {
-  if (codificador || typeof VideoEncoder === "undefined") return;
+function prenderClips(cancha) {
+  if (clipActivo || typeof VideoEncoder === "undefined" || typeof MediaStreamTrackProcessor === "undefined") return;
   try {
-    codificador = new VideoEncoder({
-      output: (pedazo, meta) => {
-        if (meta && meta.decoderConfig && meta.decoderConfig.description) descripcion = new Uint8Array(meta.decoderConfig.description);
-        const datos = new Uint8Array(pedazo.byteLength);
-        pedazo.copyTo(datos);
-        pedazos.push({ datos, tipo: pedazo.type, ts: pedazo.timestamp, dur: pedazo.duration || Math.round(1e6 / CLIP_FPS) });
-        // se tiran los viejos, pero siempre arrancando de un cuadro clave (si no, el video no se puede ver)
-        const limite = pedazo.timestamp - (CLIP_SEG + 2) * 1e6;
-        let corte = 0;
-        for (let i = 0; i < pedazos.length && pedazos[i].ts < limite; i++) if (pedazos[i].tipo === "key") corte = i;
-        if (corte > 0) pedazos.splice(0, corte);
-      },
-      error: () => apagarClips(),
-    });
-    codificador.configure({ codec: "avc1.4d0028", width: CLIP_W, height: CLIP_H, bitrate: 5e6, framerate: CLIP_FPS,
-                            avc: { format: "avc" }, latencyMode: "realtime" });
-    lienzoClip = new OffscreenCanvas(CLIP_W, CLIP_H);
-    pedazos = []; descripcion = null; cuadroClip = 0; origenClip = performance.now(); clipActivo = true;
-    requestAnimationFrame(grabarCuadro);
+    pista = cancha.captureStream(CLIP_FPS).getVideoTracks()[0];
+    const l = lector = new MediaStreamTrackProcessor({ track: pista }).readable.getReader();
+    canchaClip = cancha; clipActivo = true; origenClip = performance.now();
+    leerCuadros(l);
   } catch (e) { apagarClips(); }
+}
+async function leerCuadros(l) {
+  while (clipActivo && lector === l) {
+    let r;
+    try { r = await l.read(); } catch (e) { break; }
+    if (r.done) break;
+    try { comprimir(r.value); } catch (e) { /* un cuadro que no se pudo: se sigue */ } finally { r.value.close(); }
+  }
+  if (lector === l) apagarClips();
+}
+function configurar(w, h) {
+  // el tamaño del clip: el de la cancha, achicado hasta 1280x720 si hace falta (y par, como pide H.264)
+  const escala = Math.min(1, CLIP_MAX_W / w, CLIP_MAX_H / h);
+  clipW = Math.max(2, Math.round(w * escala) & ~1); clipH = Math.max(2, Math.round(h * escala) & ~1);
+  try { if (codificador && codificador.state !== "closed") codificador.close(); } catch (e) { /* ya estaba */ }
+  pedazos = []; descripcion = null; cuadroClip = 0;
+  codificador = new VideoEncoder({
+    output: (pedazo, meta) => {
+      if (meta && meta.decoderConfig && meta.decoderConfig.description) descripcion = new Uint8Array(meta.decoderConfig.description);
+      const datos = new Uint8Array(pedazo.byteLength);
+      pedazo.copyTo(datos);
+      pedazos.push({ datos, tipo: pedazo.type, ts: pedazo.timestamp, dur: pedazo.duration || Math.round(1e6 / CLIP_FPS) });
+      // se tiran los viejos, pero siempre arrancando de un cuadro clave (si no, el video no se puede ver)
+      const limite = pedazo.timestamp - (CLIP_SEG + 2) * 1e6;
+      let corte = 0;
+      for (let i = 0; i < pedazos.length && pedazos[i].ts < limite; i++) if (pedazos[i].tipo === "key") corte = i;
+      if (corte > 0) pedazos.splice(0, corte);
+    },
+    error: () => apagarClips(),
+  });
+  codificador.configure({ codec: "avc1.4d0028", width: clipW, height: clipH, bitrate: 4e6, framerate: CLIP_FPS,
+                          avc: { format: "avc" }, latencyMode: "realtime" });
+}
+let tamCancha = "";
+function comprimir(cuadro) {
+  const tam = cuadro.displayWidth + "x" + cuadro.displayHeight;
+  if (!codificador || tam !== tamCancha) { tamCancha = tam; configurar(cuadro.displayWidth, cuadro.displayHeight); }  // cambió la ventana
+  if (codificador.state !== "configured" || codificador.encodeQueueSize > 3) return;  // si la PC no da abasto, se saltea un cuadro
+  const conTiempo = new VideoFrame(cuadro, { timestamp: Math.round((performance.now() - origenClip) * 1000) });
+  codificador.encode(conTiempo, { keyFrame: cuadroClip % CLIP_FPS === 0 });  // un cuadro clave por segundo
+  conTiempo.close();
+  cuadroClip++;
 }
 function apagarClips() {
   clipActivo = false;
+  const l = lector; lector = null;
+  try { if (l) l.cancel(); } catch (e) { /* ya estaba */ }
+  try { if (pista) pista.stop(); } catch (e) { /* ya estaba */ }
   try { if (codificador && codificador.state !== "closed") codificador.close(); } catch (e) { /* ya estaba */ }
-  codificador = null; pedazos = []; descripcion = null;
-}
-function grabarCuadro(ahora) {
-  if (!clipActivo || !codificador) return;
-  requestAnimationFrame(grabarCuadro);
-  if (ahora - ultimoCuadro < 1000 / CLIP_FPS - 2) return;  // 30 por segundo, aunque el juego vaya a 144
-  ultimoCuadro = ahora;
-  const cancha = canchaDelJuego();
-  if (!cancha || codificador.encodeQueueSize > 4) return;  // si la PC no da abasto, se saltea un cuadro
-  const g = lienzoClip.getContext("2d");
-  const escala = Math.min(CLIP_W / cancha.width, CLIP_H / cancha.height);
-  const w = cancha.width * escala, h = cancha.height * escala;
-  g.fillStyle = "#000"; g.fillRect(0, 0, CLIP_W, CLIP_H);
-  g.drawImage(cancha, (CLIP_W - w) / 2, (CLIP_H - h) / 2, w, h);
-  if (capa && animando) {  // con el festejo: la capa cubre toda la ventana, se toma sólo el pedazo de la cancha
-    const r = cancha.getBoundingClientRect(), dpr = capa.width / innerWidth;
-    g.drawImage(capa, r.left * dpr, r.top * dpr, r.width * dpr, r.height * dpr, (CLIP_W - w) / 2, (CLIP_H - h) / 2, w, h);
-  }
-  const cuadro = new VideoFrame(lienzoClip, { timestamp: Math.round((ahora - origenClip) * 1000) });
-  codificador.encode(cuadro, { keyFrame: cuadroClip % CLIP_FPS === 0 });  // un cuadro clave por segundo
-  cuadro.close();
-  cuadroClip++;
+  codificador = null; pista = null; canchaClip = null; pedazos = []; descripcion = null; tamCancha = "";
 }
 function revisarClips() {
-  const quiero = ajustes.clips !== false && enSala && !!canchaDelJuego();
-  if (quiero && !codificador) prenderClips();
-  else if (!quiero && codificador && (!enSala || ajustes.clips === false)) apagarClips();  // también si lo apagan en Ajustes
+  const cancha = ajustes.clips !== false && enSala ? canchaDelJuego() : null;
+  if (cancha && clipActivo && cancha !== canchaClip) apagarClips();  // Haxball cambió la cancha: se graba la nueva
+  if (cancha && !clipActivo) prenderClips(cancha);
+  else if (!cancha && clipActivo && (!enSala || ajustes.clips === false)) apagarClips();  // también si lo apagan en Ajustes
 }
 setInterval(revisarClips, 2000);
+
+// F9 (clip) y F11 (pantalla completa) se atienden acá, en el marco del juego: así las teclas del juego no tienen que
+// pasar por el proceso principal de la app antes de llegar (eso metía delay en cada tecla).
+window.addEventListener("keydown", (e) => {
+  if (e.key !== "F9" && e.key !== "F11") return;
+  e.preventDefault();
+  if (!e.repeat) ipcRenderer.send("atajo", e.key);
+}, true);
 
 function cartelito(texto) {
   if (!document.body) return;
@@ -574,7 +594,7 @@ ipcRenderer.on("clip", async () => {
   for (let i = 0; i < pedazos.length; i++) if (pedazos[i].tipo === "key" && pedazos[i].ts <= fin - CLIP_SEG * 1e6) desde = i;
   const elegidos = pedazos.slice(desde);
   const base = elegidos[0].ts;
-  ipcRenderer.send("clip-datos", { ancho: CLIP_W, alto: CLIP_H, descripcion,
+  ipcRenderer.send("clip-datos", { ancho: clipW, alto: clipH, descripcion,
     pedazos: elegidos.map((p) => ({ datos: p.datos, tipo: p.tipo, ts: p.ts - base, dur: p.dur })) });
   cartelito("🎬 Guardando el clip…");
 });

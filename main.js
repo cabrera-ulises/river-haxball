@@ -219,11 +219,18 @@ function nombrarSala(nombre) {
   if (cambio) { guardarAjustes(); interfaz?.webContents.send("ajustes", ajustes); }
 }
 
-function atajos(evento, tecla) {
-  if (tecla.type !== "keyDown") return;
-  if (tecla.key === "F9") { evento.preventDefault(); return aLosMarcos("clip"); }
-  if (tecla.key === "F11") { evento.preventDefault(); pantallaCompleta = !pantallaCompleta; ventana.setFullScreen(pantallaCompleta); acomodar(); }
+// F9 y F11. En el juego los atiende su propio marco (preload-juego.js) y avisa por "atajo": el juego NO tiene
+// before-input-event, porque con eso cada tecla pasaba primero por este proceso y llegaba con delay.
+function atajo(tecla) {
+  if (tecla === "F9") return aLosMarcos("clip");
+  if (tecla === "F11") { pantallaCompleta = !pantallaCompleta; ventana.setFullScreen(pantallaCompleta); acomodar(); }
 }
+function atajos(evento, tecla) {  // sólo en la barra y el panel de River (no en el juego)
+  if (tecla.type !== "keyDown" || (tecla.key !== "F9" && tecla.key !== "F11")) return;
+  evento.preventDefault();
+  if (!tecla.isAutoRepeat) atajo(tecla.key);
+}
+ipcMain.on("atajo", (e, tecla) => { if (juego && e.sender === juego.webContents) atajo(String(tecla)); });
 
 function aLosMarcos(canal, dato) {  // el juego vive en un iframe: hay que mandarle a cada marco
   if (!juego) return;
@@ -267,7 +274,6 @@ function crearVentana() {
   juego.webContents.on("did-navigate", (e, url) => anotarSala(url));
   juego.webContents.on("did-navigate-in-page", (e, url) => anotarSala(url));
   interfaz.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: "deny" }; });
-  juego.webContents.on("before-input-event", atajos);
   interfaz.webContents.on("before-input-event", atajos);
   juego.webContents.on("page-title-updated", (e) => { e.preventDefault(); ventana.setTitle("River Haxball"); });
 }
