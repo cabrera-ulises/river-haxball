@@ -20,7 +20,7 @@ const AJUSTES_BASE = {
   discordPresencia: true, discordAppId: "", discordMostrarSala: false,
   fuegosBienvenida: true, festejoGol: true, pirotecnia: true, escala: 1,
   carpetaBot: "", nickManual: "", marcarVos: true, salasRecientes: [], sinAnuncios: true,
-  salasFavoritas: [], avisosPartido: true, clips: true, arrancarConWindows: false, tema: "noche", silenciados: [],
+  salasFavoritas: [], favoritasLista: [], avisosPartido: true, clips: true, arrancarConWindows: false, tema: "noche", silenciados: [],
   atajosChat: [{ atajo: "/e", texto: "/extrapolation" }, { atajo: ";vr", texto: "VAMOS RIVER" }],
 };
 
@@ -328,6 +328,21 @@ ipcMain.handle("estado-discord", () => estadoDiscord);
 ipcMain.handle("proximo-partido", async () => {
   await traerProximos();
   return proximos.find((p) => p.ts * 1000 > Date.now() - 3 * 3600 * 1000) || null;
+});
+// para la columna de River al lado de la lista de salas: lo mismo que muestra la página del club
+ipcMain.handle("club-resumen", async () => {
+  await traerProximos();
+  if (!datosClub) return null;
+  const d = datosClub;
+  return {
+    proximo: proximos.find((p) => p.ts * 1000 > Date.now() - 3 * 3600 * 1000) || null,
+    resultados: (d.resultados || []).slice(0, 5).map((r) => ({ gf: r.gf, gc: r.gc, rival: r.rival, ts: r.ts })),
+    record: d.record || null, invitacion: d.invitacion || null, miembros: d.discord?.miembros || null,
+  };
+});
+ipcMain.handle("abrir-discord", () => {
+  const link = datosClub?.invitacion;
+  if (link && /^https:\/\/(discord\.gg|discord\.com\/invite)\//i.test(link)) shell.openExternal(link);
 });
 ipcMain.handle("favorita", (e, codigo) => {
   const ya = ajustes.salasFavoritas.some((s) => s.codigo === codigo);

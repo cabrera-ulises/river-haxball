@@ -40,6 +40,14 @@ igual que en Haxball normal.
   de arriba de la página (HaxBall / News / Play / About / Community). Es sólo CSS: todo se clickea y se juega igual.
   De fondo, una cancha de Haxball apenas marcada con la banda roja cruzando por el medio, y los menús quedan en el
   centro de la ventana (no al lado de la barra de River).
+- **Lista de salas**: pestañas **Todas / Favoritas / Últimas visitadas**, filtros rápidos (Oficina, x3, x4, x5, 1v1, Futsal,
+  Real Soccer, River), buscador (tecla **/**), una ★ en cada sala para marcarla favorita, barra de cuánto está llena,
+  candado en las que tienen clave y «Pegar link o código» para entrar directo. Al costado: la sala que elegiste con sus
+  datos, el próximo partido y los últimos resultados de River Camp, y los botones al Discord y a la página del club.
+- **La sala**: nombre grande con «EN JUEGO» / «ESPERANDO», columnas Rojo / Espectadores / Azul con su color y cuántos
+  hay, cada jugador con barritas de ping (verde, amarillo o rojo) y cuadros con el límite de tiempo, de goles y el estadio.
+- **En el partido**: caja de FPS y ping más clara (el gráfico con barritas blancas y las de paquetes perdidos en rojo;
+  doble clic la manda al chat), marcador con letra de River y el nombre de cada uno en el chat con el color de su equipo.
 - **Sonidos**: los de Haxball (patadas, goles, la tribuna), como en el juego original.
 - **Gráficos**
   - **Calidad gráfica**: **Alta** (fuegos al entrar y festejo con pirotecnia), **Media** (sin pirotecnia: sólo la
@@ -78,7 +86,7 @@ cerrarla. La versión que tenés se ve abajo del escudo, en la barra de la izqui
 
 1. Hace falta **Node.js** (ya lo tenés por el analizador de recs).
 2. Doble clic en **`armar_app.bat`**. La primera vez baja Electron y tarda unos minutos.
-3. En `dist` queda **`River-Haxball-Setup-1.7.6.exe`**: instalalo y te deja el acceso directo en el escritorio.
+3. En `dist` queda **`River-Haxball-Setup-1.7.7.exe`**: instalalo y te deja el acceso directo en el escritorio.
    Windows puede decir "protegió su PC" porque no está firmada: «Más información» → «Ejecutar de todas formas».
 
 Para probar cambios sin instalar: `probar_app.bat`.

@@ -1,7 +1,7 @@
 // Corre adentro de Haxball (también en su iframe). No cambia cómo se juega ni cómo se ve la sala:
 // solo suma el "VOS" al lado de tu nick (sin tapar el clic de la SS), avisa cuando hay gol,
 // agranda tus atajos del chat y esconde los mensajes de quien silenciaste (sólo para vos).
-const { ipcRenderer } = require("electron");
+const { ipcRenderer, webFrame } = require("electron");
 
 let ajustes = { marcarVos: true, nickManual: "", festejoGol: true, fuegosBienvenida: true, pirotecnia: true, sinAnuncios: true,
                 silenciados: [], atajosChat: [], clips: true, escala: 1 };
@@ -49,6 +49,655 @@ function ponerSinAnuncios() {
   } else if (!quiero && s) s.remove();
 }
 
+// ---------- lo que la lista de salas y la sala le piden a la app ----------
+const guardarAjuste = (cambios) => ipcRenderer.invoke("guardar-ajustes", cambios).catch(() => {});
+const abrirSalaRiver = (texto) => ipcRenderer.invoke("sala", texto).catch(() => {});
+const pedirClub = () => ipcRenderer.invoke("club-resumen");
+const abrirDiscord = () => ipcRenderer.invoke("abrir-discord").catch(() => {});
+const abrirPagina = () => ipcRenderer.invoke("pagina-club").catch(() => {});
+
+// ---------- lista de salas: buscador, pestañas, favoritas, filtros rápidos, ocupación y «pegar link» ----------
+// Sólo se agregan cosas alrededor de la lista de Haxball y se esconden filas: la lista, la selección, el doble clic
+// para entrar y los botones de Haxball siguen siendo los de Haxball.
+const SALAS_CSS = `
+.roomlist-view{flex-direction:row!important;gap:18px}
+.roomlist-view>.dialog{width:min(900px,calc(100vw - var(--rv-riel) - 400px))!important;max-width:none!important;min-width:560px;
+  height:min(800px,calc(100vh - 36px))!important;max-height:none!important;padding:18px 20px 16px!important;box-sizing:border-box}
+@media (max-width:1060px){.roomlist-view>.dialog{width:min(900px,calc(100vw - var(--rv-riel) - 30px))!important}.rv-costado{display:none!important}}
+.roomlist-view>.dialog>p:not([data-hook]){display:none!important}
+.roomlist-view>.dialog>p[data-hook=count]{display:none!important}
+.roomlist-view>.dialog>h1::before{margin-right:0!important}
+.roomlist-view>.dialog>h1{display:flex;align-items:center;gap:14px;font-size:34px!important;padding-bottom:10px!important;margin-bottom:12px!important}
+.rv-total{margin-left:auto;font:400 13px var(--rv-letra);color:var(--rv-gris)}
+.rv-total b{color:var(--rv-blanco);font-weight:600}
+.roomlist-view .splitter{flex-direction:column!important;flex:1;min-height:0;width:auto!important;height:auto!important}
+.roomlist-view .splitter>.list{flex:1;min-height:0;width:auto!important;height:auto!important}
+.roomlist-view .splitter>.list>.content{flex:1;min-height:0;height:auto!important}
+.roomlist-view .splitter>.buttons{flex-direction:row!important;flex-wrap:wrap;align-items:center;gap:8px;width:auto!important;
+  margin:12px 0 0!important;padding:12px 0 0!important;border-top:1px solid var(--rv-linea)}
+.roomlist-view .splitter>.buttons>button,.roomlist-view .splitter>.buttons>.file-btn label{display:flex!important;align-items:center;
+  gap:7px;height:38px;padding:0 13px!important;margin:0!important;width:auto!important;font-size:13px;white-space:nowrap}
+.roomlist-view .splitter>.buttons>.file-btn{margin:0!important}
+.roomlist-view .splitter>.buttons>.spacer{display:none!important}
+.roomlist-view .splitter>.buttons i{margin:0!important}
+.roomlist-view .splitter>.buttons .rv-solo-icono>div{display:none!important}
+.roomlist-view .splitter>.buttons .rv-solo-icono{padding:0 12px!important}
+.rv-pegar{display:flex;gap:6px;margin-left:auto;flex:1;justify-content:flex-end;min-width:220px}
+.rv-pegar input{flex:1;max-width:200px}
+.rv-pegar input{width:170px;height:38px;padding:0 12px;box-sizing:border-box;background:var(--rv-negro)!important;
+  border:1px solid var(--rv-linea)!important;border-radius:9px;color:var(--rv-blanco);font:13px var(--rv-letra);outline:none}
+.rv-pegar input:focus{border-color:var(--rv-rojo)!important}
+.rv-pegar input::placeholder{color:var(--rv-gris2)}
+.rv-pegar button{height:38px;padding:0 14px;border:0;border-radius:9px;background:var(--rv-rojo)!important;color:#fff;font:600 13px var(--rv-letra);cursor:pointer}
+.rv-pegar button:hover{background:var(--rv-rojo2)!important}
+
+.rv-barra{display:flex;flex-direction:column;gap:10px;margin-bottom:10px}
+.rv-pestanas{display:flex;gap:4px;border-bottom:1px solid var(--rv-linea)}
+.rv-pestanas button{all:unset;background:none!important;border-radius:0!important;cursor:pointer;padding:8px 12px 9px;font:700 17px/1 var(--rv-titulo);letter-spacing:.3px;color:var(--rv-gris);
+  border-bottom:2px solid transparent;margin-bottom:-1px}
+.rv-pestanas button:hover{color:var(--rv-blanco)}
+.rv-pestanas button[aria-selected=true]{color:var(--rv-blanco);border-bottom-color:var(--rv-rojo)}
+.rv-pestanas b{font:600 12px var(--rv-letra);color:var(--rv-rojo);margin-left:5px;vertical-align:1px}
+.rv-fila{display:flex;gap:10px;align-items:center}
+.rv-chips{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.rv-chips button{all:unset;border-radius:15px!important;cursor:pointer;height:30px;padding:0 12px;background:var(--rv-tarjeta2)!important;color:var(--rv-gris);
+  font:600 12.5px/30px var(--rv-letra)}
+.rv-chips button:hover{background:var(--rv-hover)!important;color:var(--rv-blanco)}
+.rv-chips button[aria-pressed=true]{background:var(--rv-rojo)!important;color:#fff}
+.rv-buscar{position:relative;width:230px;flex:none}
+.rv-buscar input{width:100%;height:34px;box-sizing:border-box;padding:0 34px 0 12px;background:var(--rv-negro)!important;
+  border:1px solid var(--rv-linea)!important;border-radius:9px;color:var(--rv-blanco);font:13px var(--rv-letra);outline:none}
+.rv-buscar input:focus{border-color:var(--rv-rojo)!important}
+.rv-buscar input::placeholder{color:var(--rv-gris2)}
+.rv-buscar kbd{position:absolute;right:8px;top:7px;min-width:18px;height:20px;border-radius:5px;border:1px solid var(--rv-linea);
+  color:var(--rv-gris);font:12px/20px var(--rv-letra);text-align:center;pointer-events:none}
+
+.roomlist-view .list table.header td{font:600 11px var(--rv-letra)!important;letter-spacing:.8px;text-transform:uppercase;color:var(--rv-gris2)!important}
+.roomlist-view .list tbody tr{height:34px}
+.roomlist-view>.dialog>.splitter>.list col:nth-child(2){width:96px!important}
+.roomlist-view>.dialog>.splitter>.list col:nth-child(3){width:34px!important}
+.roomlist-view>.dialog>.splitter>.list col:nth-child(4){width:100px!important}
+.roomlist-view .list tbody td{border-bottom:1px solid #18181b;vertical-align:middle}
+.roomlist-view .list tbody tr.rv-oculta{display:none!important}
+.roomlist-view .list tbody tr.rv-clave td:first-child{box-shadow:inset 3px 0 0 var(--rv-ambar)}
+.roomlist-view .list tbody tr.selected td:first-child{box-shadow:inset 3px 0 0 var(--rv-rojo)!important}
+.rv-estrella{display:inline-block;width:22px;margin-left:4px;text-align:center;color:#3a3a40;cursor:pointer;font-size:13px}
+.rv-estrella:hover{color:var(--rv-gris)}
+.rv-fav .rv-estrella{color:var(--rv-rojo)}
+.roomlist-view .list tbody td[data-hook=players]{font-weight:700;white-space:nowrap}
+.rv-ocupa{display:inline-block;width:36px;height:4px;margin-right:10px;border-radius:2px;background:var(--rv-tarjeta2);vertical-align:middle;overflow:hidden}
+.rv-ocupa i{display:block;height:100%;background:var(--rv-verde);border-radius:2px}
+tr.rv-llena .rv-ocupa i{background:var(--rv-ambar)}
+tr.rv-llena td[data-hook=players]{color:var(--rv-ambar)}
+tr.rv-vacia td[data-hook=players]{color:var(--rv-gris2);font-weight:400}
+.roomlist-view .list td[data-hook=pass]{font-size:0!important;text-align:center}
+tr.rv-clave td[data-hook=pass]::before{content:"";display:inline-block;width:12px;height:12px;background:var(--rv-ambar);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z'/%3E%3C/svg%3E") center/contain no-repeat}
+tr:not(.rv-clave) td[data-hook=pass]::before{content:"·";font-size:16px;color:var(--rv-gris2)}
+.rv-sin-salas{padding:40px 10px;text-align:center;color:var(--rv-gris)}
+.rv-costado{width:300px;flex:none;align-self:center;height:min(800px,calc(100vh - 36px));box-sizing:border-box;display:flex;flex-direction:column;gap:12px;
+  overflow-y:auto;scrollbar-width:none;font-family:var(--rv-letra);color:var(--rv-blanco)}
+.rv-costado::-webkit-scrollbar{display:none}
+.rv-tarjeta{background:var(--rv-fondo);border:1px solid #000;border-radius:14px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.rv-tarjeta h2{margin:0 0 10px;font:800 13px var(--rv-letra);letter-spacing:1.4px;text-transform:uppercase;color:var(--rv-rojo)}
+.rv-tarjeta .rv-nada{color:var(--rv-gris);font-size:13px}
+.rv-elegida b{display:block;font:700 17px/1.25 var(--rv-letra);word-break:break-word}
+.rv-datos{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:12px 0 14px;font-size:13px}
+.rv-datos dt{color:var(--rv-gris2)}.rv-datos dd{margin:0;display:flex;align-items:center;gap:8px}
+.rv-datos .flagico{display:inline-block;flex:none}
+.rv-acciones{display:flex;gap:8px}
+.rv-acciones button,.rv-boton{all:unset;box-sizing:border-box;cursor:pointer;height:36px;padding:0 14px;border-radius:9px!important;display:inline-flex;
+  align-items:center;justify-content:center;gap:7px;background:var(--rv-tarjeta2)!important;color:var(--rv-blanco);font:600 13px var(--rv-letra)}
+.rv-acciones button:hover,.rv-boton:hover{background:var(--rv-hover)!important}
+.rv-acciones .rv-rojo,.rv-boton.rv-rojo{background:var(--rv-rojo)!important;color:#fff;flex:1}
+.rv-acciones .rv-rojo:hover,.rv-boton.rv-rojo:hover{background:var(--rv-rojo2)!important}
+.rv-acciones .rv-fav-btn.activo{color:var(--rv-rojo)}
+.rv-proximo{display:flex;flex-direction:column;gap:3px;padding:12px;border-radius:10px;background:var(--rv-tarjeta);margin-bottom:12px}
+.rv-proximo .rv-vs{font:800 22px/1.1 var(--rv-titulo);letter-spacing:.3px}
+.rv-proximo .rv-cuando{font-size:13px;color:var(--rv-blanco)}
+.rv-proximo .rv-que{font-size:12px;color:var(--rv-gris)}
+.rv-proximo .rv-falta{align-self:flex-start;margin-top:4px;padding:2px 8px;border-radius:10px;background:rgba(227,6,19,.18);color:#ff6b73;font-size:11.5px;font-weight:600}
+.rv-subtitulo{margin:0 0 6px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--rv-gris2)}
+.rv-resultados{display:flex;flex-direction:column;gap:4px;margin:0;padding:0;list-style:none}
+.rv-resultados li{display:flex;align-items:center;gap:10px;font-size:13px;padding:5px 0;border-bottom:1px solid var(--rv-tarjeta2)}
+.rv-resultados li:last-child{border-bottom:0}
+.rv-letra{width:20px;height:20px;border-radius:5px;display:grid;place-items:center;font:800 11px var(--rv-letra);color:#fff;flex:none}
+.rv-letra.G{background:var(--rv-verde)}.rv-letra.E{background:#5b5d66}.rv-letra.P{background:var(--rv-rojo)}
+.rv-resultados .rv-score{font-weight:700;font-variant-numeric:tabular-nums}
+.rv-resultados .rv-rival{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--rv-gris)}
+.rv-record{margin-top:10px;font-size:12px;color:var(--rv-gris)}
+.rv-record b{color:var(--rv-blanco)}
+.rv-club{display:flex;flex-direction:column;gap:10px}
+.rv-club .rv-nombre{font:800 20px/1 var(--rv-titulo)}
+.rv-club .rv-miembros{font-size:12.5px;color:var(--rv-gris);display:flex;align-items:center;gap:6px}
+.rv-club .rv-miembros::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--rv-verde)}
+.rv-club .rv-botones{display:flex;gap:8px}
+.rv-club .rv-botones .rv-boton{flex:1}
+
+.roomlist-view .filters{display:flex!important;gap:6px;margin-top:8px}
+.roomlist-view .filters .bool{font-size:0!important;display:inline-flex!important;align-items:center;gap:6px;height:28px;padding:0 10px!important}
+.roomlist-view .filters .bool::before{font:12.5px var(--rv-letra);color:var(--rv-gris)}
+.roomlist-view .filters .bool i{font-size:12px!important}
+.roomlist-view .filters [data-hook=fil-pass]::before{content:"Con clave"}
+.roomlist-view .filters [data-hook=fil-full]::before{content:"Llenas"}
+.roomlist-view .filters [data-hook=fil-empty]::before{content:"Vacías"}
+`;
+
+const CHIPS_SALAS = [
+  ["todas", "Todas", null],
+  ["oficina", "Oficina", /oficina|\bofi\b/],
+  ["x3", "x3", /\bx\s?3\b|\b3\s?v(?:s)?\s?3\b/],
+  ["x4", "x4", /\bx\s?4\b|\b4\s?v(?:s)?\s?4\b/],
+  ["x5", "x5", /\bx\s?5\b|\b5\s?v(?:s)?\s?5\b/],
+  ["1v1", "1v1", /\b1\s?v(?:s)?\s?1\b|\bx\s?1\b/],
+  ["futsal", "Futsal", /futsal/],
+  ["real", "Real Soccer", /real\s?soccer/],
+  ["river", "River", /river|\bcarp\b/],
+];
+const SIN_TEXTO = { settings: "Ajustes" };  // sólo el ícono (el nombre queda de ayuda al pasar el mouse)
+const TEXTOS_SALAS = { refresh: "Actualizar", join: "Entrar", create: "Crear sala", settings: "Ajustes", changenick: "Cambiar nick" };
+const salasVista = { pestana: "todas", chip: "todas", busqueda: "", cambio: 0, filtrada: -1 };
+
+const normal = (t) => String(t || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const favoritasSalas = () => new Set((ajustes.favoritasLista || []).map(normal));
+const ultimasSalas = () => new Set((ajustes.salasRecientes || []).map((s) => normal(s.nombre)).filter(Boolean));
+
+function datosFila(tr) {
+  const nombre = tr.querySelector('[data-hook="name"]')?.textContent || "";
+  const [en, de] = (tr.querySelector('[data-hook="players"]')?.textContent.match(/\d+/g) || []).map(Number);
+  return { nombre, en: en || 0, de: de || 0, clave: /yes/i.test(tr.querySelector('[data-hook="pass"]')?.textContent || "") };
+}
+
+function prepararFila(tr) {
+  tr.dataset.rv = "1";
+  const d = datosFila(tr);
+  tr.dataset.rvNombre = normal(d.nombre);
+  tr.classList.toggle("rv-clave", d.clave);
+  tr.classList.toggle("rv-llena", d.de > 0 && d.en >= d.de);
+  tr.classList.toggle("rv-vacia", d.en === 0);
+  const jug = tr.querySelector('[data-hook="players"]');
+  if (jug && !jug.querySelector(".rv-ocupa")) {
+    const barra = document.createElement("span");
+    barra.className = "rv-ocupa";
+    const relleno = document.createElement("i");
+    relleno.style.width = `${d.de ? Math.min(100, Math.round((d.en / d.de) * 100)) : 0}%`;
+    barra.appendChild(relleno);
+    jug.prepend(barra);
+  }
+  const celda = tr.firstElementChild;
+  if (celda && !celda.querySelector(".rv-estrella")) {
+    const estrella = document.createElement("span");
+    estrella.className = "rv-estrella";
+    estrella.textContent = "★";
+    estrella.title = "Favorita";
+    celda.prepend(estrella);
+  }
+}
+
+function filaVisible(tr, favs, ultimas, regla, busqueda) {
+  const n = tr.dataset.rvNombre || "";
+  if (salasVista.pestana === "favoritas" && !favs.has(n)) return false;
+  if (salasVista.pestana === "ultimas" && !ultimas.has(n)) return false;
+  if (regla && !regla.test(n)) return false;
+  if (busqueda && !n.includes(busqueda)) return false;
+  return true;
+}
+
+function armarBarraSalas(dialogo) {
+  const barra = document.createElement("div");
+  barra.className = "rv-barra";
+  barra.innerHTML = `<div class="rv-pestanas" role="tablist">
+      <button data-p="todas" role="tab">Todas<b></b></button><button data-p="favoritas" role="tab">Favoritas<b></b></button>
+      <button data-p="ultimas" role="tab">Últimas visitadas</button></div>
+    <div class="rv-fila"><div class="rv-chips"></div>
+      <label class="rv-buscar"><input type="text" placeholder="Buscar sala…" spellcheck="false"><kbd>/</kbd></label></div>`;
+  const chips = barra.querySelector(".rv-chips");
+  for (const [id, texto] of CHIPS_SALAS) {
+    const b = document.createElement("button");
+    b.dataset.c = id;
+    b.textContent = texto;
+    chips.appendChild(b);
+  }
+  barra.addEventListener("click", (e) => {
+    const p = e.target.closest("[data-p]"), c = e.target.closest("[data-c]");
+    if (p) salasVista.pestana = p.dataset.p;
+    else if (c) salasVista.chip = c.dataset.c;
+    else return;
+    salasVista.cambio++;
+    mejorarSalas();
+  });
+  const buscar = barra.querySelector("input");
+  buscar.value = salasVista.busqueda;
+  buscar.addEventListener("input", () => { salasVista.busqueda = normal(buscar.value.trim()); salasVista.cambio++; mejorarSalas(); });
+  buscar.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { buscar.value = ""; buscar.dispatchEvent(new Event("input")); buscar.blur(); }
+    e.stopPropagation();
+  });
+  dialogo.insertBefore(barra, dialogo.querySelector(".splitter"));
+
+  const total = document.createElement("span");
+  total.className = "rv-total";
+  dialogo.querySelector("h1")?.appendChild(total);
+
+  const botones = dialogo.querySelector(".splitter > .buttons");
+  if (botones) {
+    for (const [hook, texto] of Object.entries(TEXTOS_SALAS)) {
+      const t = botones.querySelector(`[data-hook="${hook}"] > div`);
+      if (t) t.textContent = texto;
+    }
+    const rep = botones.querySelector(".file-btn label");
+    if (rep) { rep.title = "Repeticiones"; rep.classList.add("rv-solo-icono"); }
+    for (const [hook, nombre] of Object.entries(SIN_TEXTO)) {
+      const b = botones.querySelector(`[data-hook="${hook}"]`);
+      if (b) { b.title = nombre; b.classList.add("rv-solo-icono"); }
+    }
+    const pegar = document.createElement("div");
+    pegar.className = "rv-pegar";
+    pegar.innerHTML = `<input type="text" placeholder="Pegar link o código" spellcheck="false"><button type="button">Unirse</button>`;
+    const campo = pegar.querySelector("input");
+    const unirse = () => { const t = campo.value.trim(); if (t) { abrirSalaRiver(t); campo.value = ""; } };
+    pegar.querySelector("button").addEventListener("click", unirse);
+    campo.addEventListener("keydown", (e) => { if (e.key === "Enter") unirse(); e.stopPropagation(); });
+    botones.appendChild(pegar);
+  }
+  const h1 = dialogo.querySelector("h1");
+  if (h1 && h1.firstChild && h1.firstChild.nodeType === 3) h1.firstChild.nodeValue = "Salas";
+  const cabecera = dialogo.querySelectorAll(".list table.header thead td");
+  ["Nombre", "Jug.", "", "Dist."].forEach((t, i) => { if (cabecera[i]) cabecera[i].textContent = t; });
+}
+
+function mejorarSalas() {
+  const vista = document.querySelector(".roomlist-view");
+  const dialogo = vista?.querySelector(":scope > .dialog");
+  const cuerpo = dialogo?.querySelector('tbody[data-hook="list"]');
+  if (!cuerpo) return;
+  if (!dialogo.querySelector(".rv-barra")) armarBarraSalas(dialogo);
+  mejorarCostado();
+  const filas = cuerpo.querySelectorAll(":scope > tr");
+  let nuevas = false;
+  for (const tr of filas) if (!tr.dataset.rv) { prepararFila(tr); nuevas = true; }
+  const favs = favoritasSalas(), ultimas = ultimasSalas();
+  const firma = `${salasVista.cambio}|${filas.length}|${[...favs].join("\u0001")}|${[...ultimas].join("\u0001")}`;
+  if (!nuevas && firma === salasVista.filtrada) return;
+  salasVista.filtrada = firma;
+  const regla = CHIPS_SALAS.find(([id]) => id === salasVista.chip)?.[2] || null;
+  let visibles = 0, jugadores = 0, enFavs = 0;
+  for (const tr of filas) {
+    const fav = favs.has(tr.dataset.rvNombre);
+    tr.classList.toggle("rv-fav", fav);
+    if (fav) enFavs++;
+    const ver = filaVisible(tr, favs, ultimas, regla, salasVista.busqueda);
+    tr.classList.toggle("rv-oculta", !ver);
+    if (ver) visibles++;
+    jugadores += Number(tr.querySelector('[data-hook="players"]')?.textContent.match(/\d+/)?.[0] || 0);
+  }
+  for (const b of dialogo.querySelectorAll(".rv-pestanas [data-p]")) b.setAttribute("aria-selected", String(b.dataset.p === salasVista.pestana));
+  for (const b of dialogo.querySelectorAll(".rv-chips [data-c]")) b.setAttribute("aria-pressed", String(b.dataset.c === salasVista.chip));
+  const cuentaTodas = dialogo.querySelector('.rv-pestanas [data-p="todas"] b');
+  if (cuentaTodas) cuentaTodas.textContent = filas.length;
+  const cuentaFavs = dialogo.querySelector('.rv-pestanas [data-p="favoritas"] b');
+  if (cuentaFavs) cuentaFavs.textContent = enFavs || "";
+  const total = dialogo.querySelector(".rv-total");
+  if (total) total.innerHTML = `<b>${jugadores}</b> jugadores en <b>${filas.length}</b> salas`;
+  let vacio = dialogo.querySelector(".rv-sin-salas");
+  if (!visibles && filas.length) {
+    if (!vacio) {
+      vacio = document.createElement("div");
+      vacio.className = "rv-sin-salas";
+      cuerpo.closest(".content")?.appendChild(vacio);
+    }
+    vacio.textContent = salasVista.pestana === "favoritas" && !enFavs ? "Todavía no tenés favoritas: tocá la ★ al lado de una sala."
+      : salasVista.pestana === "ultimas" ? "Ninguna de tus últimas salas está abierta ahora."
+      : "No hay salas con ese filtro.";
+  } else if (vacio) vacio.remove();
+}
+
+
+// ---------- la columna de River, al lado de la lista ----------
+// La sala que elegiste (con sus datos), el próximo partido y los últimos resultados de River Camp (lo mismo que
+// publica River Bot en la página) y el Discord del club.
+let club = null, clubPedido = 0;
+const escapar = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const DIAS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+function cuandoEs(ts) {
+  const f = new Date(ts * 1000), hoy = new Date();
+  const dias = Math.round((new Date(f.toDateString()) - new Date(hoy.toDateString())) / 864e5);
+  const hora = f.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false });
+  const dia = dias === 0 ? "Hoy" : dias === 1 ? "Mañana" : `${DIAS[f.getDay()]} ${f.getDate()}/${f.getMonth() + 1}`;
+  return `${dia} · ${hora}`;
+}
+function faltaPara(ts) {
+  const min = Math.round((ts * 1000 - Date.now()) / 60000);
+  if (min < -120) return "";
+  if (min <= 0) return "Se está jugando";
+  if (min < 60) return `En ${min} min`;
+  if (min < 48 * 60) return `En ${Math.round(min / 60)} h`;
+  return `En ${Math.round(min / 1440)} días`;
+}
+function pedirClubSiHaceFalta() {
+  if (Date.now() - clubPedido < 5 * 60 * 1000) return;
+  clubPedido = Date.now();
+  pedirClub().then((c) => { club = c; pintarClub(); }).catch(() => {});
+}
+function armarCostado(vista) {
+  const costado = document.createElement("aside");
+  costado.className = "rv-costado";
+  costado.innerHTML = `<section class="rv-tarjeta rv-elegida"><h2>Sala elegida</h2><div class="rv-cuerpo"></div></section>
+    <section class="rv-tarjeta rv-partidos"><h2>River Camp</h2><div class="rv-cuerpo"><p class="rv-nada">Cargando…</p></div></section>
+    <section class="rv-tarjeta rv-club"><div class="rv-nombre">River Camp #5</div><div class="rv-miembros" hidden></div>
+      <div class="rv-botones"><button class="rv-boton rv-rojo" data-accion="discord" hidden>Unirse al Discord</button>
+      <button class="rv-boton" data-accion="pagina">Página del club</button></div></section>`;
+  costado.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-accion]");
+    if (!b) return;
+    const accion = b.dataset.accion;
+    if (accion === "discord") abrirDiscord();
+    else if (accion === "pagina") abrirPagina();
+    else if (accion === "entrar") document.querySelector('.roomlist-view [data-hook="join"]')?.click();
+    else if (accion === "fav") document.querySelector(".roomlist-view tr.selected .rv-estrella")?.click();
+  });
+  vista.appendChild(costado);
+  pintarClub();
+}
+let elegidaAntes = null;
+function pintarElegida(forzar) {
+  const cuerpo = document.querySelector(".rv-costado .rv-elegida .rv-cuerpo");
+  if (!cuerpo) return;
+  const tr = document.querySelector('.roomlist-view tbody[data-hook="list"] > tr.selected');
+  const clave = tr ? `${tr.dataset.rvNombre}|${tr.classList.contains("rv-fav")}` : "";
+  if (!forzar && clave === elegidaAntes) return;
+  elegidaAntes = clave;
+  if (!tr) { cuerpo.innerHTML = `<p class="rv-nada">Elegí una sala de la lista para ver sus datos.</p>`; return; }
+  const d = datosFila(tr);
+  const bandera = tr.querySelector('[data-hook="flag"]')?.className || "";
+  const distancia = tr.querySelector('[data-hook="distance"]')?.textContent || "";
+  const lleno = d.de ? Math.min(100, Math.round((d.en / d.de) * 100)) : 0;
+  cuerpo.innerHTML = `<b>${escapar(d.nombre)}</b>
+    <dl class="rv-datos"><dt>Jugadores</dt><dd><span class="rv-ocupa"><i style="width:${lleno}%;${d.en >= d.de && d.de ? "background:var(--rv-ambar)" : ""}"></i></span>${d.en}/${d.de}</dd>
+      <dt>Clave</dt><dd>${d.clave ? "Sí" : "No"}</dd>
+      <dt>Dónde</dt><dd><span class="${escapar(bandera)}"></span>${escapar(distancia)}</dd></dl>
+    <div class="rv-acciones"><button class="rv-rojo" data-accion="entrar">Entrar</button>
+      <button class="rv-fav-btn ${tr.classList.contains("rv-fav") ? "activo" : ""}" data-accion="fav" title="Favorita">★</button></div>`;
+}
+function pintarClub() {
+  const cuerpo = document.querySelector(".rv-costado .rv-partidos .rv-cuerpo");
+  if (!cuerpo) return;
+  if (!club) { cuerpo.innerHTML = `<p class="rv-nada">${clubPedido ? "Sin datos del club por ahora." : "Cargando…"}</p>`; return; }
+  const p = club.proximo;
+  const proximo = p ? `<div class="rv-proximo"><span class="rv-vs">River vs ${escapar(p.rival || "a confirmar")}</span>
+      <span class="rv-cuando">${cuandoEs(p.ts)}</span>
+      <span class="rv-que">${escapar([p.liga || (p.tipo === "ofi" ? "Oficial" : "Amistoso"), p.modo].filter(Boolean).join(" · "))}</span>
+      ${faltaPara(p.ts) ? `<span class="rv-falta">${faltaPara(p.ts)}</span>` : ""}</div>`
+    : `<p class="rv-nada" style="margin:0 0 12px">No hay partidos anotados.</p>`;
+  const lista = (club.resultados || []).map((r) => {
+    const letra = r.gf > r.gc ? "G" : r.gf < r.gc ? "P" : "E";
+    return `<li><span class="rv-letra ${letra}">${letra}</span><span class="rv-score">${r.gf}-${r.gc}</span><span class="rv-rival">vs ${escapar(r.rival || "?")}</span></li>`;
+  }).join("");
+  const rec = club.record;
+  cuerpo.innerHTML = `<p class="rv-subtitulo">Próximo partido</p>${proximo}
+    ${lista ? `<p class="rv-subtitulo">Últimos resultados</p><ul class="rv-resultados">${lista}</ul>` : ""}
+    ${rec && rec.pj ? `<div class="rv-record">Oficiales: <b>${rec.pj}</b> PJ · <b>${rec.pg}</b> G · <b>${rec.pe}</b> E · <b>${rec.pp}</b> P</div>` : ""}`;
+  const miembros = document.querySelector(".rv-costado .rv-miembros");
+  if (miembros) { miembros.hidden = !club.miembros; miembros.textContent = `${club.miembros} miembros en Discord`; }
+  const discord = document.querySelector('.rv-costado [data-accion="discord"]');
+  if (discord) discord.hidden = !club.invitacion;
+}
+function mejorarCostado() {
+  const vista = document.querySelector(".roomlist-view");
+  if (!vista || !vista.querySelector(":scope > .dialog")) return;
+  if (!vista.querySelector(":scope > .rv-costado")) armarCostado(vista);
+  pedirClubSiHaceFalta();
+  pintarElegida();
+}
+
+// la ★ de cada sala (antes que Haxball, para que no la elija ni entre con doble clic)
+document.addEventListener("click", (e) => {
+  const estrella = e.target.closest?.(".rv-estrella");
+  if (!estrella) return;
+  e.stopPropagation(); e.preventDefault();
+  const tr = estrella.closest("tr");
+  const nombre = datosFila(tr).nombre.trim();
+  if (!nombre) return;
+  const lista = (ajustes.favoritasLista || []).filter((n) => normal(n) !== normal(nombre));
+  if (lista.length === (ajustes.favoritasLista || []).length) lista.unshift(nombre);
+  ajustes.favoritasLista = lista.slice(0, 200);
+  guardarAjuste({ favoritasLista: ajustes.favoritasLista });
+  mejorarSalas();
+  pintarElegida(true);
+}, true);
+document.addEventListener("dblclick", (e) => { if (e.target.closest?.(".rv-estrella")) { e.stopPropagation(); e.preventDefault(); } }, true);
+document.addEventListener("click", (e) => {
+  if (e.target.closest?.('.roomlist-view tbody[data-hook="list"]')) setTimeout(() => pintarElegida(), 30);
+});
+// «/» para buscar
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "/" || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (/^(input|textarea|select)$/i.test(document.activeElement?.tagName || "")) return;
+  const campo = document.querySelector(".roomlist-view .rv-buscar input");
+  if (!campo) return;
+  e.preventDefault();
+  campo.focus();
+  campo.select();
+});
+
+// ---------- la sala y el partido: encabezado, equipos con color y cantidad, ping en barras, chat con colores ----------
+// Igual que con la lista: se cambian textos y se suman detalles, pero los botones, las listas (con su arrastrar)
+// y todo lo que se clickea siguen siendo los de Haxball.
+const SALA_CSS = `
+.room-view>.container{width:min(1100px,calc(100vw - 40px))!important;max-width:none!important;padding:20px 22px 18px!important;
+  box-sizing:border-box;border-top:3px solid var(--rv-rojo)!important}
+.room-view>.container>h1{font-size:34px!important;border-bottom:0!important;padding:0 260px 0 0!important;margin:0!important;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room-view>.container>h1::before{display:none!important}
+.rv-sala-cabeza{display:flex;align-items:center;gap:8px;margin-bottom:4px;font:700 11px var(--rv-letra);letter-spacing:1.6px;color:var(--rv-gris2)}
+.rv-estado{display:inline-flex;align-items:center;gap:6px;padding:2px 9px 2px 7px;border-radius:10px;letter-spacing:.6px;font-size:10.5px;
+  background:var(--rv-tarjeta2);color:var(--rv-gris)}
+.rv-estado::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--rv-gris2)}
+.rv-estado.jugando{background:rgba(35,165,89,.16);color:#4fd18b}
+.rv-estado.jugando::before{background:#4fd18b;box-shadow:0 0 0 3px rgba(79,209,139,.2)}
+.room-view>.container>.header-btns{top:24px!important;right:22px!important;gap:8px;display:flex}
+.room-view>.container>.header-btns button{height:34px;padding:0 13px!important;font:600 12.5px var(--rv-letra)!important;letter-spacing:.3px;margin:0!important}
+.room-view>.container>.header-btns [data-hook=leave-btn]{background:transparent!important;box-shadow:inset 0 0 0 1px var(--rv-rojo);color:#ff5a63!important}
+.room-view>.container>.header-btns [data-hook=leave-btn]:hover{background:rgba(227,6,19,.15)!important}
+.room-view>.container>.teams{margin-top:16px!important;gap:10px}
+.room-view>.container>.teams>.player-list-view{flex:1 1 0!important;width:auto!important;min-width:0}
+.room-view .player-list-view>.buttons{display:flex;gap:4px;margin-bottom:6px}
+.room-view .player-list-view>.buttons [data-hook=join-btn]{flex:1;display:flex!important;align-items:center;justify-content:space-between;
+  height:40px;padding:0 14px!important;border-radius:9px!important;font:800 18px var(--rv-titulo)!important;letter-spacing:.4px;text-align:left;
+  color:var(--rv-blanco)!important;background:var(--rv-tarjeta2)!important;box-shadow:inset 0 -3px 0 #5b5d66}
+.room-view .player-list-view.t-red>.buttons [data-hook=join-btn]{background:linear-gradient(90deg,rgba(229,110,86,.32),rgba(229,110,86,.08))!important;box-shadow:inset 0 -3px 0 #e56e56}
+.room-view .player-list-view.t-blue>.buttons [data-hook=join-btn]{background:linear-gradient(90deg,rgba(86,137,229,.32),rgba(86,137,229,.08))!important;box-shadow:inset 0 -3px 0 #5689e5}
+.room-view .player-list-view>.buttons [data-hook=join-btn]:hover{filter:brightness(1.15)}
+.rv-cuenta{font:800 20px var(--rv-titulo);opacity:.9}
+.room-view .player-list-view .list{padding:4px!important}
+.room-view .player-list-item{display:flex!important;align-items:center;gap:8px;height:34px;margin-bottom:3px;padding:0 10px!important;border-radius:7px;
+  background:var(--rv-tarjeta);box-shadow:inset 3px 0 0 #5b5d66;box-sizing:border-box}
+.room-view .t-red .player-list-item{box-shadow:inset 3px 0 0 #e56e56}
+.room-view .t-blue .player-list-item{box-shadow:inset 3px 0 0 #5689e5}
+.room-view .player-list-item.river-yo{background:rgba(227,6,19,.12)}
+.room-view .player-list-item [data-hook=name]{flex:1;min-width:0;font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.room-view .player-list-item.admin [data-hook=name]::after{content:" ★";color:var(--rv-ambar);font-size:11px}
+.room-view .player-list-item [data-hook=ping]{display:flex;align-items:center;gap:5px;min-width:44px;justify-content:flex-end;
+  font:600 12px var(--rv-letra);color:var(--rv-gris);font-variant-numeric:tabular-nums}
+.room-view .player-list-item [data-hook=ping]::before{content:"";width:13px;height:11px;flex:none;
+  background:linear-gradient(var(--b1),var(--b1)) 0 100%/3px 40% no-repeat,linear-gradient(var(--b2),var(--b2)) 5px 100%/3px 70% no-repeat,
+  linear-gradient(var(--b3),var(--b3)) 10px 100%/3px 100% no-repeat}
+.room-view .player-list-item{--b1:#3a3a40;--b2:#3a3a40;--b3:#3a3a40}
+.room-view .player-list-item.rv-ping-bien{--b1:#4fd18b;--b2:#4fd18b;--b3:#4fd18b}
+.room-view .player-list-item.rv-ping-medio{--b1:var(--rv-ambar);--b2:var(--rv-ambar);--b3:#3a3a40}
+.room-view .player-list-item.rv-ping-mal{--b1:var(--rv-rojo);--b2:#3a3a40;--b3:#3a3a40}
+.room-view>.container>.settings{display:flex!important;gap:10px;margin-top:14px!important;align-items:stretch;width:auto!important;
+  height:auto!important;align-self:stretch!important}
+.room-view>.container>.settings>div>.lbl{flex:none!important}
+.room-view>.container>.settings>div:last-child>.lbl{flex:0 0 100%!important}
+.room-view>.container>.settings>div>select{margin:0!important}
+.room-view>.container>.settings>div{display:flex!important;flex-direction:column;justify-content:center;gap:4px;padding:10px 14px!important;
+  border-radius:10px;background:var(--rv-tarjeta);border:1px solid var(--rv-linea);margin:0!important;min-width:120px;width:auto!important;
+  height:auto!important;justify-content:flex-start!important}
+.room-view>.container>.settings>div:last-child{flex:1;flex-direction:row;align-items:center;flex-wrap:wrap;column-gap:12px}
+.room-view>.container>.settings>div:last-child .lbl{flex-basis:100%}
+.room-view>.container>.settings .lbl{font:700 10.5px var(--rv-letra)!important;letter-spacing:1.4px;text-transform:uppercase;color:var(--rv-gris2)!important;width:auto!important}
+.room-view>.container>.settings select{font:800 20px var(--rv-titulo)!important;height:32px;padding:0 8px!important;width:auto!important;min-width:70px}
+.room-view>.container>.settings select:disabled{opacity:1;background:transparent!important;border-color:transparent!important;-webkit-appearance:none;appearance:none;padding:0!important}
+.room-view>.container>.settings [data-hook=stadium-name]{font:800 19px var(--rv-titulo)!important;letter-spacing:.3px;flex:1}
+.room-view>.container>.controls{margin-top:14px!important;display:flex;justify-content:center;gap:8px}
+.room-view>.container>.controls button{height:38px;padding:0 18px!important;font:700 13px var(--rv-letra)!important}
+
+/* partido: caja de FPS y ping, marcador, chat */
+.stats-view{width:auto!important;height:auto!important;display:flex!important;align-items:center;gap:12px;padding:8px 10px 8px 12px!important;border-radius:10px!important;
+  background:rgba(11,11,11,.72)!important;border:1px solid rgba(255,255,255,.06);text-shadow:none!important;cursor:pointer;user-select:none}
+.stats-view>p[data-hook]{display:none!important}
+.rv-stats{display:grid;grid-template-columns:auto auto;align-items:baseline;gap:2px 10px;font-family:var(--rv-letra)}
+.rv-stats span{font:700 10px var(--rv-letra);letter-spacing:1.5px;color:var(--rv-gris2)}
+.rv-stats b{font:800 21px/1 var(--rv-titulo);color:var(--rv-blanco);font-variant-numeric:tabular-nums}
+.rv-stats small{font:600 10.5px var(--rv-letra);color:var(--rv-gris);margin-left:3px}
+.stats-view .graph{margin:0!important;border-left:1px solid rgba(255,255,255,.08);padding-left:10px}
+.stats-view .graph canvas{width:32px!important;height:44px!important;display:block}
+.game-state-view .bar{padding:4px 14px 6px!important;border:1px solid rgba(255,255,255,.06);border-top:0!important;border-top-left-radius:0!important;border-top-right-radius:0!important}
+.game-state-view .bar>.scoreboard{font-family:var(--rv-titulo)!important}
+.game-state-view .bar>.scoreboard .score{font:800 26px/1 var(--rv-titulo)!important;min-width:24px;text-align:center}
+.game-state-view .bar>.scoreboard .teamicon{width:14px!important;height:14px!important;border-radius:4px!important}
+.game-state-view .game-timer-view{font-family:var(--rv-titulo)!important;font-weight:800!important}
+.rv-chat-nombre{font-weight:700}
+.rv-chat-nombre.rojo{color:#ff8a76}.rv-chat-nombre.azul{color:#86a9ff}.rv-chat-nombre.espectador{color:var(--rv-gris)}
+`;
+
+const TEXTOS_SALA = [
+  ['.header-btns [data-hook="rec-btn"]', "Grabar"], ['.header-btns [data-hook="leave-btn"]', "Salir"],
+  ['.controls [data-hook="start-btn"]', "Empezar"], ['.controls [data-hook="stop-btn"]', "Parar"],
+  ['.t-red [data-hook="join-btn"]', "Rojo"], ['.t-spec [data-hook="join-btn"]', "Espectadores"], ['.t-blue [data-hook="join-btn"]', "Azul"],
+];
+const ETIQUETAS_SALA = { "time limit": "Límite de tiempo", "score limit": "Límite de goles", "stadium": "Estadio" };
+
+function ponerTextoBoton(boton, texto) {
+  // el texto de un botón de Haxball, sin tocar su ícono
+  let nodo = [...boton.childNodes].reverse().find((n) => n.nodeType === 3 && n.nodeValue.trim());
+  if (!nodo) { nodo = document.createTextNode(""); boton.appendChild(nodo); }
+  if (nodo.nodeValue !== texto) nodo.nodeValue = texto;
+}
+
+function mejorarSalaDeJuego() {
+  const caja = document.querySelector(".room-view > .container");
+  if (!caja) return;
+  if (!caja.querySelector(":scope > .rv-sala-cabeza")) {
+    const cabeza = document.createElement("div");
+    cabeza.className = "rv-sala-cabeza";
+    cabeza.innerHTML = `SALA <span class="rv-estado"></span>`;
+    caja.insertBefore(cabeza, caja.firstChild);
+  }
+  const estado = caja.querySelector(".rv-estado");
+  const jugando = !!document.querySelector(".game-state-view:not([hidden])");
+  const textoEstado = jugando ? "EN JUEGO" : "ESPERANDO";
+  if (estado.textContent !== textoEstado) {  // sólo si cambió (cada cambio despierta al vigilante de la página)
+    estado.classList.toggle("jugando", jugando);
+    estado.textContent = textoEstado;
+  }
+  for (const [sel, texto] of TEXTOS_SALA) {
+    const b = caja.querySelector(sel);
+    if (b) ponerTextoBoton(b, texto);
+  }
+  for (const lbl of caja.querySelectorAll(".settings .lbl")) {
+    const t = ETIQUETAS_SALA[lbl.textContent.trim().toLowerCase()];
+    if (t) lbl.textContent = t;
+  }
+  for (const vista of caja.querySelectorAll(".player-list-view")) {
+    const boton = vista.querySelector('[data-hook="join-btn"]');
+    if (!boton) continue;
+    let cuenta = boton.querySelector(".rv-cuenta");
+    if (!cuenta) { cuenta = document.createElement("span"); cuenta.className = "rv-cuenta"; boton.appendChild(cuenta); }
+    const n = vista.querySelectorAll(".player-list-item").length;
+    if (cuenta.textContent !== String(n)) cuenta.textContent = n;
+    for (const item of vista.querySelectorAll(".player-list-item")) {
+      const ping = Number(item.querySelector('[data-hook="ping"]')?.textContent) || 0;
+      const clase = ping <= 80 ? "rv-ping-bien" : ping <= 150 ? "rv-ping-medio" : "rv-ping-mal";
+      if (!item.classList.contains(clase)) {
+        item.classList.remove("rv-ping-bien", "rv-ping-medio", "rv-ping-mal");
+        item.classList.add(clase);
+      }
+    }
+  }
+}
+
+// caja de FPS y ping: los números de Haxball, más grandes y con etiqueta (el doble clic sigue mandándolos al chat)
+function mejorarStats() {
+  const vista = document.querySelector(".stats-view");
+  if (!vista || vista.querySelector(".rv-stats")) return;
+  const caja = document.createElement("div");
+  caja.className = "rv-stats";
+  caja.title = "Doble clic: manda tu ping, FPS y paquetes perdidos al chat";
+  caja.innerHTML = `<span>FPS</span><b class="rv-fps">–</b><span>PING</span><b class="rv-ping">–<small>ms</small></b>`;
+  vista.insertBefore(caja, vista.firstChild);
+  const fps = vista.querySelector('[data-hook="fps"]'), ping = vista.querySelector('[data-hook="ping"]');
+  const pintar = () => {
+    const f = fps?.textContent.match(/\d+/)?.[0];
+    const [p, max] = ping?.textContent.match(/\d+/g) || [];
+    caja.querySelector(".rv-fps").textContent = f || "–";
+    caja.querySelector(".rv-ping").innerHTML = `${p || "–"}<small>${max ? `ms · máx ${max}` : "ms"}</small>`;
+  };
+  pintar();
+  const obs = new MutationObserver(pintar);
+  for (const p of [fps, ping]) if (p) obs.observe(p, { childList: true, characterData: true, subtree: true });
+}
+
+// el nombre de quien habla, con el color de su equipo
+function equiposPorNombre() {
+  const mapa = new Map();
+  for (const [sel, equipo] of [[".t-red", "rojo"], [".t-blue", "azul"], [".t-spec", "espectador"]]) {
+    for (const n of document.querySelectorAll(`.room-view ${sel} .player-list-item [data-hook="name"]`)) {
+      const nombre = [...n.childNodes].filter((x) => x.nodeType === 3).map((x) => x.nodeValue).join("").trim();
+      if (nombre) mapa.set(nombre, equipo);
+    }
+  }
+  return mapa;
+}
+function colorearChat() {
+  const lineas = document.querySelectorAll('[data-hook="log-contents"] > p:not([class]):not([data-rv-chat])');
+  if (!lineas.length) return;
+  const equipos = equiposPorNombre();
+  const nombres = [...equipos.keys()].sort((a, b) => b.length - a.length);  // el más largo primero («Juan» y «Juan Pablo»)
+  for (const p of lineas) {
+    p.dataset.rvChat = "1";
+    const primero = p.firstChild;
+    if (!primero || primero.nodeType !== 3) continue;
+    const texto = primero.nodeValue;
+    const nombre = nombres.find((n) => texto.startsWith(n + ": "));
+    if (!nombre) continue;
+    const span = document.createElement("span");
+    span.className = `rv-chat-nombre ${equipos.get(nombre)}`;
+    span.textContent = nombre;
+    primero.nodeValue = texto.slice(nombre.length);
+    p.insertBefore(span, primero);
+  }
+}
+
+function mejorarPartido() {
+  mejorarSalaDeJuego();
+  mejorarStats();
+  colorearChat();
+}
+
+// las barritas del gráfico de ping con colores de River: las verdes (cada ping) en blanco y las rojas (paquetes
+// perdidos) en el rojo de River. Haxball las pinta en su lienzo, así que se cambia el color sólo en ESE lienzo.
+try {
+  webFrame.executeJavaScript(`(() => {
+    if (window.__riverGrafico) return;
+    window.__riverGrafico = true;
+    const COLORES = { "#32ff32": "#f4f4f5", "green": "#f4f4f5", "#c13535": "#e30613" };
+    const original = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "fillStyle");
+    const tocar = () => {
+      for (const lienzo of document.querySelectorAll(".stats-view canvas")) {
+        if (lienzo.__river) continue;
+        lienzo.__river = true;
+        const g = lienzo.getContext("2d");
+        Object.defineProperty(g, "fillStyle", { configurable: true,
+          get() { return original.get.call(this); },
+          set(v) { original.set.call(this, COLORES[String(v).toLowerCase()] || v); } });
+      }
+    };
+    setInterval(tocar, 1500);
+  })();`);
+} catch { /* sin colores nuevos: quedan los de Haxball */ }
+
 // ---------- tema River: toda la interfaz de Haxball con los colores y letras de River Haxball ----------
 // Sólo CSS (colores, bordes, letras): no se mueve ni se tapa nada, así que todo se clickea igual que siempre.
 // También saca la barra de arriba de la página (HaxBall / News / Play / About / Community).
@@ -58,7 +707,7 @@ const TEMA_RIVER = `:root{--rv-negro:#0b0b0b;--rv-fondo:#121214;--rv-tarjeta:#19
 html[data-river-tema=carbon]{--rv-negro:#1a1b1f;--rv-fondo:#202126;--rv-tarjeta:#2a2b31;--rv-tarjeta2:#34353c;--rv-hover:#3d3e46;--rv-linea:#3b3c44}
 
 /* la página de afuera: sin la barra HaxBall / News / Play / About / Community, la cancha ocupa todo */
-.header{display:none!important}
+.flexCol>.header{display:none!important}
 body{color:var(--rv-blanco)!important;font-family:var(--rv-letra)!important}
 /* el fondo de los menús: negro, con una cancha de Haxball apenas marcada y la banda roja cruzando por el medio
    (las dos se corren con los menús para quedar en el medio de la ventana; en el partido las tapa la cancha) */
@@ -218,7 +867,7 @@ function ponerTema() {
   if (document.getElementById("river-hax-tema")) return;
   const s = document.createElement("style");
   s.id = "river-hax-tema";
-  s.textContent = cssFuentes() + "\n" + TEMA_RIVER;
+  s.textContent = [cssFuentes(), TEMA_RIVER, SALAS_CSS, SALA_CSS].join("\n");
   document.head.appendChild(s);
 }
 
@@ -386,6 +1035,8 @@ let pendiente = false;
 function revisar() {
   pendiente = false;
   try { ponerEstilos(); revisarSala(); marcarYo(); revisarGoles(); esconderSilenciados(); } catch { /* que nunca rompa el juego */ }
+  try { mejorarSalas(); } catch { /* la lista de Haxball queda como viene */ }
+  try { mejorarPartido(); } catch { /* la sala de Haxball queda como viene */ }
 }
 function programar() {
   if (pendiente) return;
