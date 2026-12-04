@@ -1036,7 +1036,9 @@ ipcMain.handle("perfiles", async (e, accion, dato) => {
 // «Vincular Discord» abre el permiso de Discord (scope identify) con la app del bot del club; con el permiso se leen
 // tu nombre y tu foto y la llave se tira enseguida (no se guarda). Para que ande, la app de Discord tiene que tener
 // http://127.0.0.1/callback en OAuth2 → Redirects.
-const VUELTA_DISCORD = "http://127.0.0.1/callback";
+const PUERTO_VUELTA = 53134;
+const VUELTA_DISCORD = `http://127.0.0.1:${PUERTO_VUELTA}/callback`;  // la que hay que agregar en OAuth2 → Redirects
+const FALTA_REDIRECT = `Si Discord dijo «redirect_uri no válido»: en discord.com/developers → la app de River Bot → OAuth2 → Redirects, agregá ${VUELTA_DISCORD} y guardá.`;
 async function aDatoUrl(url, lado = 128) {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -1044,47 +1046,85 @@ async function aDatoUrl(url, lado = 128) {
   if (img.isEmpty()) throw new Error("no es una imagen");
   return img.resize({ width: lado, height: lado, quality: "best" }).toDataURL();
 }
-function vincularDiscord() {
+// lo que vuelve de Discord (en la ventana de la app o en el navegador): la llave se usa una vez y se tira
+async function cuentaDesdeVuelta(params, estado) {
+  if (params.get("state") !== estado) return { ok: false, mensaje: "La respuesta de Discord no coincide. Probá de nuevo." };
+  const llave = params.get("access_token");
+  if (!llave) return { ok: false, mensaje: params.get("error") === "access_denied" ? "Cancelaste el permiso." : FALTA_REDIRECT };
+  try {
+    const r = await fetch("https://discord.com/api/v10/users/@me", { headers: { Authorization: `Bearer ${llave}` } });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const u = await r.json();
+    const fotoUrl = u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=128`
+      : `https://cdn.discordapp.com/embed/avatars/${Number(BigInt(u.id) >> 22n) % 6}.png`;
+    let foto = null;
+    try { foto = await aDatoUrl(fotoUrl); } catch { /* sin foto */ }
+    ajustes.discordCuenta = { id: u.id, usuario: u.username, nombre: u.global_name || u.username, foto };
+    guardarAjustes(); aLosMarcos("ajustes"); interfaz?.webContents.send("ajustes", ajustes);
+    return { ok: true };
+  } catch { return { ok: false, mensaje: "No pude leer tu cuenta de Discord. Probá de nuevo." }; }
+}
+function vincularDiscord(modo) {
   const app = String(ajustes.discordAppId || datosClub?.discord?.app || "").trim();
   if (!/^\d{15,22}$/.test(app)) return Promise.resolve({ ok: false, mensaje: "Todavía no sé la app de Discord del club: abrí la lista de salas un momento y probá de nuevo." });
+  const estado = crypto.randomBytes(12).toString("hex");
+  const q = new URLSearchParams({ client_id: app, response_type: "token", scope: "identify", redirect_uri: VUELTA_DISCORD, state: estado, prompt: "consent" });
+  const url = `https://discord.com/oauth2/authorize?${q}`;
+  if (modo === "navegador") return vincularEnNavegador(url, estado);
   return new Promise((listo) => {
-    const estado = crypto.randomBytes(12).toString("hex");
     const ventanaLogin = new BrowserWindow({ width: 520, height: 820, title: "Vincular Discord",
       autoHideMenuBar: true, backgroundColor: "#121214", webPreferences: { sandbox: true, contextIsolation: true, partition: "vincular-discord" } });
     let terminado = false;
     const terminar = (r) => { if (terminado) return; terminado = true; try { ventanaLogin.close(); } catch { /* ya */ } listo(r); };
-    const mirar = async (e, url) => {
-      if (!String(url).startsWith(VUELTA_DISCORD)) return;
+    const mirar = async (e, destino) => {
+      if (!String(destino).startsWith(VUELTA_DISCORD)) return;
       e.preventDefault();
-      const params = new URLSearchParams((String(url).split("#")[1] || String(url).split("?")[1] || ""));
-      if (params.get("state") !== estado) return terminar({ ok: false, mensaje: "La respuesta de Discord no coincide. Probá de nuevo." });
-      const llave = params.get("access_token");
-      if (!llave) return terminar({ ok: false, mensaje: params.get("error") === "access_denied" ? "Cancelaste el permiso." :
-        "Discord no aceptó la vuelta: en la app de Discord del club, OAuth2 → Redirects tiene que estar http://127.0.0.1/callback" });
-      try {
-        const r = await fetch("https://discord.com/api/v10/users/@me", { headers: { Authorization: `Bearer ${llave}` } });
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        const u = await r.json();
-        const fotoUrl = u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=128`
-          : `https://cdn.discordapp.com/embed/avatars/${Number(BigInt(u.id) >> 22n) % 6}.png`;
-        let foto = null;
-        try { foto = await aDatoUrl(fotoUrl); } catch { /* sin foto */ }
-        ajustes.discordCuenta = { id: u.id, usuario: u.username, nombre: u.global_name || u.username, foto };
-        guardarAjustes(); aLosMarcos("ajustes"); interfaz?.webContents.send("ajustes", ajustes);
-        terminar({ ok: true });
-      } catch (err) { terminar({ ok: false, mensaje: "No pude leer tu cuenta de Discord. Probá de nuevo." }); }
+      terminar(await cuentaDesdeVuelta(new URLSearchParams(String(destino).split("#")[1] || String(destino).split("?")[1] || ""), estado));
     };
     ventanaLogin.webContents.on("will-redirect", mirar);
     ventanaLogin.webContents.on("will-navigate", mirar);
     ventanaLogin.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-    ventanaLogin.on("closed", () => terminar({ ok: false }));
-    const q = new URLSearchParams({ client_id: app, response_type: "token", scope: "identify", redirect_uri: VUELTA_DISCORD, state: estado, prompt: "consent" });
-    ventanaLogin.loadURL(`https://discord.com/oauth2/authorize?${q}`);
+    ventanaLogin.on("closed", () => terminar({ ok: false, mensaje: FALTA_REDIRECT }));
+    ventanaLogin.loadURL(url);
+  });
+}
+// con el navegador: Discord vuelve a http://127.0.0.1:53134/callback, donde la app escucha un ratito (5 minutos, sólo
+// en esta PC). La llave viene después del #, que el navegador no manda: una paginita la lee y se la pasa a la app.
+let servidorVuelta = null;
+function vincularEnNavegador(url, estado) {
+  const http = require("http");
+  try { servidorVuelta?.close(); } catch { /* ya */ }
+  return new Promise((listo) => {
+    let terminado = false;
+    const terminar = (r) => { if (terminado) return; terminado = true; clearTimeout(reloj); setTimeout(() => { try { servidor.close(); } catch { /* ya */ } }, 1500); listo(r); };
+    const pagina = (titulo, texto) => `<!doctype html><meta charset="utf-8"><title>River Haxball</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#0b0b0b;color:#f4f4f5;font:16px 'Segoe UI',sans-serif;text-align:center"><div><h1 style="font-size:34px;margin:0 0 10px">${titulo}</h1><p style="color:#9b9ea6;margin:0">${texto}</p></div>`;
+    const servidor = servidorVuelta = http.createServer(async (pedido, resp) => {
+      const u = new URL(pedido.url, `http://127.0.0.1:${PUERTO_VUELTA}`);
+      resp.setHeader("Content-Type", "text/html; charset=utf-8");
+      if (u.pathname === "/callback") {
+        // la paginita: manda lo que hay después del # a /listo (sin la llave en el historial del navegador)
+        return resp.end(`<!doctype html><meta charset="utf-8"><script>const h=location.hash.slice(1)||location.search.slice(1);history.replaceState(null,"","/callback");location.replace("/listo?"+h);</script>`);
+      }
+      if (u.pathname === "/listo") {
+        const r = await cuentaDesdeVuelta(u.searchParams, estado);
+        resp.end(r.ok ? pagina("¡Listo!", "Tu Discord quedó vinculado. Podés cerrar esta pestaña y volver a River Haxball.")
+                      : pagina("No se pudo", r.mensaje || ""));
+        if (r.ok) mostrarVentana();
+        return terminar(r);
+      }
+      resp.statusCode = 404; resp.end("");
+    });
+    const reloj = setTimeout(() => terminar({ ok: false, mensaje: "Pasaron 5 minutos sin respuesta de Discord. Probá de nuevo." }), 5 * 60 * 1000);
+    servidor.on("error", () => terminar({ ok: false, mensaje: `No pude escuchar en el puerto ${PUERTO_VUELTA}: cerrá otra River Haxball abierta y probá de nuevo.` }));
+    servidor.listen(PUERTO_VUELTA, "127.0.0.1", () => shell.openExternal(url));
   });
 }
 ipcMain.handle("discord-cuenta", async (e, accion) => {
   if (esDelJuego(e)) return null;
-  if (accion === "vincular") { await traerProximos(); return vincularDiscord(); }
+  if (accion === "vincular" || accion === "vincular-navegador") {
+    await traerProximos();
+    return vincularDiscord(accion === "vincular-navegador" ? "navegador" : "app");
+  }
   if (accion === "desvincular") {
     ajustes.discordCuenta = null;
     for (const p of ajustes.perfiles || []) if (p.foto === "discord") p.foto = "";
