@@ -1,62 +1,21 @@
 // Corre adentro de Haxball (también en su iframe). No cambia cómo se juega ni cómo se ve la sala:
 // solo suma el "VOS" al lado de tu nick (sin tapar el clic de la SS), avisa cuando hay gol,
 // agranda tus atajos del chat y esconde los mensajes de quien silenciaste (sólo para vos).
-const { ipcRenderer, webFrame } = require("electron");
+const { ipcRenderer } = require("electron");
 
 let ajustes = { marcarVos: true, nickManual: "", festejoGol: true, fuegosBienvenida: true, pirotecnia: true, sinAnuncios: true,
-                silenciados: [], atajosChat: [], clips: true, fpsLimite: "monitor", escala: 1 };
+                silenciados: [], atajosChat: [], clips: true, escala: 1 };
 try { ajustes = ipcRenderer.sendSync("ajustes-ya") || ajustes; } catch { /* se piden de nuevo abajo */ }
-ipcRenderer.invoke("ajustes").then((a) => { ajustes = a; ponerTopeFps(); revisar(); }).catch(() => {});
-ipcRenderer.on("ajustes", (e, a) => { ajustes = a; ponerTopeFps(); ponerEscala(); limpiarVos(); mostrarSilenciados(); revisar(); });
+ipcRenderer.invoke("ajustes").then((a) => { ajustes = a; revisar(); }).catch(() => {});
+ipcRenderer.on("ajustes", (e, a) => { ajustes = a; ponerEscala(); limpiarVos(); mostrarSilenciados(); revisar(); });
 
-// ---------- gráficos: escala de resolución y límite de FPS ----------
-// La escala es la misma opción «Resolution Scaling» de Haxball (localStorage resolution_scale): se deja antes de que
-// Haxball arranque, así que vale desde que se abre. El límite de FPS sólo frena cada cuánto se dibuja la cancha:
-// la física y el juego siguen igual.
+// ---------- gráficos: escala de resolución ----------
+// Es la misma opción «Resolution Scaling» de Haxball (localStorage resolution_scale): se deja antes de que
+// Haxball arranque, así que vale desde que se abre.
 function ponerEscala() {
   try { localStorage.setItem("resolution_scale", String(Number(ajustes.escala) || 1)); } catch { /* sin almacenamiento */ }
 }
 ponerEscala();
-const topeInicial = () => (typeof ajustes.fpsLimite === "number" ? ajustes.fpsLimite : 0);
-try {
-  webFrame.executeJavaScript(`(() => {
-    if (window.__riverFps) return;
-    // Con tope, los cuadros se piden con un reloj propio (no con el requestAnimationFrame de Chromium, que sin cambios
-    // en pantalla baja a 60): todo lo que pidió cuadro se dibuja junto, cada 1000/tope ms. Sin tope, el de siempre.
-    const raf = window.requestAnimationFrame.bind(window), caf = window.cancelAnimationFrame.bind(window);
-    let tope = 0, intervalo = 0, proximo = 0, reloj = null, sig = 1e9, lote = new Map();
-    function correr() {
-      reloj = null;
-      const t = performance.now();
-      proximo = t - proximo > intervalo ? t + intervalo : proximo + intervalo;
-      const ahora = lote; lote = new Map();
-      for (const cb of ahora.values()) { try { cb(t); } catch (e) { setTimeout(() => { throw e; }); } }
-    }
-    function programar() {
-      if (reloj !== null || !lote.size) return;
-      reloj = setTimeout(correr, Math.max(0, proximo - performance.now()));
-    }
-    window.__riverFps = (n) => {
-      tope = Number(n) || 0; intervalo = tope ? 1000 / tope : 0; proximo = 0;
-      if (!tope && lote.size) { const quedan = lote; lote = new Map(); clearTimeout(reloj); reloj = null; for (const cb of quedan.values()) raf(cb); }
-    };
-    addEventListener("river-fps", (e) => window.__riverFps(e.detail));
-    window.requestAnimationFrame = function (cb) {
-      if (!tope) return raf(cb);
-      const id = sig++;
-      lote.set(id, cb);
-      programar();
-      return id;
-    };
-    window.cancelAnimationFrame = function (id) {
-      if (id >= 1e9) lote.delete(id); else caf(id);
-    };
-    window.__riverFps(${topeInicial()});
-  })();`);
-} catch { /* sin tope: Haxball dibuja como siempre */ }
-function ponerTopeFps() {
-  try { window.dispatchEvent(new CustomEvent("river-fps", { detail: topeInicial() })); } catch { /* todavía no */ }
-}
 ipcRenderer.on("festejo", (e, { tipo }) => { if (document.querySelector("canvas") || listasDeLaSala().length) festejar(tipo, true); });
 
 const avisar = (evento) => ipcRenderer.send("juego", evento);

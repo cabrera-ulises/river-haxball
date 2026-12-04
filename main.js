@@ -15,10 +15,10 @@ const PAGINA = "https://cabrera-ulises.github.io/rivercamp";
 const DATOS_CLUB = process.env.RIVERHAX_DATOS || `${PAGINA}/datos.json`;  // lo que publica River Bot para la página
 const HEADLESS = process.env.RIVERHAX_HEADLESS || "https://www.haxball.com/headless";  // la página oficial para hostear
 
-// ---------- ajustes (se leen antes de arrancar: los FPS ilimitados se prenden al iniciar) ----------
+// ---------- ajustes ----------
 const AJUSTES_BASE = {
   discordPresencia: true, discordAppId: "", discordMostrarSala: false,
-  fuegosBienvenida: true, festejoGol: true, pirotecnia: true, fpsLimite: "monitor", escala: 1,
+  fuegosBienvenida: true, festejoGol: true, pirotecnia: true, escala: 1,
   carpetaBot: "", nickManual: "", marcarVos: true, salasRecientes: [], sinAnuncios: true,
   salasFavoritas: [], avisosPartido: true, clips: true, arrancarConWindows: false, tema: "noche", silenciados: [],
   atajosChat: [{ atajo: "/e", texto: "/extrapolation" }, { atajo: ";vr", texto: "VAMOS RIVER" }],
@@ -38,20 +38,12 @@ const FILTRO_ANUNCIOS = { urls: REDES_DE_ANUNCIOS.map((d) => `*://*.${d}/*`) };
 const RUTA_AJUSTES = path.join(app.getPath("userData"), "ajustes.json");
 let ajustes = { ...AJUSTES_BASE };
 try { ajustes = { ...AJUSTES_BASE, ...JSON.parse(fs.readFileSync(RUTA_AJUSTES, "utf8")) }; } catch { /* primera vez */ }
-// los ajustes de gráficos de antes (preset + FPS ilimitados) pasan a los de ahora (límite de FPS)
-if (ajustes.fpsIlimitados !== undefined) ajustes.fpsLimite = ajustes.fpsIlimitados ? "sin" : "monitor";
-delete ajustes.fpsIlimitados; delete ajustes.preset;
-const FPS_LIMITES = ["monitor", 60, 120, 144, 240, "sin"];
-if (!FPS_LIMITES.includes(ajustes.fpsLimite)) ajustes.fpsLimite = "monitor";
+// Ya no hay límite de FPS: Chromium sin tope de cuadros (disable-frame-rate-limit + disable-gpu-vsync) hacía que las
+// teclas llegaran con segundos de delay. La cancha se dibuja siempre a la par del monitor.
+delete ajustes.fpsIlimitados; delete ajustes.preset; delete ajustes.fpsLimite;
 if (![1, 0.75, 0.5].includes(ajustes.escala)) ajustes.escala = 1;
-// Con un límite que no sea «el del monitor», Chromium se arranca sin tope de cuadros y el tope lo pone preload-juego.js.
-const FPS_AL_ARRANCAR = ajustes.fpsLimite !== "monitor";
 // Lo recomienda la wiki del headless de Haxball: sin esto a algunos jugadores les cuesta conectarse a la sala que hostea la PC
 app.commandLine.appendSwitch("disable-features", "WebRtcHideLocalIpsWithMdns");
-if (FPS_AL_ARRANCAR) {
-  app.commandLine.appendSwitch("disable-frame-rate-limit");
-  app.commandLine.appendSwitch("disable-gpu-vsync");
-}
 const guardarAjustes = () => { try { fs.writeFileSync(RUTA_AJUSTES, JSON.stringify(ajustes, null, 2)); } catch { /* no es grave */ } };
 
 let ventana = null, interfaz = null, juego = null, panelAbierto = false, pantallaCompleta = false;
@@ -288,8 +280,8 @@ function crearVentana() {
 }
 
 // ---------- lo que piden la interfaz y el juego ----------
-ipcMain.handle("ajustes", () => ({ ...ajustes, fpsActivos: FPS_AL_ARRANCAR }));
-ipcMain.on("ajustes-ya", (e) => { e.returnValue = { ...ajustes, fpsActivos: FPS_AL_ARRANCAR }; });  // el juego, antes de que arranque Haxball
+ipcMain.handle("ajustes", () => ({ ...ajustes }));
+ipcMain.on("ajustes-ya", (e) => { e.returnValue = { ...ajustes }; });  // el juego, antes de que arranque Haxball
 ipcMain.handle("version", () => app.getVersion());
 ipcMain.handle("guardar-ajustes", (e, cambios) => {
   Object.assign(ajustes, cambios);
@@ -297,7 +289,7 @@ ipcMain.handle("guardar-ajustes", (e, cambios) => {
   if (["discordPresencia", "discordAppId", "discordMostrarSala"].some((k) => k in cambios)) configurarDiscord();
   if ("arrancarConWindows" in cambios) ponerArranque();
   aLosMarcos("ajustes", ajustes);
-  return { ...ajustes, fpsActivos: FPS_AL_ARRANCAR };
+  return { ...ajustes };
 });
 ipcMain.handle("abrir-carpeta", () => { fs.mkdirSync(carpetaBase(), { recursive: true }); return shell.openPath(carpetaBase()); });
 ipcMain.handle("estado-bot", () => estadoBot());
@@ -336,7 +328,6 @@ ipcMain.handle("favorita", (e, codigo) => {
   return ajustes;
 });
 ipcMain.handle("auth", (e, accion) => manejarAuth(accion));
-ipcMain.handle("reiniciar-app", () => { app.relaunch(); app.exit(0); });
 ipcMain.handle("probar-festejo", (e, tipo) => aLosMarcos("festejo", { tipo }));
 ipcMain.handle("diagnostico", async () => {
   // Guarda cómo arma Haxball la pantalla (HTML) y qué dibuja en la cancha durante unos segundos.

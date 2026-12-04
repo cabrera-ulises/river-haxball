@@ -40,8 +40,6 @@ igual que en Haxball normal.
   - **Calidad gráfica**: **Alta** (fuegos al entrar y festejo con pirotecnia), **Media** (sin pirotecnia: sólo la
     banda de River con «GOL») y **Baja** (sin efectos de River). Los efectos se dibujan en una capa transparente:
     no tapan ningún clic.
-  - **Límite de FPS**: Monitor, 60, 120, 144, 240 o Sin límite. Pasar de «Monitor» a otro (o al revés) se aplica al
-    reiniciar la app; entre números, al instante. Sólo cambia cada cuánto se dibuja la cancha, no el juego.
   - **Escala de resolución**: 100%, 75% o 50% (la misma de los ajustes de Haxball; se aplica al abrir la app).
 - **River Bot**: estado y botones para prender, reiniciar, apagar o abrir su ventana.
   Si la app de River Bot no está abierta, «Prender» la abre (con su pantalla de carga) y «Abrir ventana» la abre y muestra la ventana.
@@ -75,7 +73,7 @@ cerrarla. La versión que tenés se ve abajo del escudo, en la barra de la izqui
 
 1. Hace falta **Node.js** (ya lo tenés por el analizador de recs).
 2. Doble clic en **`armar_app.bat`**. La primera vez baja Electron y tarda unos minutos.
-3. En `dist` queda **`River-Haxball-Setup-1.7.3.exe`**: instalalo y te deja el acceso directo en el escritorio.
+3. En `dist` queda **`River-Haxball-Setup-1.7.4.exe`**: instalalo y te deja el acceso directo en el escritorio.
    Windows puede decir "protegió su PC" porque no está firmada: «Más información» → «Ejecutar de todas formas».
 
 Para probar cambios sin instalar: `probar_app.bat`.

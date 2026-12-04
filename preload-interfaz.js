@@ -13,7 +13,6 @@ contextBridge.exposeInMainWorld("river", {
   panel: (abierto) => ipcRenderer.invoke("panel", abierto),
   enfocarJuego: () => ipcRenderer.invoke("enfocar-juego"),
   paginaClub: () => ipcRenderer.invoke("pagina-club"),
-  reiniciarApp: () => ipcRenderer.invoke("reiniciar-app"),
   probarFestejo: (tipo) => ipcRenderer.invoke("probar-festejo", tipo),
   diagnostico: () => ipcRenderer.invoke("diagnostico"),
   estadoDiscord: () => ipcRenderer.invoke("estado-discord"),

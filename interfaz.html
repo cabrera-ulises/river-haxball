@@ -301,7 +301,7 @@ body[data-tema=rojo] .nav .punto{border-color:#c4050f}
     </section>
 
     <!-- GRÁFICOS -->
-    <section class="seccion" data-seccion="graficos" data-titulo="Gráficos" data-sub="Calidad, FPS y resolución.">
+    <section class="seccion" data-seccion="graficos" data-titulo="Gráficos" data-sub="Calidad y resolución.">
       <h3 style="margin-top:0">Calidad gráfica</h3>
       <div class="presets" id="calidades">
         <button class="preset" data-calidad="alta"><span class="marca"></span><span><b>Alta</b><small>Fuegos al entrar a la sala y festejo con pirotecnia en cada gol de tu equipo.</small></span></button>
@@ -310,18 +310,11 @@ body[data-tema=rojo] .nav .punto{border-color:#c4050f}
       </div>
       <h3>Rendimiento</h3>
       <div class="tarjeta" style="padding:0 16px">
-        <div class="opcion-col"><span class="txt"><b>Límite de FPS</b><small>«Monitor» va a la par de tu pantalla. Más alto o «Sin límite» usa más la placa de video.</small></span>
-          <div class="elegir" id="fpsLimite" role="group" aria-label="Límite de FPS">
-            <button class="chip" data-fps="monitor">Monitor</button><button class="chip" data-fps="60">60</button>
-            <button class="chip" data-fps="120">120</button><button class="chip" data-fps="144">144</button>
-            <button class="chip" data-fps="240">240</button>
-            <button class="chip" data-fps="sin">Sin límite</button></div></div>
         <div class="opcion-col"><span class="txt"><b>Escala de resolución</b><small>Dibuja la cancha con menos píxeles: más FPS en las PCs justas. Es la misma de los ajustes de Haxball y se aplica la próxima vez que abras River Haxball.</small></span>
           <div class="elegir" id="escala" role="group" aria-label="Escala de resolución">
             <button class="chip" data-escala="1">100%</button><button class="chip" data-escala="0.75">75%</button>
             <button class="chip" data-escala="0.5">50%</button></div></div>
       </div>
-      <div class="reiniciar" id="avisoReiniciar"><span>Este cambio de FPS se aplica al reiniciar River Haxball.</span><button class="btn chico rojo" id="reiniciarApp">Reiniciar</button></div>
       <h3>A tu medida</h3>
       <div class="tarjeta" style="padding:4px 16px">
         <label class="opcion"><span class="txt"><b>Fuegos artificiales de bienvenida</b><small>Al entrar a una sala.</small></span>
@@ -483,9 +476,7 @@ function pintarAjustes() {
   if (document.activeElement !== $("optNick")) $("optNick").value = aj.nickManual || "";
   const calidad = Object.keys(CALIDADES).find((k) => Object.entries(CALIDADES[k]).every(([c, v]) => (aj[c] !== false) === v));
   document.querySelectorAll("#calidades .preset").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.calidad === calidad)));
-  document.querySelectorAll("#fpsLimite .chip").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.fps === String(aj.fpsLimite))));
   document.querySelectorAll("#escala .chip").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.escala) === Number(aj.escala || 1))));
-  $("avisoReiniciar").classList.toggle("visible", (aj.fpsLimite !== "monitor") !== aj.fpsActivos);
   document.body.dataset.tema = aj.tema || "noche";
   document.querySelectorAll(".tema").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tema === (aj.tema || "noche"))));
   $("optAvisos").checked = aj.avisosPartido !== false; $("optClips").checked = aj.clips !== false; $("optArranque").checked = !!aj.arrancarConWindows;
@@ -545,15 +536,12 @@ async function pintarProximo() {
 }
 $("optVos").onchange = (e) => guardar({ marcarVos: e.target.checked });
 $("optAnuncios").onchange = (e) => guardar({ sinAnuncios: e.target.checked });
-document.querySelectorAll("#fpsLimite .chip").forEach((b) => (b.onclick = () =>
-  guardar({ fpsLimite: /^\d+$/.test(b.dataset.fps) ? Number(b.dataset.fps) : b.dataset.fps })));
 document.querySelectorAll("#escala .chip").forEach((b) => (b.onclick = () => guardar({ escala: Number(b.dataset.escala) })));
 $("optPirotecnia").onchange = (e) => guardar({ pirotecnia: e.target.checked });
 $("optFuegos").onchange = (e) => guardar({ fuegosBienvenida: e.target.checked });
 $("optFestejo").onchange = (e) => guardar({ festejoGol: e.target.checked });
 $("optNick").onchange = (e) => guardar({ nickManual: e.target.value.trim() });
 document.querySelectorAll("#calidades .preset").forEach((b) => (b.onclick = () => guardar(CALIDADES[b.dataset.calidad])));
-$("reiniciarApp").onclick = () => river.reiniciarApp();
 $("optAvisos").onchange = (e) => guardar({ avisosPartido: e.target.checked });
 $("optClips").onchange = (e) => guardar({ clips: e.target.checked });
 $("verClips").onclick = () => river.abrirClips();
