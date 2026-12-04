@@ -47,7 +47,7 @@ if (![1, 0.75, 0.5].includes(ajustes.escala)) ajustes.escala = 1;
 app.commandLine.appendSwitch("disable-features", "WebRtcHideLocalIpsWithMdns");
 const guardarAjustes = () => { try { fs.writeFileSync(RUTA_AJUSTES, JSON.stringify(ajustes, null, 2)); } catch { /* no es grave */ } };
 
-let ventana = null, interfaz = null, juego = null, panelAbierto = false, pantallaCompleta = false;
+let ventana = null, interfaz = null, juego = null, panelAbierto = false, pantallaCompleta = false, visorAbierto = false;
 let bandeja = null;  // el escudo al lado del reloj (si River Haxball arranca con Windows)
 const RECURSO = (n) => path.join(__dirname, "recursos", n);
 app.setAppUserModelId?.("ar.rivercamp5.riverhaxball");  // sin esto Windows no muestra las notificaciones
@@ -188,7 +188,7 @@ async function abrirRiverBot(verVentana) {
 function acomodar() {
   const [ancho, alto] = ventana.getContentSize();
   const izquierda = pantallaCompleta ? 0 : RIEL;
-  const anchoInterfaz = cartelAbierto ? ancho : pantallaCompleta ? 0 : (panelAbierto ? RIEL + PANEL : RIEL);
+  const anchoInterfaz = cartelAbierto || visorAbierto ? ancho : pantallaCompleta ? 0 : (panelAbierto ? RIEL + PANEL : RIEL);
   interfaz.setBounds({ x: 0, y: 0, width: anchoInterfaz, height: alto });
   juego.setBounds({ x: izquierda, y: 0, width: Math.max(0, ancho - izquierda), height: alto });
   aLosMarcos("riel", izquierda);  // los menús de Haxball se corren para quedar centrados en la ventana, no al lado de la barra
@@ -717,12 +717,39 @@ ipcMain.on("clip-datos", (e, clip) => {
     segundos = pedazos.length ? Math.round((pedazos[pedazos.length - 1].ts + pedazos[pedazos.length - 1].dur) / 1e6) : 0;
     ok = true;
     if (process.env.RIVERHAX_DEBUG) console.log("[clip]", archivo, pedazos.length, segundos);
+    interfaz?.webContents.send("clip-nuevo");
   } catch (err) {
     console.error("No pude armar el clip:", err);
   }
   try { e.senderFrame?.send("clip-listo", { ok, segundos }); } catch { /* el marco se fue */ }
 });
 ipcMain.handle("abrir-clips", () => { fs.mkdirSync(carpetaClips(), { recursive: true }); return shell.openPath(carpetaClips()); });
+// ---------- el visor de clips: verlos sin abrir la carpeta ----------
+// La interfaz ocupa toda la ventana mientras el visor está abierto (como el cartel de versión nueva).
+ipcMain.handle("visor", (e, abierto) => { visorAbierto = !!abierto; acomodar(); if (!abierto) juego?.webContents.focus(); });
+const clipDe = (nombre) => {
+  const base = path.basename(String(nombre || ""));
+  return /\.mp4$/i.test(base) ? path.join(carpetaClips(), base) : null;
+};
+ipcMain.handle("clips", () => {
+  try {
+    return fs.readdirSync(carpetaClips()).filter((n) => /\.mp4$/i.test(n)).map((nombre) => {
+      const ruta = path.join(carpetaClips(), nombre), st = fs.statSync(ruta);
+      return { nombre, url: require("url").pathToFileURL(ruta).href, tam: st.size, fecha: st.mtimeMs };
+    }).sort((a, b) => b.fecha - a.fecha).slice(0, 300);
+  } catch { return []; }
+});
+ipcMain.handle("clip-carpeta", (e, nombre) => { const r = clipDe(nombre); if (r && fs.existsSync(r)) shell.showItemInFolder(r); });
+ipcMain.handle("clip-borrar", async (e, nombre) => {
+  const r = clipDe(nombre);
+  if (!r || !fs.existsSync(r)) return false;
+  try { await shell.trashItem(r); return true; } catch { return false; }  // a la papelera: se puede recuperar
+});
+ipcMain.on("ver-clips", (e) => {
+  if (!juego || e.sender !== juego.webContents) return;
+  mostrarVentana();
+  interfaz?.webContents.send("abrir-visor");
+});
 ipcMain.handle("cerrar-sala", async () => { await cerrarSala(); return true; });
 ipcMain.handle("sala-actual", () => sala);
 ipcMain.handle("copiar", (e, texto) => { clipboard.writeText(String(texto || "").slice(0, 500)); return true; });

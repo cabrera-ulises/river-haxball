@@ -61,7 +61,7 @@ const abrirPagina = () => ipcRenderer.invoke("pagina-club").catch(() => {});
 // para entrar y los botones de Haxball siguen siendo los de Haxball.
 const SALAS_CSS = `
 .roomlist-view{flex-direction:row!important;gap:18px}
-.roomlist-view>.dialog{width:min(900px,calc(100vw - var(--rv-riel) - 400px))!important;max-width:none!important;min-width:560px;
+.roomlist-view>.dialog{position:relative!important;width:min(900px,calc(100vw - var(--rv-riel) - 400px))!important;max-width:none!important;min-width:560px;
   height:min(800px,calc(100vh - 36px))!important;max-height:none!important;padding:18px 20px 16px!important;box-sizing:border-box}
 @media (max-width:1060px){.roomlist-view>.dialog{width:min(900px,calc(100vw - var(--rv-riel) - 30px))!important}.rv-costado{display:none!important}}
 .roomlist-view>.dialog>p:not([data-hook]){display:none!important}
@@ -98,12 +98,29 @@ const SALAS_CSS = `
 .rv-pestanas button:hover{color:var(--rv-blanco)}
 .rv-pestanas button[aria-selected=true]{color:var(--rv-blanco);border-bottom-color:var(--rv-rojo)}
 .rv-pestanas b{font:600 12px var(--rv-letra);color:var(--rv-rojo);margin-left:5px;vertical-align:1px}
-.rv-fila{display:flex;gap:10px;align-items:center}
-.rv-chips{display:flex;flex-wrap:wrap;gap:6px;flex:1}
-.rv-chips button{all:unset;border-radius:15px!important;cursor:pointer;height:30px;padding:0 12px;background:var(--rv-tarjeta2)!important;color:var(--rv-gris);
-  font:600 12.5px/30px var(--rv-letra)}
-.rv-chips button:hover{background:var(--rv-hover)!important;color:var(--rv-blanco)}
-.rv-chips button[aria-pressed=true]{background:var(--rv-rojo)!important;color:#fff}
+.rv-fila{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.rv-fila2{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.rv-filtros{display:flex;flex-wrap:wrap;gap:6px;flex:1;align-items:center}
+.rv-filtros>button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:9px!important;
+  background:var(--rv-tarjeta2)!important;color:var(--rv-gris);font:600 12.5px var(--rv-letra);border:1px solid transparent;white-space:nowrap}
+.rv-filtros>button:hover{background:var(--rv-hover)!important;color:var(--rv-blanco)}
+.rv-filtros>button::after{content:"";width:7px;height:7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:translateY(-2px) rotate(45deg);opacity:.7}
+.rv-filtros>button.activo{background:rgba(227,6,19,.16)!important;border-color:var(--rv-rojo);color:var(--rv-blanco)}
+.rv-filtros>button.activo b{color:#ff6b73;font-weight:700}
+.rv-filtros>button.rv-limpiar{background:none!important;color:var(--rv-gris2);padding:0 6px}
+.rv-filtros>button.rv-limpiar::after{display:none}
+.rv-filtros>button.rv-limpiar:hover{color:var(--rv-blanco)}
+.rv-menu{position:absolute;z-index:50;min-width:200px;max-height:320px;overflow-y:auto;padding:6px;border-radius:12px;background:var(--rv-tarjeta);
+  border:1px solid var(--rv-linea);box-shadow:0 16px 40px rgba(0,0,0,.6);font-family:var(--rv-letra);scrollbar-width:thin}
+.rv-menu p{margin:4px 8px 6px;font:700 10.5px var(--rv-letra);letter-spacing:1.3px;text-transform:uppercase;color:var(--rv-gris2)}
+.rv-menu button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;height:34px;padding:0 10px;
+  border-radius:8px!important;color:var(--rv-blanco);font:500 13px var(--rv-letra);background:none!important}
+.rv-menu button:hover{background:var(--rv-tarjeta2)!important}
+.rv-menu button[aria-pressed=true]{background:rgba(227,6,19,.18)!important}
+.rv-menu button span{flex:1}
+.rv-menu button small{color:var(--rv-gris2);font-size:12px;font-variant-numeric:tabular-nums}
+.rv-menu button[aria-pressed=true] small{color:#ff6b73}
+.rv-menu button:disabled{opacity:.4;cursor:default}
 .rv-buscar{position:relative;width:230px;flex:none}
 .rv-buscar input{width:100%;height:34px;box-sizing:border-box;padding:0 34px 0 12px;background:var(--rv-negro)!important;
   border:1px solid var(--rv-linea)!important;border-radius:9px;color:var(--rv-blanco);font:13px var(--rv-letra);outline:none}
@@ -178,32 +195,45 @@ tr:not(.rv-clave) td[data-hook=pass]::before{content:"·";font-size:16px;color:v
 .rv-club .rv-miembros span::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--rv-gris2)}
 .rv-club .rv-miembros .rv-en-linea::before{background:var(--rv-verde)}
 .rv-descripcion{margin:8px 0 0;font-size:12.5px;line-height:1.45;color:var(--rv-gris)}
-.rv-club .rv-botones{display:flex;gap:8px;padding:0 16px 16px}
+.rv-club .rv-botones{display:flex;flex-direction:column;gap:8px;padding:0 16px 16px}
+.rv-club .rv-botones .rv-boton{white-space:nowrap}
 .rv-club .rv-botones .rv-boton{flex:1}
 
-.roomlist-view .filters{display:flex!important;gap:6px;margin-top:8px}
-.roomlist-view .filters .bool{font-size:0!important;display:inline-flex!important;align-items:center;gap:6px;height:28px;padding:0 10px!important}
-.roomlist-view .filters .bool::before{font:12.5px var(--rv-letra);color:var(--rv-gris)}
-.roomlist-view .filters .bool i{font-size:12px!important}
+.roomlist-view .filters{display:flex!important;gap:16px;margin:0!important;padding:0!important}
+.roomlist-view .filters .bool{font-size:0!important;display:inline-flex!important;align-items:center;gap:8px;height:28px;padding:0!important;
+  background:none!important;cursor:pointer;user-select:none}
+.roomlist-view .filters .bool:hover{background:none!important}
+.roomlist-view .filters .bool::before{order:2;font:13px var(--rv-letra);color:var(--rv-blanco)}
+.roomlist-view .filters .bool i{order:1;width:15px;height:15px;box-sizing:border-box;border-radius:4px;display:grid!important;place-items:center;
+  font-size:10px!important;line-height:1!important;margin:0!important;border:1.5px solid var(--rv-gris2)}
+.roomlist-view .filters .bool i.icon-ok{background:var(--rv-rojo);border-color:var(--rv-rojo);color:#fff}
+.roomlist-view .filters .bool i.icon-cancel{color:transparent}
+.roomlist-view .filters .bool i::before{margin:0!important;width:auto!important}
 .roomlist-view .filters [data-hook=fil-pass]::before{content:"Con clave"}
 .roomlist-view .filters [data-hook=fil-full]::before{content:"Llenas"}
 .roomlist-view .filters [data-hook=fil-empty]::before{content:"Vacías"}
 `;
 
-const CHIPS_SALAS = [
-  ["todas", "Todas", null],
-  ["oficina", "Oficina", /oficina|\bofi\b/],
-  ["x3", "x3", /\bx\s?3\b|\b3\s?v(?:s)?\s?3\b/],
-  ["x4", "x4", /\bx\s?4\b|\b4\s?v(?:s)?\s?4\b/],
-  ["x5", "x5", /\bx\s?5\b|\b5\s?v(?:s)?\s?5\b/],
-  ["1v1", "1v1", /\b1\s?v(?:s)?\s?1\b|\bx\s?1\b/],
-  ["futsal", "Futsal", /futsal/],
-  ["real", "Real Soccer", /real\s?soccer/],
-  ["river", "River", /river|\bcarp\b/],
+// los filtros de arriba de la lista: uno por grupo (se combinan). Se buscan en el nombre de la sala ya «normalizado»
+// (minúsculas, sin acentos y con las letras raras pasadas a comunes: «𝐎𝐅𝐈𝐂𝐈𝐍𝐀» → «oficina», «Ñandutí» → «nanduti»).
+const v = (n) => new RegExp(`\\b${n}\\s?v(?:s)?\\s?${n}\\b|\\bx\\s?${n}\\b|\\b${n}\\s?x\\s?${n}\\b`);
+const GRUPOS_SALAS = [
+  { id: "modo", nombre: "Modalidad", opciones: [["1v1", v(1)], ["x2", v(2)], ["x3", v(3)], ["x4", v(4)], ["x5", v(5)], ["x6", v(6)], ["x7", v(7)]] },
+  { id: "fija", nombre: "Salas 24/7", opciones: [
+    ["Oficina", /oficina|\bofi\b/], ["Sanguchito", /sangu|🥪|🍞/], ["Sindicato del Hax", /sindicato|\bsdh\b/], ["Cuacki", /cuac?ki/],
+    ["AHA", /\baha\b/], ["Kenny Bell", /kenny/], ["HaxArg", /haxarg|\bhax\s?arg\b/], ["Yeah", /\byeah\b/], ["Trueno", /trueno/],
+    ["ÑandutíHax", /nanduti/], ["River", /river|\bcarp\b/]] },
+  { id: "nivel", nombre: "Nivel", opciones: [
+    ["Pts ban", /\bpts?\s*ban/], ["Petes ban", /\bpetes?\s*ban/], ["Malos ban", /\bmalos?\s*ban/], ["Flotas ban", /\bflotas?\s*ban/],
+    ["Juegan todos", /juegan\s*todos/]] },
+  { id: "cancha", nombre: "Cancha", opciones: [
+    ["Futsal", (n) => /futsal/.test(n) && !/real\s?futsal/.test(n)], ["Real Futsal", /real\s?futsal/], ["Real Soccer", /real\s?soccer|\brs\b/],
+    ["Big", /\bbig\b/], ["Classic", /classic|clasica/]] },
 ];
+const pasa = (regla, n) => (typeof regla === "function" ? regla(n) : regla.test(n));
 const SIN_TEXTO = { settings: "Ajustes" };  // sólo el ícono (el nombre queda de ayuda al pasar el mouse)
 const TEXTOS_SALAS = { refresh: "Actualizar", join: "Entrar", create: "Crear sala", settings: "Ajustes", changenick: "Cambiar nick" };
-const salasVista = { pestana: "todas", chip: "todas", busqueda: "", cambio: 0, filtrada: -1 };
+const salasVista = { pestana: "todas", filtros: {}, busqueda: "", cambio: 0, filtrada: -1 };
 
 const normal = (t) => String(t || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const favoritasSalas = () => new Set((ajustes.favoritasLista || []).map(normal));
@@ -241,11 +271,18 @@ function prepararFila(tr) {
   }
 }
 
-function filaVisible(tr, favs, ultimas, regla, busqueda) {
+function reglaDe(grupo, opcion) {
+  return GRUPOS_SALAS.find((g) => g.id === grupo)?.opciones.find(([o]) => o === opcion)?.[1] || null;
+}
+function filaVisible(tr, favs, ultimas, busqueda, sinGrupo) {
   const n = tr.dataset.rvNombre || "";
   if (salasVista.pestana === "favoritas" && !favs.has(n)) return false;
   if (salasVista.pestana === "ultimas" && !ultimas.has(n)) return false;
-  if (regla && !regla.test(n)) return false;
+  for (const [grupo, opcion] of Object.entries(salasVista.filtros)) {
+    if (grupo === sinGrupo || !opcion) continue;
+    const regla = reglaDe(grupo, opcion);
+    if (regla && !pasa(regla, n)) return false;
+  }
   if (busqueda && !n.includes(busqueda)) return false;
   return true;
 }
@@ -256,19 +293,27 @@ function armarBarraSalas(dialogo) {
   barra.innerHTML = `<div class="rv-pestanas" role="tablist">
       <button data-p="todas" role="tab">Todas<b></b></button><button data-p="favoritas" role="tab">Favoritas<b></b></button>
       <button data-p="ultimas" role="tab">Últimas visitadas</button></div>
-    <div class="rv-fila"><div class="rv-chips"></div>
-      <label class="rv-buscar"><input type="text" placeholder="Buscar sala…" spellcheck="false"><kbd>/</kbd></label></div>`;
-  const chips = barra.querySelector(".rv-chips");
-  for (const [id, texto] of CHIPS_SALAS) {
+    <div class="rv-fila"><div class="rv-filtros"></div>
+      <label class="rv-buscar"><input type="text" placeholder="Buscar sala…" spellcheck="false"><kbd>/</kbd></label></div>
+    <div class="rv-fila2"></div>`;
+  const filtros = barra.querySelector(".rv-filtros");
+  for (const g of GRUPOS_SALAS) {
     const b = document.createElement("button");
-    b.dataset.c = id;
-    b.textContent = texto;
-    chips.appendChild(b);
+    b.dataset.g = g.id;
+    filtros.appendChild(b);
   }
+  const limpiar = document.createElement("button");
+  limpiar.className = "rv-limpiar";
+  limpiar.textContent = "Limpiar";
+  filtros.appendChild(limpiar);
+  // las casillas de Haxball (con clave, llenas, vacías) suben acá, al lado de los filtros (siguen siendo las de Haxball)
+  const casillas = dialogo.querySelector(".list .filters");
+  if (casillas) barra.querySelector(".rv-fila2").appendChild(casillas);
   barra.addEventListener("click", (e) => {
-    const p = e.target.closest("[data-p]"), c = e.target.closest("[data-c]");
-    if (p) salasVista.pestana = p.dataset.p;
-    else if (c) salasVista.chip = c.dataset.c;
+    const p = e.target.closest("[data-p]"), g = e.target.closest("[data-g]");
+    if (p) { salasVista.pestana = p.dataset.p; cerrarMenuSalas(); }
+    else if (g) return abrirMenuSalas(g, dialogo);
+    else if (e.target.closest(".rv-limpiar")) { salasVista.filtros = {}; cerrarMenuSalas(); }
     else return;
     salasVista.cambio++;
     mejorarSalas();
@@ -313,6 +358,42 @@ function armarBarraSalas(dialogo) {
   ["Nombre", "Jug.", "", "Dist."].forEach((t, i) => { if (cabecera[i]) cabecera[i].textContent = t; });
 }
 
+// el menú de un filtro: sus opciones con cuántas salas hay de cada una (con los demás filtros que ya elegiste)
+function cerrarMenuSalas() { document.querySelector(".rv-menu")?.remove(); }
+function abrirMenuSalas(boton, dialogo) {
+  const yaAbierto = document.querySelector(`.rv-menu[data-g="${boton.dataset.g}"]`);
+  cerrarMenuSalas();
+  if (yaAbierto) return;
+  const g = GRUPOS_SALAS.find((x) => x.id === boton.dataset.g);
+  const filas = [...dialogo.querySelectorAll('tbody[data-hook="list"] > tr')];
+  const favs = favoritasSalas(), ultimas = ultimasSalas();
+  const base = filas.filter((tr) => filaVisible(tr, favs, ultimas, salasVista.busqueda, g.id)).map((tr) => tr.dataset.rvNombre || "");
+  const menu = document.createElement("div");
+  menu.className = "rv-menu";
+  menu.dataset.g = g.id;
+  menu.innerHTML = `<p>${escapar(g.nombre)}</p>` + g.opciones.map(([op, regla]) => {
+    const cuantas = base.filter((n) => pasa(regla, n)).length;
+    return `<button data-op="${escapar(op)}" aria-pressed="${salasVista.filtros[g.id] === op}" ${cuantas ? "" : "disabled"}>
+      <span>${escapar(op)}</span><small>${cuantas}</small></button>`;
+  }).join("");
+  menu.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-op]");
+    if (!b || b.disabled) return;
+    salasVista.filtros[g.id] = salasVista.filtros[g.id] === b.dataset.op ? null : b.dataset.op;
+    salasVista.cambio++;
+    cerrarMenuSalas();
+    mejorarSalas();
+  });
+  dialogo.appendChild(menu);
+  const caja = dialogo.getBoundingClientRect(), r = boton.getBoundingClientRect();
+  menu.style.left = `${r.left - caja.left}px`;
+  menu.style.top = `${r.bottom - caja.top + 6}px`;
+}
+document.addEventListener("mousedown", (e) => {
+  if (!e.target.closest?.(".rv-menu, .rv-filtros [data-g]")) cerrarMenuSalas();
+}, true);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrarMenuSalas(); });
+
 function mejorarSalas() {
   const vista = document.querySelector(".roomlist-view");
   const dialogo = vista?.querySelector(":scope > .dialog");
@@ -327,19 +408,24 @@ function mejorarSalas() {
   const firma = `${salasVista.cambio}|${filas.length}|${[...favs].join("\u0001")}|${[...ultimas].join("\u0001")}`;
   if (!nuevas && firma === salasVista.filtrada) return;
   salasVista.filtrada = firma;
-  const regla = CHIPS_SALAS.find(([id]) => id === salasVista.chip)?.[2] || null;
   let visibles = 0, jugadores = 0, enFavs = 0;
   for (const tr of filas) {
     const fav = favs.has(tr.dataset.rvNombre);
     tr.classList.toggle("rv-fav", fav);
     if (fav) enFavs++;
-    const ver = filaVisible(tr, favs, ultimas, regla, salasVista.busqueda);
+    const ver = filaVisible(tr, favs, ultimas, salasVista.busqueda);
     tr.classList.toggle("rv-oculta", !ver);
     if (ver) visibles++;
     jugadores += Number(tr.querySelector('[data-hook="players"]')?.textContent.match(/\d+/)?.[0] || 0);
   }
   for (const b of dialogo.querySelectorAll(".rv-pestanas [data-p]")) b.setAttribute("aria-selected", String(b.dataset.p === salasVista.pestana));
-  for (const b of dialogo.querySelectorAll(".rv-chips [data-c]")) b.setAttribute("aria-pressed", String(b.dataset.c === salasVista.chip));
+  for (const b of dialogo.querySelectorAll(".rv-filtros [data-g]")) {
+    const g = GRUPOS_SALAS.find((x) => x.id === b.dataset.g), elegido = salasVista.filtros[g.id];
+    b.classList.toggle("activo", !!elegido);
+    b.innerHTML = elegido ? `${escapar(g.nombre)}: <b>${escapar(elegido)}</b>` : escapar(g.nombre);
+  }
+  const limpiar = dialogo.querySelector(".rv-limpiar");
+  if (limpiar) limpiar.hidden = !Object.values(salasVista.filtros).some(Boolean);
   const cuentaTodas = dialogo.querySelector('.rv-pestanas [data-p="todas"] b');
   if (cuentaTodas) cuentaTodas.textContent = filas.length;
   const cuentaFavs = dialogo.querySelector('.rv-pestanas [data-p="favoritas"] b');
@@ -1528,15 +1614,22 @@ window.addEventListener("keydown", (e) => {
   if (!e.repeat) ipcRenderer.send("atajo", e.key);
 }, true);
 
-function cartelito(texto) {
+function cartelito(texto, boton) {
   if (!document.body) return;
   const d = document.createElement("div");
   d.textContent = texto;
   d.style.cssText = "position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:2147483001;pointer-events:none;" +
     "background:rgba(11,11,11,.88);color:#fff;font:600 15px 'Segoe UI',Arial,sans-serif;padding:9px 16px;border-radius:10px;" +
-    "border-left:4px solid #e30613;box-shadow:0 8px 24px rgba(0,0,0,.4);transition:opacity .3s";
+    "border-left:4px solid #e30613;box-shadow:0 8px 24px rgba(0,0,0,.4);transition:opacity .3s;display:flex;align-items:center;gap:12px";
+  if (boton) {  // un botón en el cartel (sólo el botón se puede tocar: el resto no tapa el juego)
+    const b = document.createElement("button");
+    b.textContent = boton.texto;
+    b.style.cssText = "pointer-events:auto;cursor:pointer;border:0;border-radius:7px;background:#e30613;color:#fff;font:700 13px 'Segoe UI',Arial,sans-serif;padding:5px 12px";
+    b.addEventListener("click", () => { boton.accion(); d.remove(); });
+    d.appendChild(b);
+  }
   document.body.appendChild(d);
-  setTimeout(() => { d.style.opacity = "0"; setTimeout(() => d.remove(), 400); }, 2600);
+  setTimeout(() => { d.style.opacity = "0"; setTimeout(() => d.remove(), 400); }, boton ? 5000 : 2600);
 }
 
 ipcRenderer.on("clip", async () => {
@@ -1552,4 +1645,7 @@ ipcRenderer.on("clip", async () => {
     pedazos: elegidos.map((p) => ({ datos: p.datos, tipo: p.tipo, ts: p.ts - base, dur: p.dur })) });
   cartelito("🎬 Guardando el clip…");
 });
-ipcRenderer.on("clip-listo", (e, { ok, segundos }) => cartelito(ok ? `🎬 Clip guardado (${segundos} s) en Documentos\\River Haxball\\Clips` : "No pude guardar el clip"));
+ipcRenderer.on("clip-listo", (e, { ok, segundos }) => {
+  if (!ok) return cartelito("No pude guardar el clip");
+  cartelito(`🎬 Clip guardado (${segundos} s)`, { texto: "Ver", accion: () => ipcRenderer.send("ver-clips") });
+});
