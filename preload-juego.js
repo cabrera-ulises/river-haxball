@@ -621,7 +621,7 @@ function pintarNoticias() {
     lista.innerHTML = noticias.club.length ? noticias.club.map((n) => `<button class="rv-nota" data-link="${escapar(n.link || "")}">
         <p>${escapar(n.texto)}</p><small><span>${escapar(n.autor || "River Camp")}</span><span>${hace(n.ts)}</span>
         ${n.imagen ? '<span class="rv-foto">con foto</span>' : ""}</small></button>`).join("")
-      : `<p class="rv-nada">Todavía no hay noticias del club. Las que se publiquen en #noticias del Discord aparecen acá.</p>`;
+      : `<p class="rv-nada">Todavía no hay noticias del club. Lo que se publique en #anuncios del Discord aparece acá.</p>`;
   }
 }
 function pedirNoticias() {

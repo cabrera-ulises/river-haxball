@@ -44,7 +44,7 @@ igual que en Haxball normal.
   debajo, a la izquierda; tocando afuera se cierran. En pantalla completa (F11) la barra se esconde.
 - **Noticias** (a la izquierda de la lista de salas, en pantallas anchas): **River**, los títulos de los diarios de las
   últimas semanas (Google Noticias; al tocar una se abre la nota en el navegador), y **River Camp**, lo último del canal
-  #noticias del Discord (lo publica River Bot con `NOTICIAS_CHANNEL_ID`; tocar abre el mensaje en Discord).
+  #anuncios del Discord (lo publica River Bot; con `NOTICIAS_CHANNEL_ID` se usa otro canal; tocar abre el mensaje).
 - **Lista de salas**: pestañas **Todas / Favoritas / Últimas visitadas**, filtros que se combinan (**Salas 24/7** Oficina, Sanguchito, Sindicato del Hax,
   Cuacki, AHA, Kenny Bell, HaxArg, Yeah, Trueno, ÑandutíHax, River | **Modalidad** Futsal, Real Futsal, Real Soccer, Big,
   Classic, Juegan todos | **Formato** 1v1…x7), cada menú con «Todas» y cada opción con cuántas salas hay; las casillas Con clave / Llenas / Vacías arriba, más **Pts ban** (también malos, petes o flotas ban), buscador (tecla **/**), una ★ en cada sala para marcarla favorita, barra de cuánto está llena,
@@ -107,7 +107,7 @@ cerrarla. La versión que tenés se ve abajo del escudo, en la barra de la izqui
 
 1. Hace falta **Node.js** (ya lo tenés por el analizador de recs).
 2. Doble clic en **`armar_app.bat`**. La primera vez baja Electron y tarda unos minutos.
-3. En `dist` queda **`River-Haxball-Setup-1.9.0.exe`**: instalalo y te deja el acceso directo en el escritorio.
+3. En `dist` queda **`River-Haxball-Setup-1.9.1.exe`**: instalalo y te deja el acceso directo en el escritorio.
    Windows puede decir "protegió su PC" porque no está firmada: «Más información» → «Ejecutar de todas formas».
 
 Para probar cambios sin instalar: `probar_app.bat`.
