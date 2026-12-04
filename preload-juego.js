@@ -110,6 +110,7 @@ const SALAS_CSS = `
 .rv-filtros>button.activo{background:rgba(227,6,19,.16)!important;border-color:var(--rv-rojo);color:var(--rv-blanco)}
 .rv-filtros>button.activo b{color:#ff6b73;font-weight:700}
 .rv-filtros>button.rv-limpiar{background:none!important;color:var(--rv-gris2);padding:0 6px}
+.rv-raya{width:1px;height:22px;background:var(--rv-linea);margin:0 4px}
 .rv-filtros>button.rv-limpiar::after{display:none}
 .rv-filtros>button.rv-limpiar:hover{color:var(--rv-blanco)}
 .rv-menu{position:absolute;z-index:50;min-width:200px;max-height:320px;overflow-y:auto;padding:6px;border-radius:12px;background:var(--rv-tarjeta);
@@ -214,28 +215,28 @@ tr:not(.rv-clave) td[data-hook=pass]::before{content:"·";font-size:16px;color:v
 .roomlist-view .filters [data-hook=fil-pass]::before{content:"Con clave"}
 .roomlist-view .filters [data-hook=fil-full]::before{content:"Llenas"}
 .roomlist-view .filters [data-hook=fil-empty]::before{content:"Vacías"}
+.roomlist-view .filters .rv-pts::before{content:"Pts ban"}
 `;
 
 // los filtros de arriba de la lista: uno por grupo (se combinan). Se buscan en el nombre de la sala ya «normalizado»
 // (minúsculas, sin acentos y con las letras raras pasadas a comunes: «𝐎𝐅𝐈𝐂𝐈𝐍𝐀» → «oficina», «Ñandutí» → «nanduti»).
 const v = (n) => new RegExp(`\\b${n}\\s?v(?:s)?\\s?${n}\\b|\\bx\\s?${n}\\b|\\b${n}\\s?x\\s?${n}\\b`);
 const GRUPOS_SALAS = [
-  { id: "modo", nombre: "Modalidad", opciones: [["1v1", v(1)], ["x2", v(2)], ["x3", v(3)], ["x4", v(4)], ["x5", v(5)], ["x6", v(6)], ["x7", v(7)]] },
   { id: "fija", nombre: "Salas 24/7", opciones: [
     ["Oficina", /oficina|\bofi\b/], ["Sanguchito", /sangu|🥪|🍞/], ["Sindicato del Hax", /sindicato|\bsdh\b/], ["Cuacki", /cuac?ki/],
     ["AHA", /\baha\b/], ["Kenny Bell", /kenny/], ["HaxArg", /haxarg|\bhax\s?arg\b/], ["Yeah", /\byeah\b/], ["Trueno", /trueno/],
     ["ÑandutíHax", /nanduti/], ["River", /river|\bcarp\b/]] },
-  { id: "nivel", nombre: "Nivel", opciones: [
-    ["Pts ban", /\bpts?\s*ban/], ["Petes ban", /\bpetes?\s*ban/], ["Malos ban", /\bmalos?\s*ban/], ["Flotas ban", /\bflotas?\s*ban/],
-    ["Juegan todos", /juegan\s*todos/]] },
-  { id: "cancha", nombre: "Cancha", opciones: [
+  { id: "modalidad", nombre: "Modalidad", opciones: [
     ["Futsal", (n) => /futsal/.test(n) && !/real\s?futsal/.test(n)], ["Real Futsal", /real\s?futsal/], ["Real Soccer", /real\s?soccer|\brs\b/],
-    ["Big", /\bbig\b/], ["Classic", /classic|clasica/]] },
+    ["Big", /\bbig\b/], ["Classic", /classic|clasica/], ["Juegan todos", /juegan\s*todos/]] },
+  { id: "formato", nombre: "Formato", opciones: [["1v1", v(1)], ["x2", v(2)], ["x3", v(3)], ["x4", v(4)], ["x5", v(5)], ["x6", v(6)], ["x7", v(7)]] },
 ];
+// «pts ban» es lo mismo que malos ban, petes ban o flotas ban: salas donde echan a los que juegan mal
+const PTS_BAN = /\b(?:pts?|malos?|petes?|flotas?)\s*ban/;
 const pasa = (regla, n) => (typeof regla === "function" ? regla(n) : regla.test(n));
 const SIN_TEXTO = { settings: "Ajustes" };  // sólo el ícono (el nombre queda de ayuda al pasar el mouse)
 const TEXTOS_SALAS = { refresh: "Actualizar", join: "Entrar", create: "Crear sala", settings: "Ajustes", changenick: "Cambiar nick" };
-const salasVista = { pestana: "todas", filtros: {}, busqueda: "", cambio: 0, filtrada: -1 };
+const salasVista = { pestana: "todas", filtros: {}, ptsBan: false, busqueda: "", cambio: 0, filtrada: -1 };
 
 const normal = (t) => String(t || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const favoritasSalas = () => new Set((ajustes.favoritasLista || []).map(normal));
@@ -280,6 +281,7 @@ function filaVisible(tr, favs, ultimas, busqueda, sinGrupo) {
   const n = tr.dataset.rvNombre || "";
   if (salasVista.pestana === "favoritas" && !favs.has(n)) return false;
   if (salasVista.pestana === "ultimas" && !ultimas.has(n)) return false;
+  if (salasVista.ptsBan && !PTS_BAN.test(n)) return false;
   for (const [grupo, opcion] of Object.entries(salasVista.filtros)) {
     if (grupo === sinGrupo || !opcion) continue;
     const regla = reglaDe(grupo, opcion);
@@ -303,6 +305,7 @@ function armarBarraSalas(dialogo) {
     const b = document.createElement("button");
     b.dataset.g = g.id;
     filtros.appendChild(b);
+    if (g.id === "fija") { const raya = document.createElement("span"); raya.className = "rv-raya"; filtros.appendChild(raya); }
   }
   const limpiar = document.createElement("button");
   limpiar.className = "rv-limpiar";
@@ -310,12 +313,28 @@ function armarBarraSalas(dialogo) {
   filtros.appendChild(limpiar);
   // las casillas de Haxball (con clave, llenas, vacías) suben acá, al lado de los filtros (siguen siendo las de Haxball)
   const casillas = dialogo.querySelector(".list .filters");
-  if (casillas) barra.querySelector(".rv-fila2").appendChild(casillas);
+  if (casillas) {
+    barra.querySelector(".rv-fila2").appendChild(casillas);
+    const pts = document.createElement("span");  // una casilla más, nuestra, con el mismo estilo
+    pts.className = "bool rv-pts";
+    pts.title = "Sólo salas pts ban (también malos, petes o flotas ban)";
+    pts.innerHTML = `<i class="icon-cancel"></i>`;
+    pts.addEventListener("click", () => {
+      salasVista.ptsBan = !salasVista.ptsBan;
+      pts.querySelector("i").className = salasVista.ptsBan ? "icon-ok" : "icon-cancel";
+      salasVista.cambio++;
+      mejorarSalas();
+    });
+    casillas.appendChild(pts);
+  }
   barra.addEventListener("click", (e) => {
     const p = e.target.closest("[data-p]"), g = e.target.closest("[data-g]");
     if (p) { salasVista.pestana = p.dataset.p; cerrarMenuSalas(); }
     else if (g) return abrirMenuSalas(g, dialogo);
-    else if (e.target.closest(".rv-limpiar")) { salasVista.filtros = {}; cerrarMenuSalas(); }
+    else if (e.target.closest(".rv-limpiar")) {
+      salasVista.filtros = {}; salasVista.ptsBan = false; cerrarMenuSalas();
+      const i = dialogo.querySelector(".rv-pts i"); if (i) i.className = "icon-cancel";
+    }
     else return;
     salasVista.cambio++;
     mejorarSalas();
@@ -373,7 +392,8 @@ function abrirMenuSalas(boton, dialogo) {
   const menu = document.createElement("div");
   menu.className = "rv-menu";
   menu.dataset.g = g.id;
-  menu.innerHTML = `<p>${escapar(g.nombre)}</p>` + g.opciones.map(([op, regla]) => {
+  menu.innerHTML = `<p>${escapar(g.nombre)}</p><button data-op="" aria-pressed="${!salasVista.filtros[g.id]}"><span>Todas</span><small>${base.length}</small></button>`
+    + g.opciones.map(([op, regla]) => {
     const cuantas = base.filter((n) => pasa(regla, n)).length;
     return `<button data-op="${escapar(op)}" aria-pressed="${salasVista.filtros[g.id] === op}" ${cuantas ? "" : "disabled"}>
       <span>${escapar(op)}</span><small>${cuantas}</small></button>`;
@@ -381,7 +401,7 @@ function abrirMenuSalas(boton, dialogo) {
   menu.addEventListener("click", (e) => {
     const b = e.target.closest("[data-op]");
     if (!b || b.disabled) return;
-    salasVista.filtros[g.id] = salasVista.filtros[g.id] === b.dataset.op ? null : b.dataset.op;
+    salasVista.filtros[g.id] = !b.dataset.op || salasVista.filtros[g.id] === b.dataset.op ? null : b.dataset.op;
     salasVista.cambio++;
     cerrarMenuSalas();
     mejorarSalas();
@@ -427,7 +447,7 @@ function mejorarSalas() {
     b.innerHTML = elegido ? `${escapar(g.nombre)}: <b>${escapar(elegido)}</b>` : escapar(g.nombre);
   }
   const limpiar = dialogo.querySelector(".rv-limpiar");
-  if (limpiar) limpiar.hidden = !Object.values(salasVista.filtros).some(Boolean);
+  if (limpiar) limpiar.hidden = !Object.values(salasVista.filtros).some(Boolean) && !salasVista.ptsBan;
   const cuentaTodas = dialogo.querySelector('.rv-pestanas [data-p="todas"] b');
   if (cuentaTodas) cuentaTodas.textContent = filas.length;
   const cuentaFavs = dialogo.querySelector('.rv-pestanas [data-p="favoritas"] b');
