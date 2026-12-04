@@ -22,7 +22,7 @@ const AJUSTES_BASE = {
   fuegosBienvenida: true, festejoGol: true, pirotecnia: true, escala: 1, fpsSinLimite: false,
   carpetaBot: "", nickManual: "", marcarVos: true, salasRecientes: [], sinAnuncios: true,
   salasFavoritas: [], favoritasLista: [], perfiles: [], perfilActivo: "", limitesSala: "clasico", discordCuenta: null, fotosCancha: true, avisosPartido: true, clips: true, arrancarConWindows: false, tema: "noche", silenciados: [],
-  bienvenidaVista: false,
+  bienvenidaVista: false, panelGrande: false,
   atajosChat: [{ atajo: "/e", texto: "/extrapolation" }, { atajo: ";vr", texto: "VAMOS RIVER" }],
 };
 

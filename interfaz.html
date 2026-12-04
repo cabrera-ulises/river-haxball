@@ -55,6 +55,13 @@ svg.lleno{fill:currentColor;stroke:none}
 .cabeza p{margin:6px 0 0;color:var(--gris);max-width:30ch}
 .cerrar{position:absolute;top:18px;right:62px;width:34px;height:34px;border-radius:8px;color:var(--gris);display:grid;place-items:center;z-index:1}
 .cerrar:hover{background:var(--tarjeta);color:var(--blanco)}
+.maximizar{position:absolute;top:18px;right:100px;width:34px;height:34px;border-radius:8px;color:var(--gris);display:grid;place-items:center;z-index:1}
+.maximizar:hover{background:var(--tarjeta);color:var(--blanco)}
+.maximizar svg{width:18px;height:18px}
+.maximizar .chico,.panel.max .maximizar .grande{display:none}.panel.max .maximizar .chico{display:block}
+/* los paneles que se abren desde los botones de la derecha (tu perfil, River Bot, Ajustes) salen de la derecha */
+.panel.derecha{left:auto;right:0;border-right:0;border-left:1px solid #000;box-shadow:-12px 0 32px rgba(0,0,0,.45)}
+body.panel-der .aviso{left:auto;right:24px}
 .cuerpo{flex:1;overflow-y:auto;padding:6px 24px 28px;scrollbar-width:thin;scrollbar-color:var(--linea) transparent}
 .seccion{display:none}.seccion.activa{display:block}
 h3{margin:22px 0 10px;font:600 20px/1.1 "Barlow Condensed",sans-serif;display:flex;align-items:center;gap:8px}
@@ -173,6 +180,11 @@ select.entrada{appearance:none;background:var(--negro) url("data:image/svg+xml,%
 .cats button[hidden]{display:none}
 .cats hr{border:0;border-top:1px solid var(--linea);margin:8px 6px}
 .cat{display:none}.cat.activa{display:block}
+/* panel agrandado (el botón de al lado de la X): ocupa toda la ventana, con el contenido al medio */
+.panel.max{left:0;right:0;width:auto;border:0;box-shadow:none}
+.panel.max .cabeza,.panel.max .cuerpo{padding-left:max(24px,calc(50% - 470px));padding-right:max(24px,calc(50% - 470px))}
+.panel.max .cabeza p{max-width:none}
+.panel.max .ajustes{grid-template-columns:190px minmax(0,1fr);gap:34px}
 .cat>h3:first-child{margin-top:4px}
 @media (max-width:760px){
   .ajustes{grid-template-columns:1fr;gap:12px}
@@ -370,6 +382,9 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
 <div class="fondo-panel" id="fondoPanel" hidden></div>
 <aside class="panel" id="panel" hidden aria-labelledby="panelTitulo">
   <div class="cabeza"><h2 id="panelTitulo">Jugar</h2><p id="panelSub"></p>
+    <button class="maximizar" id="maximizar" aria-label="Agrandar el panel" title="Agrandar (verlo en toda la ventana)" aria-pressed="false">
+      <svg class="grande" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      <svg class="chico" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
     <button class="cerrar" id="cerrar" aria-label="Cerrar panel" title="Cerrar (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="cuerpo">
 
@@ -683,9 +698,23 @@ function avisar(t) { $("aviso").textContent = t; $("aviso").classList.add("visib
   tAviso = setTimeout(() => $("aviso").classList.remove("visible"), 2600); }
 
 /* ---------- panel ---------- */
-let abierta = null;
-function abrir(nombre) {
+let abierta = null, ladoPanel = "izq";
+// el panel sale del lado del botón que lo abrió; si ya hay uno abierto, el nuevo sale del mismo lado
+const ladoDe = (b) => { const r = b.getBoundingClientRect(); return r.left + r.width / 2 > innerWidth / 2 ? "der" : "izq"; };
+function ponerGrande() {
+  const si = !!aj.panelGrande;
+  $("panel").classList.toggle("max", si);
+  $("maximizar").setAttribute("aria-pressed", String(si));
+  $("maximizar").title = si ? "Achicar (volver al costado)" : "Agrandar (verlo en toda la ventana)";
+  $("maximizar").setAttribute("aria-label", si ? "Achicar el panel" : "Agrandar el panel");
+}
+$("maximizar").onclick = () => { aj.panelGrande = !aj.panelGrande; ponerGrande(); guardar({ panelGrande: aj.panelGrande }); };
+function abrir(nombre, lado) {
   if (abierta === nombre) return cerrar();
+  if (lado) ladoPanel = lado; else if (!abierta) ladoPanel = "izq";
+  $("panel").classList.toggle("derecha", ladoPanel === "der");
+  document.body.classList.toggle("panel-der", ladoPanel === "der");
+  ponerGrande();
   abierta = nombre;
   document.querySelectorAll(".nav[data-panel]").forEach((b) => b.classList.toggle("activo", b.dataset.panel === nombre));
   const sec = document.querySelector(`[data-seccion="${nombre}"]`);
@@ -721,7 +750,7 @@ function cerrar() {
   $("fondoPanel").hidden = true;
   river.panel(false);
 }
-document.querySelectorAll(".nav[data-panel]").forEach((b) => (b.onclick = () => abrir(b.dataset.panel)));
+document.querySelectorAll(".nav[data-panel]").forEach((b) => (b.onclick = () => abrir(b.dataset.panel, ladoDe(b))));
 $("cerrar").onclick = cerrar;
 $("fondoPanel").addEventListener("mousedown", cerrar);  // tocar afuera del panel lo cierra (y vuelve a la cancha)
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && abierta) cerrar(); });
@@ -1164,7 +1193,7 @@ $("cuentaDiscord").addEventListener("click", async (e) => {
     aj = await river.ajustes(); pintarCuentaDiscord(); pintarYo(); pintarPerfiles(); avisoPerfil("Discord desvinculado.");
   }
 });
-$("yo").onclick = () => abrir("perfiles");
+$("yo").onclick = () => abrir("perfiles", "der");
 let fotoEditada = "", fotoPropiaEditada = null;
 function pintarFotoP() {
   document.querySelectorAll("#pFoto .chip").forEach((b) => {
