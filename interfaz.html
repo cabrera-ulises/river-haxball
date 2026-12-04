@@ -144,8 +144,8 @@ select.entrada{appearance:none;background:var(--negro) url("data:image/svg+xml,%
 .perfiles li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:var(--tarjeta);border:1.5px solid transparent;cursor:pointer}
 .perfiles li:hover{background:var(--tarjeta2)}
 .perfiles li.elegido{border-color:var(--rojo);background:var(--tarjeta2)}
-.perfiles .ava{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--negro);border:2px solid var(--linea);
-  font:700 15px "Segoe UI",sans-serif}
+.perfiles .ava{width:38px;height:38px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:var(--negro);border:2px solid var(--linea);
+  font:900 14px/1 'Arial Black','Arial Bold',Gadget,sans-serif;letter-spacing:-.4px;overflow:hidden}
 .perfiles .datos{flex:1;min-width:0}
 .perfiles .datos b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .perfiles .datos small{display:block;color:var(--gris2);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -422,10 +422,14 @@ body[data-tema=rojo] .nav .punto{border-color:#c4050f}
           <div class="elegir" id="escala" role="group" aria-label="Escala de resolución">
             <button class="chip" data-escala="1">100%</button><button class="chip" data-escala="0.75">75%</button>
             <button class="chip" data-escala="0.5">50%</button></div></div>
+        <div class="opcion-col"><span class="txt"><b>FPS</b><small>«Monitor» va a la par de tu pantalla y es lo más seguro. «Sin límite» es lo que recomienda Haxball para bajar el delay: usa más la placa y es experimental. Si sentís las teclas con delay, volvé a Monitor.</small></span>
+          <div class="elegir" id="fpsModo" role="group" aria-label="FPS">
+            <button class="chip" data-fps="monitor">Monitor</button><button class="chip" data-fps="sin">Sin límite (experimental)</button></div></div>
         <div class="opcion-col"><span class="txt"><b>Límites de la sala</b><small>Cómo se ven el tiempo, los goles y el estadio en la sala: como en Haxball, o en cuadros.</small></span>
           <div class="elegir" id="limitesSala" role="group" aria-label="Límites de la sala">
             <button class="chip" data-limites="clasico">Clásico</button><button class="chip" data-limites="tarjetas">Cuadros</button></div></div>
       </div>
+      <div class="reiniciar" id="avisoReiniciar"><span>El cambio de FPS se aplica al reiniciar River Haxball.</span><button class="btn chico rojo" id="reiniciarApp">Reiniciar</button></div>
       <h3>A tu medida</h3>
       <div class="tarjeta" style="padding:4px 16px">
         <label class="opcion"><span class="txt"><b>Fuegos artificiales de bienvenida</b><small>Al entrar a una sala.</small></span>
@@ -590,6 +594,8 @@ function pintarAjustes() {
   document.querySelectorAll("#calidades .preset").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.calidad === calidad)));
   document.querySelectorAll("#escala .chip").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.escala) === Number(aj.escala || 1))));
   document.querySelectorAll("#limitesSala .chip").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.limites === (aj.limitesSala || "clasico"))));
+  document.querySelectorAll("#fpsModo .chip").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.fps === "sin") === !!aj.fpsSinLimite)));
+  $("avisoReiniciar").classList.toggle("visible", !!aj.fpsSinLimite !== !!aj.fpsActivo);
   if (typeof pintarPerfiles === "function" && paises.length) pintarPerfiles();
   document.body.dataset.tema = aj.tema || "noche";
   document.querySelectorAll(".tema").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tema === (aj.tema || "noche"))));
@@ -1053,6 +1059,8 @@ async function prepararPerfiles() {
   pintarPerfiles();
 }
 document.querySelectorAll("#limitesSala .chip").forEach((b) => (b.onclick = () => guardar({ limitesSala: b.dataset.limites })));
+document.querySelectorAll("#fpsModo .chip").forEach((b) => (b.onclick = () => guardar({ fpsSinLimite: b.dataset.fps === "sin" })));
+$("reiniciarApp").onclick = () => river.reiniciarApp();
 
 (async () => {
   aj = await river.ajustes();

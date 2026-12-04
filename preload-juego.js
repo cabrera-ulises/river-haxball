@@ -60,6 +60,8 @@ const abrirPagina = () => ipcRenderer.invoke("pagina-club").catch(() => {});
 // Sólo se agregan cosas alrededor de la lista de Haxball y se esconden filas: la lista, la selección, el doble clic
 // para entrar y los botones de Haxball siguen siendo los de Haxball.
 const SALAS_CSS = `
+/* lo nuestro que está escondido se esconde de verdad (si no, un display:flex le gana al hidden) */
+[class^="rv-"][hidden],[class*=" rv-"][hidden],.rv-costado [hidden]{display:none!important}
 .roomlist-view{flex-direction:row!important;gap:18px}
 .roomlist-view>.dialog{position:relative!important;width:min(900px,calc(100vw - var(--rv-riel) - 400px))!important;max-width:none!important;min-width:560px;
   height:min(800px,calc(100vh - 36px))!important;max-height:none!important;padding:18px 20px 16px!important;box-sizing:border-box}
@@ -700,7 +702,8 @@ html.rv-completa .game-view>.buttons:hover,html.rv-completa .game-view>.buttons:
 .rv-inicio-perfiles button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px 0 5px;border-radius:19px;
   background:var(--rv-tarjeta2);color:var(--rv-blanco);font:600 13.5px var(--rv-letra);border:1px solid var(--rv-linea)}
 .rv-inicio-perfiles button:hover{background:var(--rv-hover);border-color:var(--rv-rojo)}
-.rv-inicio-perfiles i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--rv-negro);font-style:normal;font-size:13px}
+.rv-inicio-perfiles i{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--rv-negro);
+  font:900 12px/1 'Arial Black','Arial Bold',Gadget,sans-serif;font-style:normal;letter-spacing:-.4px;color:#fff;overflow:hidden}
 .rv-inicio-proximo{margin-top:22px;display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:12px;background:rgba(18,18,20,.85);
   border:1px solid var(--rv-linea);font:13px var(--rv-letra);color:var(--rv-gris)}
 .rv-inicio-proximo b{color:var(--rv-blanco);font:800 17px var(--rv-titulo);letter-spacing:.3px}

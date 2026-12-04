@@ -29,6 +29,7 @@ contextBridge.exposeInMainWorld("river", {
   alSala: (fn) => ipcRenderer.on("sala", (e, sala) => fn(sala)),
   copiar: (texto) => ipcRenderer.invoke("copiar", texto),
   abrirClips: () => ipcRenderer.invoke("abrir-clips"),
+  reiniciarApp: () => ipcRenderer.invoke("reiniciar-app"),
   visor: (abierto) => ipcRenderer.invoke("visor", abierto),
   clips: () => ipcRenderer.invoke("clips"),
   clipCarpeta: (nombre) => ipcRenderer.invoke("clip-carpeta", nombre),
