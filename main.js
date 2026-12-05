@@ -1077,7 +1077,9 @@ async function cuentaDesdeVuelta(params, estado) {
   } catch { return { ok: false, mensaje: "No pude leer tu cuenta de Discord. Probá de nuevo." }; }
 }
 function vincularDiscord(modo) {
-  const app = String(ajustes.discordAppId || datosClub?.discord?.app || "").trim();
+  // para vincular se usa la app de River Bot (la del club, que tiene el redirect); el «Application ID» de Ajustes es
+  // otra cosa: la app de «Jugando River Haxball» en tu perfil, y sólo se usa si todavía no se sabe la del club
+  const app = String(datosClub?.discord?.app || ajustes.discordAppId || "").trim();
   if (!/^\d{15,22}$/.test(app)) return Promise.resolve({ ok: false, mensaje: "Todavía no sé la app de Discord del club: abrí la lista de salas un momento y probá de nuevo." });
   const estado = crypto.randomBytes(12).toString("hex");
   const q = new URLSearchParams({ client_id: app, response_type: "token", scope: "identify", redirect_uri: VUELTA_DISCORD, state: estado, prompt: "consent" });
