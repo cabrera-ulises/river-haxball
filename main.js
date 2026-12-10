@@ -12,11 +12,11 @@ const { Presencia } = require("./discord");
 const HAXBALL = process.env.RIVERHAX_URL || "https://www.haxball.com/play";  // RIVERHAX_URL solo para probar
 const BARRA = 56;  // la barra de River, arriba
 const PUERTO_BOT = 47555;
-const PAGINA = "https://cabrera-ulises.github.io/rivercamp";
+const PAGINA = "https://rivercamp.pages.dev";
 // Los links que vienen de la sala (el chat, un cartel) se abren en el navegador solo si son páginas web: un link con
 // otro esquema (file:, ms-settings:, un programa registrado) podría abrir cualquier cosa en la PC.
 const abrirWeb = (url) => { if (/^https?:\/\//i.test(String(url || ""))) shell.openExternal(url); };
-const DATOS_CLUB = process.env.RIVERHAX_DATOS || `${PAGINA}/datos.json`;  // lo que publica River Bot para la página
+const DATOS_CLUB = process.env.RIVERHAX_DATOS || "https://cabrera-ulises.github.io/rivercamp/datos.json";  // lo que publica River Bot para la página
 const HEADLESS = process.env.RIVERHAX_HEADLESS || "https://www.haxball.com/headless";  // la página oficial para hostear
 
 // ---------- ajustes ----------
