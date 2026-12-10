@@ -305,7 +305,41 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
 .opcion-col .txt{display:block;margin-bottom:8px}
 .opcion-col .txt b{display:block;font-size:14px}
 .opcion-col .txt small{color:var(--gris);font-size:12.5px}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---------- movimiento: los paneles entran, la banda cruza, lo que se toca responde ---------- */
+.panel{animation:entrar-izq .26s cubic-bezier(.2,.8,.2,1)}
+.panel.derecha{animation-name:entrar-der}
+.panel.max{animation:none}
+.panel .cabeza::after{animation:cruza-banda .55s .06s cubic-bezier(.2,.8,.2,1) both}
+.panel .cabeza h2,.panel .cabeza p{animation:subir .4s .08s cubic-bezier(.2,.8,.2,1) both}
+.panel .cabeza p{animation-delay:.14s}
+.seccion.activa{animation:aparecer .22s ease both}
+/* las listas se redibujan al marcar una favorita: esas no se animan, para que no parpadeen */
+.preset,.clip,.tarjeta,.proximo{animation:subir .32s cubic-bezier(.2,.8,.2,1) both}
+.preset:nth-child(2){animation-delay:.04s}.preset:nth-child(3){animation-delay:.08s}.preset:nth-child(4){animation-delay:.12s}
+.clip:nth-child(2){animation-delay:.05s}.clip:nth-child(3){animation-delay:.1s}.clip:nth-child(n+4){animation-delay:.14s}
+.nav.activo::before{animation:subrayar .3s cubic-bezier(.2,.8,.2,1) both}
+.btn,.chip,.preset,.lista li,.estrella,.quitar,.cerrar,.maximizar{transition:background .15s,border-color .15s,color .15s,transform .12s}
+.btn:active,.chip:active,.nav:active,.preset:active,.estrella:active,.quitar:active{transform:scale(.96)}
+.btn.rojo{box-shadow:0 6px 16px -10px rgba(227,6,19,.9)}
+.btn.rojo:hover{box-shadow:0 8px 20px -10px rgba(227,6,19,1)}
+.lista li:hover{transform:translateX(2px)}
+.estrella[aria-pressed=true] svg{animation:latido .35s cubic-bezier(.3,1.6,.5,1)}
+.estado-bot .grande.conectado,.nav .punto.conectado{animation:pulso 2.4s ease-out infinite}
+.proximo .falta{animation:subir .4s .15s both}
+.caja-act,.caja-visor{animation:abrir-caja .28s cubic-bezier(.2,.8,.2,1)}
+.visor,.cartel-act{animation:aparecer .2s ease}
+.fondo-panel:not([hidden]){animation:aparecer .2s ease}
+@keyframes entrar-izq{from{transform:translateX(-26px);opacity:0}}
+@keyframes entrar-der{from{transform:translateX(26px);opacity:0}}
+@keyframes cruza-banda{from{transform:skewX(-33deg) translateY(-110%)}}
+@keyframes subir{from{opacity:0;transform:translateY(8px)}}
+@keyframes aparecer{from{opacity:0}}
+@keyframes subrayar{from{transform:scaleX(0)}}
+@keyframes latido{50%{transform:scale(1.35)}}
+@keyframes pulso{0%{box-shadow:0 0 0 0 rgba(35,165,89,.55)}70%,100%{box-shadow:0 0 0 7px rgba(35,165,89,0)}}
+@keyframes abrir-caja{from{opacity:0;transform:translateY(10px) scale(.98)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
