@@ -13,6 +13,9 @@ const HAXBALL = process.env.RIVERHAX_URL || "https://www.haxball.com/play";  // 
 const BARRA = 56;  // la barra de River, arriba
 const PUERTO_BOT = 47555;
 const PAGINA = "https://cabrera-ulises.github.io/rivercamp";
+// Los links que vienen de la sala (el chat, un cartel) se abren en el navegador solo si son páginas web: un link con
+// otro esquema (file:, ms-settings:, un programa registrado) podría abrir cualquier cosa en la PC.
+const abrirWeb = (url) => { if (/^https?:\/\//i.test(String(url || ""))) shell.openExternal(url); };
 const DATOS_CLUB = process.env.RIVERHAX_DATOS || `${PAGINA}/datos.json`;  // lo que publica River Bot para la página
 const HEADLESS = process.env.RIVERHAX_HEADLESS || "https://www.haxball.com/headless";  // la página oficial para hostear
 
@@ -287,12 +290,12 @@ function crearVentana() {
   });
   ponerBarraDeTareas();
 
-  const afuera = (url) => { if (!esHaxball(url)) { shell.openExternal(url); return true; } return false; };
+  const afuera = (url) => { if (!esHaxball(url)) { abrirWeb(url); return true; } return false; };
   juego.webContents.setWindowOpenHandler(({ url }) => { if (!afuera(url)) juego.webContents.loadURL(url); return { action: "deny" }; });
   juego.webContents.on("will-navigate", (e, url) => { if (afuera(url)) e.preventDefault(); });
   juego.webContents.on("did-navigate", (e, url) => { anotarSala(url); if (enCancha) { enCancha = false; acomodar(); } });
   juego.webContents.on("did-navigate-in-page", (e, url) => anotarSala(url));
-  interfaz.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: "deny" }; });
+  interfaz.webContents.setWindowOpenHandler(({ url }) => { abrirWeb(url); return { action: "deny" }; });
   interfaz.webContents.on("before-input-event", atajos);
   juego.webContents.on("page-title-updated", (e) => { e.preventDefault(); ventana.setTitle("River Haxball"); });
 }
@@ -707,7 +710,7 @@ async function crearSala(pedido) {
   });
   ventanaSala.setMenu?.(null);
   ventanaSala.webContents.on("page-title-updated", (e) => e.preventDefault());
-  ventanaSala.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: "deny" }; });
+  ventanaSala.webContents.setWindowOpenHandler(({ url }) => { abrirWeb(url); return { action: "deny" }; });
   ventanaSala.on("closed", () => { ventanaSala = null; sala = null; avisarSala(); });
   sala = { modo, nombre: config.nombre, clave: config.clave, claveAdmin: config.claveAdmin, link: null, jugadores: 0, riverEs: config.riverEs };
   avisarSala();
