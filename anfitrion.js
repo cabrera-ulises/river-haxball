@@ -1,7 +1,8 @@
 // Script de host de River Camp #5. River Haxball lo carga adentro de la página headless oficial de Haxball
 // (https://www.haxball.com/headless) después de que la página define HBInit. El captcha lo pasa una persona.
-// Modos: "ofis" y "amis" (equipos bloqueados, camiseta de River), "trains" (arma equipos por posición) y "sin"
-// (una sala común, sin nada). En todos menos "sin" se graba la rec y se anuncian los goles.
+// Modos: "ofis" y "amis" (equipos bloqueados, camiseta de River), "trains" (arma equipos por posición), "gana" (gana
+// sigue: el que pierde sale y entran los que esperan) y "sin" (una sala común, sin nada). En todos menos "sin" se graba
+// la rec y se anuncian los goles. Comandos comunes de las salas: !bb/!nv, !afk, !t (equipo), !dc, !swap, !rr, !p, !mute.
 // No toca la física ni nada del juego: sólo maneja la sala (equipos, camisetas, mensajes y la rec).
 /* exported riverCampHost */
 function riverCampHost(cfg) {
@@ -11,7 +12,7 @@ function riverCampHost(cfg) {
   const METROS_POR_UNIDAD = 0.0434;  // la misma escala que el analizador del bot (cancha de x7 = 105 m)
   const ASISTENCIA_MS = 8000;
   const GRABACION_MAX_MS = 100 * 60 * 1000;  // se corta sola a los 100 minutos (si no, la memoria crece sin parar)
-  const modo = ["ofis", "amis", "trains", "sin"].includes(cfg.modo) ? cfg.modo : "sin";
+  const modo = ["ofis", "amis", "trains", "gana", "sin"].includes(cfg.modo) ? cfg.modo : "sin";
   const conScript = modo !== "sin";
 
   const enviar = (evento) => { try { if (window.riverHost) window.riverHost.enviar(evento); } catch (e) { /* la app se fue */ } };
@@ -103,54 +104,110 @@ function riverCampHost(cfg) {
     if (afuera.length) decir(`Esperan: ${afuera.map((x) => x.p.name).join(", ")}`, null, GRIS);
   }
 
+  // ---------- gana sigue: el que pierde sale al final de la cola y entran los que esperan ----------
+  const cola = [];  // ids de los que esperan, en orden de llegada (los afk no cuentan)
+  const porEquipoGana = Math.max(1, Math.min(8, cfg.porEquipo || 3));
+  const enCola = (id) => { if (!cola.includes(id)) cola.push(id); };
+  function completar(arrancar) {
+    if (modo !== "gana") return;
+    const lista = room.getPlayerList();
+    for (const p of lista) if (p.team === 0 && !afk.has(p.id)) enCola(p.id);
+    for (let i = cola.length - 1; i >= 0; i--) if (!lista.some((p) => p.id === cola[i] && p.team === 0 && !afk.has(p.id))) cola.splice(i, 1);
+    for (const t of [ROJO, AZUL]) {
+      while (lista.filter((p) => p.team === t).length < porEquipoGana && cola.length) {
+        const id = cola.shift(); room.setPlayerTeam(id, t);
+        const q = lista.find((p) => p.id === id); if (q) q.team = t;
+      }
+    }
+    const listos = [ROJO, AZUL].every((t) => lista.filter((p) => p.team === t).length >= Math.min(porEquipoGana, 1));
+    if (arrancar && listos && !room.getScores()) room.startGame();
+  }
+
   // ---------- comandos ----------
+  const silenciados = new Set();
   const AYUDA = {
-    todos: "!poss (posesión) · !bb (salir) · !ayuda",
-    trains: " · !afk (no entrar en el reparto)",
-    admin: { ofis: "Admin: !river rojo|azul (camiseta de River) · !rec (guarda la rec)",
-             amis: "Admin: !river rojo|azul (camiseta de River) · !rec (guarda la rec)",
-             trains: "Admin: !armar (equipos por posición) · !rec (guarda la rec)", sin: "" },
+    todos: "!bb o !nv (salir) · !afk · !t mensaje (a tu equipo) · !poss · !dc · !ayuda",
+    trains: "",
+    admin: { ofis: "Admin: !river rojo|azul · !rec · !swap · !rr · !p · !mute nick · !unmute nick · !clearbans",
+             amis: "Admin: !river rojo|azul · !rec · !swap · !rr · !p · !mute nick · !unmute nick · !clearbans",
+             trains: "Admin: !armar (equipos por posición) · !rec · !swap · !rr · !p · !mute nick · !clearbans",
+             gana: "Admin: !rec · !swap · !rr · !p · !mute nick · !unmute nick · !clearbans",
+             sin: "Admin: !swap · !rr · !p · !mute nick · !unmute nick · !clearbans" },
   };
-  const NOMBRE_MODO = { ofis: "Ofis", amis: "Amis", trains: "Trains", sin: "sin script" };
+  const NOMBRE_MODO = { ofis: "Ofis", amis: "Amis", trains: "Trains", gana: "Gana sigue", sin: "sin script" };
+  const buscar = (nick) => { const n = normal(nick); return room.getPlayerList().find((x) => normal(x.name) === n) || room.getPlayerList().find((x) => n && normal(x.name).includes(n)); };
   function comando(p, texto) {
     const [orden, ...resto] = texto.slice(1).trim().split(/\s+/);
     const arg = resto.join(" ");
     const o = (orden || "").toLowerCase();
-    if (o === "ayuda" || o === "help") {
+    const soloAdmin = () => { if (!p.admin) decir("Ese comando es sólo para el admin.", p.id, GRIS); return !p.admin; };
+    if (["ayuda", "help", "comandos", "h"].includes(o)) {
       decir(`River Camp #5 · modo ${NOMBRE_MODO[modo]}`, p.id, ROJO_RIVER, "bold");
-      decir(AYUDA.todos + (modo === "trains" ? AYUDA.trains : ""), p.id, GRIS);
+      decir(AYUDA.todos, p.id, GRIS);
       if (p.admin && AYUDA.admin[modo]) decir(AYUDA.admin[modo], p.id, GRIS);
     } else if (o === "admin") {
       if (cfg.claveAdmin && arg === String(cfg.claveAdmin)) { room.setPlayerAdmin(p.id, true); decir("Ya sos admin.", p.id, VERDE); }
       else decir("Clave incorrecta.", p.id, GRIS);
-    } else if (o === "bb") {
+    } else if (["bb", "nv", "cya", "gn", "chau", "nosvemos", "bye"].includes(o)) {
       room.kickPlayer(p.id, "¡Nos vemos! ⚪🔴", false);
+    } else if (o === "afk") {
+      if (afk.has(p.id)) { afk.delete(p.id); decir(`${p.name} volvió.`, null, GRIS); if (modo === "gana") { enCola(p.id); completar(true); } }
+      else {
+        afk.add(p.id); const estaba = p.team; room.setPlayerTeam(p.id, 0);
+        const i = cola.indexOf(p.id); if (i >= 0) cola.splice(i, 1);
+        decir(`${p.name} está afk${modo === "gana" ? ": no entra en la cola hasta que escriba !afk de nuevo" : ""}.`, null, GRIS);
+        if (modo === "gana" && estaba) completar(false);
+      }
+    } else if (o === "t" || o === "team" || o === "equipo") {
+      if (!arg) return decir("Usá !t mensaje (lo ve sólo tu equipo).", p.id, GRIS);
+      const color = p.team === ROJO ? 0xFF8A8A : p.team === AZUL ? 0x8AB4FF : GRIS;
+      for (const x of room.getPlayerList()) if (x.team === p.team) decir(`[equipo] ${p.name}: ${arg}`, x.id, color, "bold");
+    } else if (o === "dc" || o === "discord") {
+      decir(cfg.discord ? `Discord del club: ${cfg.discord}` : "Pedile el Discord del club a un admin.", p.id, VERDE);
     } else if (o === "poss") {
       const total = posesion[ROJO] + posesion[AZUL];
       if (!total) return decir("Todavía no hay posesión para mostrar.", p.id, GRIS);
       const r = Math.round((100 * posesion[ROJO]) / total);
       decir(`⚽ Posesión: 🔴 ${r}% · ${100 - r}% 🔵`, null, BLANCO);
-    } else if (o === "afk" && modo === "trains") {
-      if (afk.has(p.id)) { afk.delete(p.id); decir(`${p.name} volvió.`, null, GRIS); }
-      else { afk.add(p.id); room.setPlayerTeam(p.id, 0); decir(`${p.name} está afk.`, null, GRIS); }
-    } else if (o === "armar" && modo === "trains" && p.admin) {
-      armar(p.id);
-    } else if (o === "river" && (modo === "ofis" || modo === "amis") && p.admin) {
+    } else if (o === "armar" && modo === "trains") {
+      if (!soloAdmin()) armar(p.id);
+    } else if (o === "river" && (modo === "ofis" || modo === "amis")) {
+      if (soloAdmin()) return;
       const lado = /^az/i.test(arg) ? AZUL : /^ro/i.test(arg) ? ROJO : null;
       if (!lado) return decir("Usá !river rojo o !river azul.", p.id, GRIS);
       ladoRiver = lado;
       camisetas();
       decir(`⚪🔴 River juega de ${lado === ROJO ? "rojo" : "azul"}.`, null, ROJO_RIVER, "bold");
-    } else if (o === "rec" && conScript && p.admin) {
+    } else if (o === "rec" && conScript) {
+      if (soloAdmin()) return;
       const habia = cortarRec();
       if (room.getScores()) arrancarRec();
       decir(habia ? "💾 Rec guardada en la PC del host." : "No había nada grabándose.", p.id, habia ? VERDE : GRIS);
-    } else if (["armar", "river", "rec"].includes(o) && !p.admin) {
-      decir("Ese comando es sólo para el admin.", p.id, GRIS);
+    } else if (o === "swap") {
+      if (soloAdmin()) return;
+      const enJuego = !!room.getScores(); if (enJuego) room.stopGame();
+      for (const x of room.getPlayerList()) if (x.team) room.setPlayerTeam(x.id, x.team === ROJO ? AZUL : ROJO);
+      decir("🔄 Se cambiaron los equipos.", null, GRIS); if (enJuego) room.startGame();
+    } else if (o === "rr" || o === "restart") {
+      if (soloAdmin()) return;
+      room.stopGame(); room.startGame(); decir("🔁 Partido reiniciado.", null, GRIS);
+    } else if (o === "p" || o === "pausa" || o === "pause") {
+      if (soloAdmin()) return;
+      const s = room.getScores(); if (!s) return decir("No hay partido en juego.", p.id, GRIS);
+      pausado = !pausado; room.pauseGame(pausado);
+    } else if (o === "mute" || o === "unmute") {
+      if (soloAdmin()) return;
+      const x = buscar(arg); if (!x) return decir("No encontré a ese jugador.", p.id, GRIS);
+      if (o === "mute") { silenciados.add(x.id); decir(`🔇 ${x.name} no puede escribir.`, null, GRIS); }
+      else { silenciados.delete(x.id); decir(`🔊 ${x.name} puede escribir de nuevo.`, null, GRIS); }
+    } else if (o === "clearbans") {
+      if (soloAdmin()) return;
+      room.clearBans(); decir("Se sacaron todos los bans.", p.id, VERDE);
     } else {
       decir("No conozco ese comando. Escribí !ayuda.", p.id, GRIS);
     }
   }
+  let pausado = false;
 
   // ---------- eventos de la sala ----------
   const contar = () => enviar({ tipo: "jugadores", cantidad: room.getPlayerList().length });
@@ -159,19 +216,36 @@ function riverCampHost(cfg) {
     contar();
     if (cfg.adminPrimero !== false && !room.getPlayerList().some((x) => x.admin && x.id !== p.id)) room.setPlayerAdmin(p.id, true);
     decir(`⚪🔴 Bienvenido a la sala de River Camp #5 · modo ${NOMBRE_MODO[modo]}. Escribí !ayuda.`, p.id, ROJO_RIVER, "bold");
+    if (modo === "gana") { enCola(p.id); completar(true); if (p.team === 0) decir(`Estás en la cola: te toca después de ${Math.max(0, cola.indexOf(p.id))} jugador(es). !afk si no querés entrar.`, p.id, GRIS); }
   };
-  room.onPlayerLeave = (p) => { afk.delete(p.id); contar(); };
+  room.onPlayerLeave = (p) => {
+    afk.delete(p.id); silenciados.delete(p.id); const i = cola.indexOf(p.id); if (i >= 0) cola.splice(i, 1);
+    contar(); if (modo === "gana" && p.team) completar(false); // entra el siguiente de la cola
+  };
   room.onPlayerChat = (p, texto) => {
-    if (!texto.startsWith("!")) return true;
+    if (!texto.startsWith("!")) { if (silenciados.has(p.id)) { decir("Estás silenciado.", p.id, GRIS); return false; } return true; }
     try { comando(p, texto); } catch (e) { decir("Ese comando falló.", p.id, GRIS); }
     return false;  // los comandos no se muestran en el chat
   };
   if (!conScript) return;  // sin script: sala común
 
   if (modo === "ofis" || modo === "amis") room.setTeamsLock(true);
-  if (modo === "trains") { room.setScoreLimit(cfg.goles || 3); room.setTimeLimit(cfg.minutos || 3); }
+  if (modo === "trains" || modo === "gana") { room.setScoreLimit(cfg.goles || 3); room.setTimeLimit(cfg.minutos || 3); }
+  if (modo === "gana") {
+    // el que pierde sale al final de la cola; el que gana se queda y entran los que esperan
+    room.onTeamVictory = (sc) => {
+      const perdedor = sc.red > sc.blue ? AZUL : ROJO;
+      const ganador = perdedor === ROJO ? AZUL : ROJO;
+      decir(`🏆 Ganó ${ganador === ROJO ? "Rojo" : "Azul"} y sigue. Entran los que esperaban.`, null, ganador === ROJO ? 0xFF8A8A : 0x8AB4FF, "bold");
+      setTimeout(() => {
+        room.stopGame();
+        for (const x of room.getPlayerList()) if (x.team === perdedor) { room.setPlayerTeam(x.id, 0); if (!afk.has(x.id)) enCola(x.id); }
+        completar(true);
+      }, 2500);
+    };
+  }
   room.onGameStart = () => { arrancarRec(); toques = []; posesion = { [ROJO]: 0, [AZUL]: 0 }; velocidades = {}; };
-  room.onPositionsReset = () => { toques = []; };
+  room.onPositionsReset = () => { toques = []; pararTitila(); };
   room.onPlayerBallKick = (p) => {
     tocar(p);
     const b = room.getDiscProperties(0);
@@ -188,7 +262,31 @@ function riverCampHost(cfg) {
     if (u) posesion[u.equipo] += 1;
     if (grabando && Date.now() - grabandoDesde > GRABACION_MAX_MS) { cortarRec(); arrancarRec(); }
   };
+  // ---------- gol de River: la pelota titila blanca y roja durante el festejo ----------
+  // River es el equipo elegido en Ofis/Amis; en los otros modos, el que tiene más jugadores del plantel (por el nick)
+  function equipoRiver() {
+    if (modo === "ofis" || modo === "amis") return ladoRiver;
+    const del = (t) => enCancha().filter((p) => p.team === t && posicionesDe(p.name).length).length;
+    const r = del(ROJO), a = del(AZUL);
+    return r > a ? ROJO : a > r ? AZUL : null;
+  }
+  let titila = null, colorPelota = null;
+  function festejoRiver() {
+    const b = room.getDiscProperties(0);
+    if (!b) return;
+    if (colorPelota == null) colorPelota = b.color;
+    let n = 0; clearInterval(titila);
+    titila = setInterval(() => {
+      room.setDiscProperties(0, { color: n++ % 2 ? ROJO_RIVER : BLANCO });
+      if (n > 22) pararTitila();
+    }, 140);
+  }
+  function pararTitila() {
+    clearInterval(titila); titila = null;
+    if (colorPelota != null) { room.setDiscProperties(0, { color: colorPelota }); colorPelota = null; }
+  }
   room.onTeamGoal = (equipo) => {
+    if (equipo === equipoRiver()) festejoRiver();
     const u = toques[toques.length - 1];
     if (!u) return;
     let texto;
@@ -203,5 +301,5 @@ function riverCampHost(cfg) {
     decir(texto, null, equipo === ROJO ? 0xFF8A8A : 0x8AB4FF, "bold", 2);
     toques = [];
   };
-  room.onGameStop = () => { toques = []; };
+  room.onGameStop = () => { toques = []; pararTitila(); };
 }

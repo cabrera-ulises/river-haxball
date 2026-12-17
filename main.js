@@ -726,7 +726,7 @@ const fechaRec = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() +
 
 async function crearSala(pedido) {
   if (ventanaSala) return { ok: false, mensaje: "Ya hay una sala abierta: cerrala antes de crear otra." };
-  const modo = ["ofis", "amis", "trains", "sin"].includes(pedido.modo) ? pedido.modo : "sin";
+  const modo = ["ofis", "amis", "trains", "gana", "sin"].includes(pedido.modo) ? pedido.modo : "sin";
   if (!datosClub) await traerProximos();
   const config = {
     modo, nombre: String(pedido.nombre || "").trim().slice(0, 60) || "River Camp #5",
@@ -736,6 +736,7 @@ async function crearSala(pedido) {
     porEquipo: Math.max(1, Math.min(8, parseInt(pedido.porEquipo, 10) || 5)),
     claveAdmin: String(1000 + require("crypto").randomInt(9000)),
     plantel: (datosClub?.plantel || []).map((j) => ({ nombre: j.nombre, posiciones: j.posiciones || [] })),
+    discord: typeof datosClub?.invitacion === "string" ? datosClub.invitacion : null,  // para !dc
   };
   ventanaSala = new BrowserWindow({
     width: 480, height: 680, title: "River Haxball · pasá el captcha para crear la sala", autoHideMenuBar: true,
