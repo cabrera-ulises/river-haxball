@@ -15,7 +15,9 @@ const RANGOS = { tiro: [120, 650, 60], alinear: [0.5, 0.98, 0.06], detras: [0, 3
   pase: [0, 1, 0.15], apoyo: [0, 2, 0.4], adelanta: [0, 1, 0.12], cierra: [0, 1, 0.12], arquero: [0.01, 0.2, 0.03],
   sale: [0.05, 0.45, 0.06], previsor: [0, 40, 6], despeje: [0, 0.45, 0.06], angulo: [0.02, 0.4, 0.05], fondo: [40, 300, 40],
   saqueMedio: [0, 1, 0.2], saqueEspera: [0, 120, 20], saqueAtras: [0, 1, 0.2], muestra: [0, 2, 0.3], rota: [0, 1, 0.2], separa: [0, 2, 0.3], aguanta: [0, 1, 0.2], marca: [0, 1, 0.2], achica: [0, 1, 0.2], escalona: [0, 1, 0.2], pasaAtras: [0, 1, 0.2], primera: [0, 1, 0.2], banda: [0, 1, 0.2], cortina: [0, 1, 0.2], seguro: [0, 1, 0.2], pared: [0, 1, 0.2],
-  fino: [0, 1, 0.2], salir: [0, 1, 0.2], apunta: [0, 1, 0.3], revienta: [0, 1, 0.2], cerca: [0, 1, 0.2] };
+  fino: [0, 1, 0.2], salir: [0, 1, 0.2], apunta: [0, 1, 0.3], revienta: [0, 1, 0.2], cerca: [0, 1, 0.2],
+  tiroXg: [0, 1, 0.25], directo: [0, 1, 0.25], tiroUmbral: [0.005, 0.3, 0.03], reaccion: [0, 14, 2], conduce: [0.2, 1.5, 0.2], gambeta: [0, 1, 0.2], cambio: [0, 1, 0.2], gestiona: [0, 1, 0.2],
+  ruptura: [0, 1, 0.2], amplitud: [0, 1, 0.2], vigila: [0, 1, 0.2], contrapresion: [0, 1, 0.2], repliegue: [0, 1, 0.2] };
 const MESAS = process.env.IA_MESAS ? process.env.IA_MESAS.split(",").map((m) => { const [c, n] = m.split(":"); return [c, Number(n)]; }) : [ // [cancha, jugadores por equipo]
   ["x1x2_bazinga", 1], ["x1x2_bazinga", 2], ["x3_bazinga", 3], ["x4_bazinga", 4], ["x5_novato", 5], ["x5_lhl", 5], ["x7_lhl", 7], ["x7_haxarg", 6]];
 function rng(semilla) { let a = semilla >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
