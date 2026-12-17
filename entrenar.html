@@ -193,13 +193,68 @@ if (puente && puente.preferencias) puente.preferencias().then((p) => {
 }).catch(() => {});
 pintarExt();
 let apretadas = 0;
-// tus teclas le llegan a Haxball con el ping simulado (la mitad de ida), como en una sala
+// ---------- cliente simulado: lo mismo que hace Haxball cuando jugás en una sala ----------
+// La sala de acá es el host. Vos sos un cliente con el ping simulado:
+//  - tus teclas le llegan al host medio ping después,
+//  - lo que ves es lo que el host te mandó (atrasado medio ping) adelantado tantos ms como tu extrapolación,
+//    con tus teclas que todavía no confirmó el host ya puestas, y los demás siguiendo con lo último que apretaban.
+// Con extrapolación 0 tus movimientos tardan un ping entero en verse; con la extrapolación igual al ping, nada.
+const CPS = 0.06;            // cuadros por ms (60 por segundo)
+let historia = [];           // fotos del host, una por cuadro
+let pendientes = [];         // tus teclas: { f: cuadro en que las aplica el host, k }
+let reloj = { t: 0, f: 0 };  // reloj continuo del host (en cuadros)
+let vista = null;            // lo último que se dibujó
+function cuadroHost(ahora) {
+  const j = sala.currentFrameNo;
+  let f = reloj.f + (ahora - reloj.t) * CPS;
+  if (f < j) { reloj = { t: ahora, f: j }; f = j; } else if (f >= j + 1) { reloj = { t: ahora, f: j + 0.999 }; f = j + 0.999; }
+  return f;
+}
+function fotoDelCuadro(f) {
+  for (let i = historia.length - 1; i >= 0; i--) if (historia[i].f <= f) return historia[i];
+  return historia[0] || null;
+}
+function extrapolarComoCliente(ms) {
+  if (pausa) return vista || sala.state;                  // en pausa queda congelado lo que estabas viendo
+  const ahora = performance.now(), mitad = (op.ping || 0) / 2 * CPS;
+  // tus teclas que ya tendrían que haberle llegado al host
+  const antes = cuadroHost(ahora), mandadas = [];
+  for (const q of pendientes) if (!q.mandada && q.f <= antes) { sala.playerInput(q.k, YO); q.mandada = true; mandadas.push(q); }
+  sala.__extrapolarHost(0);                               // el host se pone al día (y aplica esas teclas)
+  for (const q of mandadas) q.f = sala.currentFrameNo;    // el cuadro en que de verdad las aplicó
+  const H = cuadroHost(performance.now());
+  const confirmado = Math.max(0, H - mitad);              // lo último que te llegó del host
+  pendientes = pendientes.filter((q) => q.f > confirmado - 16);
+  const destino = confirmado + Math.max(-12, Math.min(120, (ms || 0) * CPS));
+  const base = fotoDelCuadro(Math.floor(Math.min(destino, confirmado)));
+  if (!base) return sala.state;
+  const e = base.s.copy(), q0 = e.players.find((x) => x.id === YO);
+  let f = base.f, i = 0;
+  while (i < pendientes.length && pendientes[i].f < base.f) i++;
+  const pasos = Math.min(120, destino - f);
+  for (let n = 0; n < pasos; ) {
+    while (i < pendientes.length && pendientes[i].f <= f) { if (q0) q0.input = pendientes[i].k; i++; }
+    const paso = Math.min(1, pasos - n); e.nM(paso); n += paso; f += paso;
+  }
+  vista = e;
+  return e;
+}
 function mandarTeclas() {
   if (!sala || !jugando || pausa) return;
-  const k = apretadas, espera = (op.ping || 0) / 2;
-  if (espera) setTimeout(() => sala && sala.playerInput(k, YO), espera); else sala.playerInput(k, YO);
+  const k = apretadas;
+  const f = Math.ceil(cuadroHost(performance.now()) + (op.ping || 0) / 2 * CPS);
+  const ult = pendientes[pendientes.length - 1];
+  if (ult && !ult.mandada && ult.f >= f) ult.k = k; else pendientes.push({ f, k });  // en el mismo cuadro, gana la última
   if (aj.teclas) document.querySelectorAll("#teclas [data-k]").forEach((s) => s.classList.toggle("on", !!(k & Number(s.dataset.k))));
 }
+// en cada cuadro del host se guarda la foto (para ver lo que "te llegó" con el ping)
+function alCuadroHost() {
+  historia.push({ f: sala.currentFrameNo, s: sala.takeSnapshot() });
+  const guardar = Math.ceil((op.ping || 0) / 2 * CPS) + 24;
+  if (historia.length > guardar) historia.splice(0, historia.length - guardar);
+}
+// lo que pasa en el host (gol, patada) lo ves medio ping después
+const conPing = (fn) => { const m = (op.ping || 0) / 2; m ? setTimeout(fn, m) : fn(); };
 addEventListener("keydown", (e) => {
   if (e.code === "Escape" && jugando && !terminado) { e.preventDefault(); pausa ? seguir() : pausar(); return; }
   if (jugando && !pausa && ["Digit1", "Digit2", "Digit3"].includes(e.code)) { zoom = Number(e.code.slice(5)); guardar("zoom", zoom); ponerZoom(); return; }
@@ -285,12 +340,13 @@ async function empezar() {
     sala = api.Room.sandbox({
       onGameTick: () => {
         if (!sala || !sala.gameState) return;
+        alCuadroHost();
         const c = cuadroIA();
         if (c) for (const [pid, ia] of ias) sala.playerInput(ia.decidir(c, pid), pid);
       },
-      onPlayerBallKick: (id) => { ultimoToque = id; sonar("kick"); },
+      onPlayerBallKick: (id) => { conPing(() => { ultimoToque = id; sonar("kick"); }); },
       onCollisionDiscVsDisc: (d1, p1, d2, p2) => { if (d1 === 0 && p2 >= 0) ultimoToque = p2; else if (d2 === 0 && p1 >= 0) ultimoToque = p1; },
-      onTeamGoal: (...a) => { try { dib?.onTeamGoal?.(...a); } catch {} festejo(a[0], ultimoToque); sonar("goal"); sonar("crowd", 0.8); },
+      onTeamGoal: (...a) => { const quien = ultimoToque; conPing(() => { try { dib?.onTeamGoal?.(...a); } catch {} festejo(a[0], quien); sonar("goal"); sonar("crowd", 0.8); }); },
       onGameStart: (...a) => { try { dib?.onGameStart?.(...a); } catch {} },
       onTimeIsUp: (...a) => { try { dib?.onTimeIsUp?.(...a); } catch {} },
       onGameEnd: (...a) => { try { dib?.onGameEnd?.(...a); } catch {} setTimeout(() => alTerminar(), 1600); },
@@ -306,6 +362,8 @@ async function empezar() {
     sumar(YO, 1, perfil.nombre || "Vos", perfil.avatar || "", false);
     for (let k = 1; k < formato; k++) sumar(YO + k, 1, `IA ${k + 1}`, String(k + 1), true);
     for (let k = 0; k < formato; k++) sumar(100 + k, 2, `IA ${k + 1}`, String(k + 1), true);
+    historia = []; pendientes = []; vista = null; reloj = { t: performance.now(), f: 0 };
+    sala.__extrapolarHost = sala.extrapolate; sala.extrapolate = extrapolarComoCliente;
     dib.room = sala; dib.initialize(); dib.followPlayerId = YO;
     dib.extrapolation = op.ext || 0; ponerZoom();
     sala.startGame(0);
@@ -323,10 +381,10 @@ function filaExtrapolacion() {
   r.addEventListener("input", () => { op.ext = Number(r.value); guardar("ext2", op.ext); v.textContent = `${op.ext} ms`; pintarExt(); });
   return d;
 }
-function pausar() { pausa = true; apretadas = 0; sala?.playerInput(0, YO); sala?.setSimulationSpeed(0);
+function pausar() { pausa = true; apretadas = 0; pendientes = []; sala?.playerInput(0, YO); sala?.setSimulationSpeed(0);
   mostrarMenu("Pausa", "El partido está frenado. Acá podés cambiar la extrapolación.", [filaExtrapolacion(),
     fila(boton("Volver a Haxball", false, salir), boton("Reiniciar", false, volverAlMenu), boton("Seguir", true, seguir))]); }
-function seguir() { pausa = false; sala?.setSimulationSpeed(1); $("velo").hidden = true; }
+function seguir() { historia = []; pendientes = []; pausa = false; sala?.setSimulationSpeed(1); $("velo").hidden = true; }
 function volverAlMenu() { jugando = false; cerrarSala(); mostrarMenu("Entrenar contra la IA", "Elegí y jugá otra.", menuInicial); }
 function salir() { cerrarSala(); puente ? puente.salir() : window.close(); }
 $("jugar").onclick = empezar;
@@ -362,7 +420,7 @@ function extras() {
   if (!sala || !sala.gameState) return;
   fpsN++; const ahora = performance.now();
   if (ahora - fpsT > 500) { $("fps").textContent = `${Math.round((fpsN * 1000) / (ahora - fpsT))} fps`; fpsN = 0; fpsT = ahora; }
-  const g = sala.gameState, r = devicePixelRatio || 1;
+  const g = vista?.gameState || sala.gameState, r = devicePixelRatio || 1;
   $("golR").textContent = g.redScore; $("golA").textContent = g.blueScore;
   const seg = Math.floor(g.timeElapsed), lim = (g.timeLimit || 0) * 60;
   const mm = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -380,7 +438,7 @@ function extras() {
     }
   }
   if (aj.toque && ultimoToque) {
-    const q = sala.state.players.find((x) => x.id === ultimoToque);
+    const q = (vista || sala.state).players.find((x) => x.id === ultimoToque);
     const p = q?.disc && aPantalla(q.disc.pos.x, q.disc.pos.y), p2 = q?.disc && aPantalla(q.disc.pos.x + q.disc.radius, q.disc.pos.y);
     if (p && p2) { cctx.strokeStyle = "#f0b232"; cctx.lineWidth = 3 * r; cctx.beginPath(); cctx.arc(p[0], p[1], Math.abs(p2[0] - p[0]) + 6 * r, 0, Math.PI * 2); cctx.stroke(); }
   }
@@ -392,7 +450,7 @@ function minimapa(g) {
   mctx.strokeStyle = "rgba(255,255,255,.35)"; mctx.lineWidth = 2 / k;
   const bw = st.bgWidth || st.width, bh = st.bgHeight || st.height;
   mctx.strokeRect(-bw, -bh, 2 * bw, 2 * bh); mctx.beginPath(); mctx.moveTo(0, -bh); mctx.lineTo(0, bh); mctx.stroke();
-  for (const q of sala.state.players) {
+  for (const q of (vista || sala.state).players) {
     if (!q.disc || !q.team || !q.team.id) continue;
     mctx.fillStyle = q.id === YO ? "#ffffff" : q.team.id === 1 ? "#e30613" : "#3b6fd8";
     mctx.beginPath(); mctx.arc(q.disc.pos.x, q.disc.pos.y, (q.id === YO ? 4.5 : 3.5) / k, 0, Math.PI * 2); mctx.fill();
