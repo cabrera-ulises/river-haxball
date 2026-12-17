@@ -14,7 +14,8 @@ const PESO_ESTILO = process.env.IA_ESTILO != null ? Number(process.env.IA_ESTILO
 const RANGOS = { tiro: [120, 650, 60], alinear: [0.5, 0.98, 0.06], detras: [0, 30, 4], presion: [20, 160, 20],
   pase: [0, 1, 0.15], apoyo: [0, 2, 0.4], adelanta: [0, 1, 0.12], cierra: [0, 1, 0.12], arquero: [0.01, 0.2, 0.03],
   sale: [0.05, 0.45, 0.06], previsor: [0, 40, 6], despeje: [0, 0.45, 0.06], angulo: [0.02, 0.4, 0.05], fondo: [40, 300, 40],
-  saqueMedio: [0, 1, 0.2], saqueEspera: [0, 120, 20], saqueAtras: [0, 1, 0.2], muestra: [0, 2, 0.3], rota: [0, 1, 0.2], separa: [0, 2, 0.3], aguanta: [0, 1, 0.2], marca: [0, 1, 0.2], achica: [0, 1, 0.2], escalona: [0, 1, 0.2], pasaAtras: [0, 1, 0.2], primera: [0, 1, 0.2], banda: [0, 1, 0.2], cortina: [0, 1, 0.2] };
+  saqueMedio: [0, 1, 0.2], saqueEspera: [0, 120, 20], saqueAtras: [0, 1, 0.2], muestra: [0, 2, 0.3], rota: [0, 1, 0.2], separa: [0, 2, 0.3], aguanta: [0, 1, 0.2], marca: [0, 1, 0.2], achica: [0, 1, 0.2], escalona: [0, 1, 0.2], pasaAtras: [0, 1, 0.2], primera: [0, 1, 0.2], banda: [0, 1, 0.2], cortina: [0, 1, 0.2], seguro: [0, 1, 0.2], pared: [0, 1, 0.2],
+  fino: [0, 1, 0.2], salir: [0, 1, 0.2], apunta: [0, 1, 0.3], revienta: [0, 1, 0.2] };
 const MESAS = process.env.IA_MESAS ? process.env.IA_MESAS.split(",").map((m) => { const [c, n] = m.split(":"); return [c, Number(n)]; }) : [ // [cancha, jugadores por equipo]
   ["x1x2_bazinga", 1], ["x1x2_bazinga", 2], ["x3_bazinga", 3], ["x4_bazinga", 4], ["x5_novato", 5], ["x5_lhl", 5], ["x7_lhl", 7], ["x7_haxarg", 6]];
 function rng(semilla) { let a = semilla >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -30,7 +31,7 @@ function puntaje(params, rivales, semilla, n, { estilo = true } = {}) {
     const perfil = estilo && PESO_ESTILO > 0 ? Estilo.perfilPara(PERFILES, jug) : null;
     const mirar = perfil ? { cada: 2, cuadros: [] } : null;
     const r = jugar({ cancha, minutos: 1.5, cambiar: i % 2 === 1, azar: rng(semilla * 1000 + i),
-      rojo: { tipo: "cerebro", n: jug, params }, azul: { ...riv, n: jug }, mirar });
+      rojo: { tipo: "cerebro", n: jug, params }, azul: riv.crearCon ? { tipo: "x", n: jug, crear: riv.crearCon(jug) } : { ...riv, n: jug }, mirar });
     dif += r[0] - r[1];
     if (perfil) { lejos += Estilo.distancia(Estilo.estiloDe(mirar.cuadros.filter((c) => c.s === 1), { cada: 2 }), perfil); medidos++; }
   }
@@ -60,6 +61,12 @@ if (require.main === module) {
   for (let v = 1; v <= vueltas && !parar(); v++) {
     const t0 = Date.now(), semilla = v * 97;
     const rivales = [{ tipo: "cerebro", params: campeon }, { tipo: "cerebro", params: campeon }, { tipo: "pelota" }, { tipo: "red" }];
+    // IA_RIVAL_VIEJO=ruta/jugador_ia.js:ruta/cerebro.json → también juega contra una versión anterior (hay que ganarle)
+    if (process.env.IA_RIVAL_VIEJO) {
+      const [mod, cer] = process.env.IA_RIVAL_VIEJO.split(":"), V = require(mod), modelo = JSON.parse(fs.readFileSync(cer, "utf8"));
+      const viejo = { tipo: "viejo", crearCon: (n) => ({ campo, puestos, azar }) => V.crearCerebro({ nivel: "max", params: { ...V.paramsPara(modelo, n) }, campo, puestos, azar }) };
+      rivales.splice(2, 1, viejo, viejo); // en lugar del bot de la pelota, dos veces la versión anterior
+    }
     const pob = [campeon];
     for (let i = 1; i < POB; i++) { const p = {}; for (const k in RANGOS) p[k] = media[k] + sigma[k] * normal(r); pob.push(fijar(p)); }
     const notas = pob.map((p) => puntaje(p, rivales, semilla, PARTIDOS)).map(Number);

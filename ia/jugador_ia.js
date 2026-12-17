@@ -137,6 +137,12 @@
     muestra: 1,       // cuánto se mueve para mostrarse libre para el pase (0 = se queda en su lugar)
     rota: 1,          // cuánto rotan los puestos (0 = cada uno fijo en el suyo, 1 = el que esté más cerca cubre)
     palo: 0,          // a qué palo tira: -1 primer palo (el del lado de la pelota), 1 segundo palo, 0 el que deja libre el arquero
+    fino: 0.7,        // cuánto afinan la puntería del pase antes de patear (si nadie los apura)
+    salir: 0.5,       // en el propio tercio y apurados: cuánto intentan salir jugando (con pase seguro) en vez de despejar
+    apunta: 1,        // 1 = apunta a donde va a estar la pelota al patearla (pases más precisos)
+    revienta: 0,      // apurado y sin pase: cuánto la sacan para adelante igual en vez de protegerla
+    seguro: 0.6,      // cuánto margen piden para pasar (0 = se arriesgan, 1 = solo pases que llegan seguro) y cuánto apuntan
+    pared: 0.5,       // después de pasarla, cuánto siguen corriendo al espacio para la devolución
     banda: 0.5,       // pegado a la banda y apurado: cada cuánto la tira contra la pared para pasar al defensor
     cortina: 0.5,     // cuánto se cruza un compañero en el camino del rival que persigue al que la lleva
     escalona: 0.5,    // si dos llegan juntos a la pelota, cuánto prefieren que vaya el de más atrás (el otro se suma adelante)
@@ -257,6 +263,74 @@
       cacheMarca = { c, eq, m };
       return m.get(pid) || null;
     }
+    // ---- pases: al pie o filtrado, solo si llega ----
+    // la pelota pateada sale a ~VP px/cuadro y frena un poco; un jugador corre a ~2.4 px/cuadro
+    const VP = 6.2, FRENO = 0.99;
+    const tPelota = (d) => { // cuadros que tarda la pelota en recorrer d px
+      const max = VP / (1 - FRENO);
+      return d >= max * 0.98 ? 999 : Math.log(1 - (d * (1 - FRENO)) / VP) / Math.log(FRENO);
+    };
+    // ¿algún rival corta la pelota en el camino b → (tx, ty)? devuelve el margen (cuadros) del rival más peligroso
+    function margenCamino(b, tx, ty, suyos, sinContar) {
+      const vx = tx - b[0], vy = ty - b[1], L2 = vx * vx + vy * vy || 1;
+      let peor = Infinity;
+      for (const r of suyos) {
+        if (r === sinContar) continue;
+        const k = clamp(((r.x - b[0]) * vx + (r.y - b[1]) * vy) / L2, 0.04, 1);
+        const px = b[0] + vx * k, py = b[1] + vy * k;
+        const llegaR = Math.max(0, Math.hypot(r.x + r.vx * 4 - px, r.y + r.vy * 4 - py) - campo.rJug - campo.rPel) / 2.4;
+        peor = Math.min(peor, llegaR - tPelota(Math.sqrt(L2) * k));
+      }
+      return peor;
+    }
+    // el mejor pase: [x, y, tipo, valor] o null. tipo: "pie" | "filtrada" | "atras"
+    function elegirPase(pid, b, mios, suyos, presionado) {
+      let mejor = null;
+      for (const q of mios) {
+        if (q.id === pid) continue;
+        const d0 = Math.hypot(q.x - b[0], q.y - b[1]);
+        if (d0 > 520 || d0 < 45) continue;
+        // al pie: adonde va a estar cuando llegue la pelota
+        const t0 = tPelota(d0);
+        const pie = [q.x + q.vx * Math.min(t0, 40) * 0.8, q.y + q.vy * Math.min(t0, 40) * 0.8];
+        // filtrada: al espacio adelante (hacia el arco rival), adonde él llega antes que cualquier rival
+        const fdx = L - q.x, fdy = -q.y * 0.5, fn = Math.hypot(fdx, fdy) || 1;
+        // primero al pie; la filtrada solo si al pie está marcado (o el camino está tapado)
+        const opciones = [["pie", pie]];
+        let pieSeguro = false;
+        for (const lead of [70, 115]) {
+          const f = [q.x + (fdx / fn) * lead, clamp(q.y + (fdy / fn) * lead, -H + 25, H - 25)];
+          if (f[0] < L - 40) opciones.push(["filtrada", f]);
+        }
+        for (const [tipo, [tx, ty]] of opciones) {
+          if (tipo === "filtrada" && pieSeguro) break;
+          const d = Math.hypot(tx - b[0], ty - b[1]), tb = tPelota(d);
+          if (tb > 140) continue;
+          // al pie el compañero va a buscarla: se encuentran antes, en el punto M del camino
+          let mx0 = tx, my0 = ty;
+          if (tipo === "pie") { const tm = d / (4.6 + 2.4), k = Math.min(1, (2.4 * tm) / (d || 1)); mx0 = tx + (b[0] - tx) * k; my0 = ty + (b[1] - ty) * k; }
+          const dm = Math.hypot(mx0 - b[0], my0 - b[1]), tbm = tPelota(dm);
+          const camino = margenCamino(b, mx0, my0, suyos);
+          // en el punto de encuentro: ¿llega primero mi compañero?
+          const llegaYo = Math.max(0, Math.hypot(q.x - mx0, q.y - my0) - campo.rJug) / 2.4;
+          const llegaEl = Math.min(...suyos.map((r) => Math.max(0, Math.hypot(r.x - mx0, r.y - my0) - campo.rJug - 4) / 2.4), 999);
+          const recibe = Math.max(tbm, llegaYo) - llegaEl; // < 0: él llega antes
+          if (tipo === "filtrada" && llegaYo > tb + 5) continue; // tiene que llegar cuando llega la pelota
+          // la filtrada además pide que ningún rival llegue al tramo donde la pelota sigue de largo
+          let seguro = Math.min(camino + 2, -recibe);
+          if (tipo === "filtrada") seguro = Math.min(seguro, margenCamino([tx, ty, 0, 0], tx + (fdx / fn) * 80, ty + (fdy / fn) * 80, suyos) + 4);
+          if (seguro < 6 * P.seguro - 3) continue;
+          if (tipo === "pie") pieSeguro = true;
+          const avance = tx - b[0];
+          const v = (avance >= 0 ? avance * 0.55 : avance * 0.55 * (1 - P.pasaAtras) + (presionado ? 70 * P.pasaAtras : 0))
+            + Math.min(seguro, 25) * 6 * P.seguro - d * 0.08 + (tipo === "filtrada" ? 15 : 0);
+          if (!mejor || v > mejor[3]) mejor = [tx, ty, avance < -20 ? "atras" : tipo, v, q.id];
+        }
+      }
+      return mejor;
+    }
+    // el que pasa sigue para la devolución (pared): pid -> cuántas decisiones le quedan
+    const devolucion = new Map();
     // ¿la pelota va derecho a nuestro arco? devuelve el punto del camino donde cada uno la puede cortar
     function caminoAlArco(b) {
       if (b[2] > -2.2) return null;                       // no viene rápido para nuestro lado
@@ -416,6 +490,7 @@
 
     const intenciones = new Map(); // pid -> {quiero} de la última patada que decidió
     function decidirCerebro(c, pid) {
+      intenciones.delete(pid); // la intención vale solo para la patada que decide ahora
       const crudo = c.p.find((q) => q[0] === pid);
       if (!crudo) return 0;
       const eq = crudo[1], s = eq === 2 ? -1 : 1;
@@ -477,30 +552,30 @@
           ay = guarda ? (guarda.y > 0 ? -palo : palo) : 0;
           if (Math.abs(P.palo) > 0.25) { const lado = Math.sign(pel[1]) || 1; ay = P.palo < 0 ? lado * palo : -lado * palo; } // 1er o 2do palo
           ax = L + 20; quiero = "tirar";
-        } else if (fx < P.despeje && presionado) {
-          ax = b[0] + 400; ay = b[1] > 0 ? H * 0.9 : -H * 0.9; quiero = "despejar";
-        } else if (presionado && P.banda > 0 && Math.abs(pel[1]) > H - 70 && pel[0] < L - 140
-                   && suyos.some((q) => q.x > pel[0] && Math.abs(q.y - pel[1]) < 45 && dist(q, pel[0], pel[1]) < 80) && azar() < P.banda) {
-          // pegado a la banda con uno adelante: la tiro contra la pared en diagonal y la voy a buscar del otro lado
-          ax = pel[0] + 150; ay = Math.sign(pel[1]) * (H + 12); quiero = "pared";
-        } else if (presionado || azar() < 0.02 || activa(ordenes.toca) || (Math.hypot(b[2], b[3]) > 2.4 && dB < alcance + 30 && azar() < P.primera * 0.25)) {
-          // (la última: viene la pelota y la toca de primera, sin pararla)
-          // pase: a un compañero más adelantado y sin rivales en el camino
-          let mejor = null, valor = -Infinity;
-          for (const q of mios) {
-            if (q.id === pid) continue;
-            const adelante = q.x - b[0];
-            if (adelante < -60 - 200 * P.pasaAtras || dist(q, b[0], b[1]) > 480) continue;
-            const libre = suyos.every((r) => {
-              const tx = q.x - b[0], ty = q.y - b[1], t = clamp(((r.x - b[0]) * tx + (r.y - b[1]) * ty) / (tx * tx + ty * ty || 1), 0, 1);
-              return Math.hypot(b[0] + tx * t - r.x, b[1] + ty * t - r.y) > 28;
-            });
-            // para atrás vale menos, pero con presión y un compañero libre atrás es una salida (no regalarla)
-            const v = (adelante >= 0 ? adelante * 0.6 : adelante * 0.6 * (1 - P.pasaAtras) + (presionado ? 90 * P.pasaAtras : 0))
-              - dist(q, b[0], b[1]) * 0.2 + (libre ? 200 : -400);
-            if (v > valor) { valor = v; mejor = q; }
+        } else {
+          // cuidar la pelota: con un rival encima o el camino tapado, busco un pase que llegue (al pie, filtrado o atrás)
+          const tapado = suyos.some((q) => q.x > pel[0] && q.x - pel[0] < 70 && Math.abs(q.y - pel[1]) < 40);
+          const viene = Math.hypot(b[2], b[3]) > 2.4 && dB < alcance + 30 && azar() < P.primera * 0.25; // de primera
+          // con la pelota (o por llegar) siempre mira si hay un pase mejor; sin apuro solo si de verdad mejora la jugada
+          // en mi tercio y apurado, salir jugando solo si P.salir lo permite (si no, la saco)
+          const enMiTercio = fx < P.despeje && presionado && azar() >= P.salir;
+          const pase = !enMiTercio && (dB < alcance + 40 || viene || activa(ordenes.toca)) ? elegirPase(pid, b, mios, suyos, presionado) : null;
+          const umbral = (presionado || tapado ? 20 : 95) * (1.2 - P.pase) - (activa(ordenes.toca) ? 250 : 0) - (viene ? 30 : 0);
+          if (pase && pase[3] > umbral) { ax = pase[0]; ay = pase[1]; quiero = pase[2] === "filtrada" ? "filtrar" : "pasar"; devolucion.set(pid, { id: pase[4], quedan: 40 }); }
+          else if (presionado && Math.abs(pel[1]) > H - 55 && pel[0] < L - 140 && P.banda > 0 && azar() < P.banda * 0.015
+                   && suyos.some((q) => q.x > pel[0] && Math.abs(q.y - pel[1]) < 45 && dist(q, pel[0], pel[1]) < 80)) {
+            // pegado a la banda con uno adelante: contra la pared en diagonal y la voy a buscar
+            ax = pel[0] + 150; ay = Math.sign(pel[1]) * (H + 12); quiero = "pared";
+          } else if (fx < P.despeje && presionado) {
+            // en mi tercio, apurado y sin pase: afuera, lejos del arco (al costado, no al medio)
+            ax = b[0] + 400; ay = b[1] > 0 ? H * 0.95 : -H * 0.95; quiero = "despejar";
+          } else if (presionado && azar() >= P.revienta) {
+            // sin pase y lejos de mi arco: la protejo (me pongo entre el rival y la pelota) en vez de reventarla
+            // avanza hacia el costado libre (lejos del rival), sin volver para atrás
+            const r = suyos.slice().sort((a, z) => dist(a, pel[0], pel[1]) - dist(z, pel[0], pel[1]))[0];
+            const lado = pel[1] - r.y >= 0 ? 1 : -1;
+            ax = pel[0] + 110; ay = clamp(pel[1] + lado * 90, -H + 20, H - 20); quiero = "avanzar";
           }
-          if (mejor && (valor > 120 * (1 - P.pase) || (activa(ordenes.toca) && valor > -200))) { ax = mejor.x + mejor.vx * 10; ay = mejor.y + mejor.vy * 10; quiero = "pasar"; }
         }
         // órdenes del compañero: «pasámela» / «pared» → se la doy ya; «mom» → la aguanto
         if (activa(ordenes.tira) && miRango === 0) { ax = L + 20; ay = (Math.sign(pel[1]) || 1) * campo.arcoY * 0.5 * (P.palo > 0.25 ? -1 : 1); quiero = "tirar"; }
@@ -521,10 +596,12 @@
             return codificar([mx, my, dB < alcance + 1], s);
           }
         }
-        // ponerse detrás de la pelota mirando hacia (ax, ay)
-        const ux0 = ax - pel[0], uy0 = ay - pel[1], un = Math.hypot(ux0, uy0) || 1, ux = ux0 / un, uy = uy0 / un;
+        // ponerse detrás de la pelota mirando hacia (ax, ay). Cerca de la pelota se apunta a donde va a estar cuando la
+        // toque (no 20 cuadros después): si no, la patada sale torcida
+        const pc = dB < 90 && P.apunta > 0 ? prever(b, Math.min(P.previsor, dB / 2.6)) : pel;
+        const ux0 = ax - pc[0], uy0 = ay - pc[1], un = Math.hypot(ux0, uy0) || 1, ux = ux0 / un, uy = uy0 / un;
         const atras = campo.rJug + campo.rPel + P.detras;
-        const px = pel[0] - ux * atras, py = pel[1] - uy * atras;
+        const px = pc[0] - ux * atras, py = pc[1] - uy * atras;
         // ¿estoy del lado correcto? (detrás de la pelota respecto al objetivo)
         const rel = ((yo.x - b[0]) * ux + (yo.y - b[1]) * uy) / (dB || 1);
         let tx = px, ty = py;
@@ -538,12 +615,28 @@
           tx = b[0] + ux * 40; ty = b[1] + uy * 40;
         }
         [mx, my] = irA(yo, tx, ty, 6);
-        const alineado = (((b[0] - yo.x) * ux + (b[1] - yo.y) * uy) / (dB || 1)) > P.alinear;
+        // precisión: en un pase, patea recién cuando el error en el compañero es chico (más lejos, más fino)
+        const dObj = Math.hypot(ax - pel[0], ay - pel[1]);
+        // con un rival encima no hay tiempo de afinar: alcanza con lo de siempre
+        // con un rival encima afina menos, pero nunca más de ~30 px de error en el compañero
+        const esPase = quiero === "pasar" || quiero === "filtrar";
+        const necesita = !esPase ? P.alinear : rivalMasCerca > 10 * (1 - P.fino) + 6
+          ? Math.max(P.alinear, Math.cos(Math.atan((14 + 16 * (1 - P.seguro)) / Math.max(dObj, 40))) * P.fino + P.alinear * (1 - P.fino))
+          : Math.max(P.alinear, Math.cos(Math.atan(30 / Math.max(dObj, 40))));
+        // la patada sale en la dirección jugador→pelota, sumada a lo que ya traía la pelota: miro la dirección que va a salir
+        const kx = (b[0] - yo.x) / (dB || 1) * campo.fuerza + b[2] * 0.5, ky = (b[1] - yo.y) / (dB || 1) * campo.fuerza + b[3] * 0.5;
+        const alineado = P.apunta > 0 ? (kx * ux + ky * uy) / (Math.hypot(kx, ky) || 1) > necesita : (((b[0] - yo.x) * ux + (b[1] - yo.y) * uy) / (dB || 1)) > necesita;
         if (dB < alcance + 2 && alineado && quiero !== "avanzar") patea = true;
-        // si un rival está por sacármela y estoy más o menos alineado hacia adelante, la saco igual
-        if (dB < alcance + 1 && rivalMasCerca < 8 && ((b[0] - yo.x) / (dB || 1)) > 0.2) { patea = true; if (quiero === "avanzar") quiero = "sacarla"; }
+        // si un rival está por sacármela: en mi campo la saco; si no, solo si sale para adelante y no se la regalo a otro
+        if (!patea && dB < alcance + 1 && rivalMasCerca < 8) {
+          const dirx = (b[0] - yo.x) / (dB || 1), diry = (b[1] - yo.y) / (dB || 1);
+          const destino = [b[0] + dirx * 300, b[1] + diry * 300];
+          // revienta: cuánto prefieren sacarla para adelante igual (antes de que se la roben) aunque no vaya a nadie
+          if ((fx < P.despeje + 0.1 && dirx > 0.2) || (dirx > 0.3 && margenCamino(b, destino[0], destino[1], suyos) > 6)
+              || (dirx > 0.2 && azar() < P.revienta)) { patea = true; if (quiero === "avanzar") quiero = "sacarla"; }
+        }
         // lo que quiso hacer queda anotado: el analizador lo compara con lo que detecta en la rec (aprenden entre las dos)
-        if (patea) intenciones.set(pid, { quiero, pared: !!(quien && activa(ordenes.pared)) });
+        if (patea) intenciones.set(pid, { quiero, pared: !!(quien && activa(ordenes.pared)), x: ax * s, y: ay });
       } else if (rol === "arq") {
         // parado sobre la línea entre la pelota y el centro del arco (tapa el ángulo); achica (sale hacia la pelota)
         // cuanto más cerca viene un rival con la pelota y nadie lo frena, sin pasarse para que no lo piquen
@@ -560,6 +653,12 @@
         // sin la pelota: los lugares de la formación se mueven con la pelota y se reparten entre los que no van a ella
         const [tx0, ty0, rolLugar] = miLugar(c, pid, eq, b, mios, suyos, tenemos, ordenMios);
         let tx = tx0, ty = ty0;
+        // pared: acabo de pasarla → sigo corriendo al espacio adelante para que me la devuelvan
+        const dv = devolucion.get(pid);
+        if (dv && dv.quedan-- > 0 && tenemos && rolLugar !== "arq" && P.pared > 0) {
+          const sx = Math.min(yo.x + 150, L - 60), sy = clamp(yo.y * 0.75, -H + 30, H - 30);
+          tx = tx * (1 - P.pared) + sx * P.pared; ty = ty * (1 - P.pared) + sy * P.pared;
+        } else if (dv && dv.quedan <= 0) devolucion.delete(pid);
         // cortina: si la tenemos y un rival viene de atrás a sacársela al compañero, el que está más cerca se le cruza
         if (tenemos && P.cortina > 0 && rolLugar !== "arq") {
           const lleva = ordenMios[0];

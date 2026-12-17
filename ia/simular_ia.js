@@ -26,7 +26,7 @@ function jugar({ cancha: nombre = "x5_novato", minutos = 3, rojo, azul, cambiar 
   const goles = [0, 0]; let terminado = false, ev = [];
   const control = new Map(), puestos = new Map(), teclas = new Map(); let id = 1;
   const anotar = linea ? {
-    onPlayerBallKick: (pid) => { ev.push(["k", pid]); const q = control.get(pid)?.intencion?.(pid); if (q) ev.push(["ia", pid, q.quiero + (q.pared ? "+pared" : "")]); },
+    onPlayerBallKick: (pid) => { ev.push(["k", pid]); const q = control.get(pid)?.intencion?.(pid); if (q) ev.push(["ia", pid, q.quiero + (q.pared ? "+pared" : ""), q.x, q.y]); },
     onCollisionDiscVsDisc: (d1, p1, d2, p2) => { if (d1 === 0 || d2 === 0) { const q = d1 === 0 ? p2 : p1; if (q >= 0) ev.push(["t", q]); } else if (p1 >= 0 && p2 >= 0) ev.push(["c", p1, p2]); },
     onCollisionDiscVsSegment: (d) => { if (d === 0) ev.push(["w"]); },
     onCollisionDiscVsPlane: (d) => { if (d === 0) ev.push(["w"]); },
