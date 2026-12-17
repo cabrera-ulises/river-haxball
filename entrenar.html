@@ -106,10 +106,14 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
 <div class="velo" id="velo">
   <section class="menu" id="menu" role="dialog" aria-labelledby="titMenu">
     <header><h1 class="t" id="titMenu">Entrenar contra la IA</h1>
-      <p id="subMenu">Un partido en tu PC, sin internet, contra la IA de River. Vos jugás de rojo con compañeros IA.</p></header>
+      <p id="subMenu">Un partido en tu PC, sin internet, contra la IA de River. Vos jugás de rojo; tus compañeros y los rivales son IA.</p></header>
     <div class="cuerpo" id="cuerpoMenu">
-      <div class="fila"><label>Formato</label><div class="chips" data-op="formato">
-        <button data-v="1">1 vs 1</button><button data-v="3">3 vs 3</button><button data-v="5">5 vs 5</button></div></div>
+      <div class="fila"><label>Mapa</label><div class="chips" id="chMapa"></div></div>
+      <div class="fila"><label>Tu equipo</label><div class="chips" id="chTuyos"></div></div>
+      <div class="fila"><label>Rivales</label><div class="chips" id="chRivales"></div></div>
+      <div class="fila" id="filaForm"><label>Tu formación</label><div class="chips" id="chForm"></div></div>
+      <div class="fila" id="filaPuesto"><label>Tu puesto</label><div class="chips" id="chPuesto"></div></div>
+      <div class="fila" id="filaFormRival"><label>Formación rival</label><div class="chips" id="chFormRival"></div></div>
       <div class="fila"><label>Dificultad</label><div class="chips" data-op="nivel">
         <button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button>
         <button data-v="5">5</button><button data-v="max">Máximo</button></div></div>
@@ -127,7 +131,7 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
         <label><input type="checkbox" data-aj="nombres"> Nombres</label>
       </div></div>
       <p class="ayuda"><span id="ayudaTeclas">Flechas o WASD para moverte, <kbd>X</kbd> o <kbd>Espacio</kbd> para patear</span> (las mismas que tenés en Haxball), <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> zoom,
-        <kbd>Esc</kbd> pausa. La IA aprendió mirando 32 partidos del club y todavía está aprendiendo: en «Máximo» usa todo lo que sabe.</p>
+        <kbd>Esc</kbd> pausa. La IA juega por puestos según la formación y se ajustó sola jugando miles de partidos contra sí misma: en «Máximo» usa todo lo que sabe.</p>
       <div class="botones"><button class="btn" id="salir">Volver a Haxball</button><button class="btn prim" id="jugar">Jugar</button></div>
     </div>
   </section>
@@ -145,9 +149,40 @@ const $ = (id) => document.getElementById(id);
 const leer = (k, d) => { try { const v = JSON.parse(localStorage.getItem("entrenar." + k)); return v == null ? d : v; } catch { return d; } };
 const guardar = (k, v) => { try { localStorage.setItem("entrenar." + k, JSON.stringify(v)); } catch {} };
 
-const op = { formato: leer("formato", 5), nivel: leer("nivel", 3), minutos: leer("minutos", 3), ping: leer("ping", 0), ext: leer("ext2", 0) };
+const op = { mapa: leer("mapa", "x5_novato"), tuyos: leer("tuyos", 5), rivales: leer("rivales", 5), form: leer("form", ""), puesto: leer("puesto", -1),
+  formRival: leer("formRival", ""), nivel: leer("nivel", 3), minutos: leer("minutos", 3), ping: leer("ping", 0), ext: leer("ext2", 0) };
+const MAPAS = [["x5_novato", "x5 nOVATO", 5], ["x5_lhl", "x5 LHL", 5], ["x7_haxarg", "x7 HaxArg", 7], ["x7_lhl", "x7 LHL", 7],
+  ["x4_bazinga", "x4 Bazinga", 4], ["x3_bazinga", "x3 Bazinga", 3], ["x1x2_bazinga", "x1 y x2", 2]];
+// chips armados en el momento (cambian según la cantidad de jugadores y la formación)
+function chips(caja, opciones, valor, alElegir) {
+  caja.replaceChildren(...opciones.map(([v, texto]) => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = texto; b.setAttribute("aria-pressed", String(v === valor));
+    b.onclick = () => alElegir(v); return b;
+  }));
+}
+function formacionesDe(n) { return Object.keys((window.JugadorIA && JugadorIA.FORMACIONES[n]) || {}); }
+function puestosDe(n, form) { const f = (window.JugadorIA && JugadorIA.FORMACIONES[n] || {})[form] || []; const vistos = {};
+  return f.map((q, i) => { const nom = JugadorIA.NOMBRE_PUESTO[q[0]]; vistos[nom] = (vistos[nom] || 0) + 1;
+    const total = f.filter((z) => z[0] === q[0]).length; return [i, total > 1 ? `${nom} ${vistos[nom]}` : nom]; }); }
+function pintarEquipos() {
+  if (!formacionesDe(op.tuyos).includes(op.form)) op.form = formacionesDe(op.tuyos)[0] || "";
+  if (!formacionesDe(op.rivales).includes(op.formRival)) op.formRival = formacionesDe(op.rivales)[0] || "";
+  const pts = puestosDe(op.tuyos, op.form);
+  if (!pts.some(([i]) => i === op.puesto)) op.puesto = (pts.find(([, n]) => /^Delantero/.test(n)) || pts[pts.length - 1] || [0])[0];
+  const g = (k, v) => { op[k] = v; guardar(k, v); pintarEquipos(); };
+  chips($("chMapa"), MAPAS.map(([id, n]) => [id, n]), op.mapa, (v) => { const m = MAPAS.find((x) => x[0] === v);
+    op.tuyos = op.rivales = m[2]; guardar("tuyos", op.tuyos); guardar("rivales", op.rivales); g("mapa", v); });
+  const nums = [1, 2, 3, 4, 5, 6, 7].map((n) => [n, String(n)]);
+  chips($("chTuyos"), nums, op.tuyos, (v) => g("tuyos", v));
+  chips($("chRivales"), nums, op.rivales, (v) => g("rivales", v));
+  chips($("chForm"), formacionesDe(op.tuyos).map((f) => [f, f]), op.form, (v) => g("form", v));
+  chips($("chPuesto"), pts, op.puesto, (v) => g("puesto", v));
+  chips($("chFormRival"), formacionesDe(op.rivales).map((f) => [f, f]), op.formRival, (v) => g("formRival", v));
+  $("filaForm").hidden = op.tuyos < 2; $("filaPuesto").hidden = op.tuyos < 2; $("filaFormRival").hidden = op.rivales < 2;
+}
+pintarEquipos();
 const aj = { estela: false, toque: false, teclas: true, mini: true, fps: false, nombres: true, ...leer("extras", {}) };
-document.querySelectorAll(".chips").forEach((g) => {
+document.querySelectorAll(".chips[data-op]").forEach((g) => {
   const k = g.dataset.op;
   const marcar = () => g.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(op[k]))));
   g.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return;
@@ -332,7 +367,9 @@ async function empezar() {
     await prepararArchivos();
     cerrarSala();
     const api = apiHaxball();
-    const formato = op.formato, nivel = op.nivel;
+    const nivel = op.nivel;
+    const mapa = (recursos.canchas && recursos.canchas[op.mapa]) || null;
+    const estadio = api.Utils.parseStadium(mapa ? mapa.texto : recursos.cancha);
     const lienzo = $("lienzo");
     lienzo.width = innerWidth * (devicePixelRatio || 1); lienzo.height = innerHeight * (devicePixelRatio || 1);
     const Dibujador = window.__dibujadorHaxball.exports;
@@ -352,16 +389,21 @@ async function empezar() {
       onGameEnd: (...a) => { try { dib?.onGameEnd?.(...a); } catch {} setTimeout(() => alTerminar(), 1600); },
       render: () => { try { dib?.render(); } catch {} extras(); },
     }, { controlledPlayerId: YO, requestAnimationFrame: requestAnimationFrame.bind(window), cancelAnimationFrame: cancelAnimationFrame.bind(window) });
-    sala.setCurrentStadium(api.Utils.parseStadium(recursos.cancha), 0);
+    sala.setCurrentStadium(estadio, 0);
     sala.setScoreLimit(0, 0); sala.setTimeLimit(op.minutos, 0);
     const perfil = recursos.perfil || {};
-    const sumar = (id, eq, nom, av, conIA) => {
+    // los puestos: vos ocupás el que elegiste y las IA el resto de la formación
+    const campo = JugadorIA.campoDe(estadio), puestos = new Map();
+    const formTuya = (JugadorIA.FORMACIONES[op.tuyos] || {})[op.form] || [], formRival = (JugadorIA.FORMACIONES[op.rivales] || {})[op.formRival] || [];
+    const sumar = (id, eq, nom, av, puesto, conIA) => {
       sala.playerJoin(id, nom, "ar", av, "", ""); sala.setPlayerTeam(id, eq, 0); nombres[id] = nom;
-      if (conIA) ias.set(id, JugadorIA.crearJugadorIA(recursos.modelo, { nivel }));
+      puestos.set(id, puesto || ["med", 0, 0]);
+      if (conIA) ias.set(id, JugadorIA.crearCerebro({ nivel, campo, puestos, params: JugadorIA.paramsPara(recursos.cerebro, eq === 1 ? op.tuyos : op.rivales) }));
     };
-    sumar(YO, 1, perfil.nombre || "Vos", perfil.avatar || "", false);
-    for (let k = 1; k < formato; k++) sumar(YO + k, 1, `IA ${k + 1}`, String(k + 1), true);
-    for (let k = 0; k < formato; k++) sumar(100 + k, 2, `IA ${k + 1}`, String(k + 1), true);
+    const libres = formTuya.map((q, i) => i).filter((i) => i !== op.puesto);
+    sumar(YO, 1, perfil.nombre || "Vos", perfil.avatar || "", formTuya[op.puesto], false);
+    for (let k = 1; k < op.tuyos; k++) { const q = formTuya[libres[k - 1]]; sumar(YO + k, 1, q ? JugadorIA.NOMBRE_PUESTO[q[0]] : `IA ${k + 1}`, String(k + 1), q, true); }
+    for (let k = 0; k < op.rivales; k++) { const q = formRival[k]; sumar(100 + k, 2, q ? JugadorIA.NOMBRE_PUESTO[q[0]] : `IA ${k + 1}`, String(k + 1), q, true); }
     historia = []; pendientes = []; vista = null; reloj = { t: performance.now(), f: 0 };
     sala.__extrapolarHost = sala.extrapolate; sala.extrapolate = extrapolarComoCliente;
     dib.room = sala; dib.initialize(); dib.followPlayerId = YO;

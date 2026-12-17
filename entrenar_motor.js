@@ -9,7 +9,7 @@
 const YO = 1;
 const color = (n) => (n == null || n < 0 ? null : "#" + (n >>> 0).toString(16).padStart(6, "0").slice(-6));
 
-function crearPartido({ API, ia, modelo, canchaTexto, formato = 5, nivel = 3, minutos = 3, nombre = "Vos", avatar = "", humano = true }) {
+function crearPartido({ API, ia, modelo, cerebro = null, canchaTexto, formato = 5, nivel = 3, minutos = 3, nombre = "Vos", avatar = "", humano = true }) {
   const eventos = [];
   let terminado = false, ganador = 0, ultimoToque = 0;
   const sala = API.Room.sandbox({
@@ -27,12 +27,16 @@ function crearPartido({ API, ia, modelo, canchaTexto, formato = 5, nivel = 3, mi
   sala.setTimeLimit(minutos, 0);
 
   // vos sos el 1 (rojo = River); tus compañeros y los rivales son la IA
-  const ias = new Map(), nombres = {};
+  const ias = new Map(), nombres = {}, puestos = new Map();
+  const campo = ia.campoDe ? ia.campoDe(estadio) : null;
+  const form = ia.FORMACIONES ? Object.values(ia.FORMACIONES[formato] || {})[0] || [] : [];
+  let n1 = 0, n2 = 0;
   const sumar = (id, eq, nom, av, conIA) => {
     sala.playerJoin(id, nom, "ar", av, "", "");
     sala.setPlayerTeam(id, eq, 0);
     nombres[id] = nom;
-    if (conIA) ias.set(id, ia.crearJugadorIA(modelo, { nivel }));
+    puestos.set(id, form[eq === 1 ? n1++ : n2++] || ["med", 0, 0]);
+    if (conIA) ias.set(id, ia.crearCerebro ? ia.crearCerebro({ nivel, campo, puestos, params: ia.paramsPara(cerebro, formato) }) : ia.crearJugadorIA(modelo, { nivel }));
   };
   sumar(YO, 1, humano ? nombre : "IA 1", humano ? avatar : "1", !humano); // sin humano (fondo del Inicio): IA contra IA
   for (let k = 1; k < formato; k++) sumar(YO + k, 1, `IA ${k + 1}`, String(k + 1), true);

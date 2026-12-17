@@ -44,9 +44,12 @@ igual que en Haxball normal.
   (Dinámica, Restringida o zoom 1x a 2.5x), extrapolación, indicadores de chat, colores de equipo, avatares, canvas de baja
   latencia, volumen y cada sonido, altura/opacidad/fondo del chat, y **cambiar las teclas** (agregar, sacar, volver a las de
   Haxball). Se escriben con el formato exacto de Haxball y se aplican recargándolo (si estás en una sala, pregunta antes).
-- **Entrenar contra la IA** (botón «Entrenar» en la barra): un partido en tu PC, sin internet, contra la IA de River
-  (la que aprendió mirando las recs del club). 1v1, 3v3 o 5v5, dificultad 1 a 5 o Máximo, 3/5/7 minutos. Cancha dibujada
-  por la app: estela de la pelota, quién la tocó último, teclas en pantalla, minimapa, zoom con 1/2/3, pausa con Esc.
+- **Entrenar contra la IA** (botón «Entrenar» en la barra): un partido en tu PC, sin internet, contra la IA de River.
+  Elegís el **mapa** (x5 nOVATO, x5 LHL, x7 HaxArg, x7 LHL, x4/x3/x1-x2 Bazinga), **cuántos juegan** en tu equipo y en el
+  rival (1 a 7 cada uno), **tu formación**, **tu puesto** y la **formación rival**; dificultad 1 a 5 o Máximo, 3/5/7
+  minutos. La IA es un cerebro táctico que juega por puestos y que se ajustó solo jugando contra sí mismo
+  (`analizador/ia/ajustar_ia.js`). La extrapolación funciona como en las salas (ping de ida y vuelta, tus teclas
+  pendientes incluidas). Teclas en pantalla, minimapa, zoom con 1/2/3, pausa con Esc.
 - **Clips con F9**: mientras estás en una sala, F9 guarda los últimos 30 segundos de la cancha en un MP4 (1280x720,
   en Documentos\River Haxball\Clips; «Mis clips» en Jugar abre la carpeta). Se puede apagar en Ajustes.
 - **Festejo de gol con goleador y asistidor**: si la sala anuncia el gol en el chat (la de River Camp siempre), abajo

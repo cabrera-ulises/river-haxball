@@ -31,16 +31,26 @@ function nucleoHaxball() {
   }, { proxy: { WebSocketChangeOriginAllowed: true } });
 }
 
+// las canchas de Entrenar: [archivo, nombre, jugadores por equipo que le van]
+const CANCHAS = [["x5_novato", "x5 nOVATO", 5], ["x5_lhl", "x5 LHL", 5], ["x7_haxarg", "x7 HaxArg", 7], ["x7_lhl", "x7 LHL", 7],
+  ["x4_bazinga", "x4 Bazinga", 4], ["x3_bazinga", "x3 Bazinga", 3], ["x1x2_bazinga", "x1 y x2 Bazinga", 2]];
 function cargar() {
   if (cosas) return cosas;
   const ia = require(path.join(carpetaIA(), "jugador_ia.js"));
   const modelos = path.join(carpetaIA(), "modelos");
   const ultimo = fs.readdirSync(modelos).filter((n) => /^jugador_v\d+\.json$/.test(n))
     .sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0])).pop();
+  const cerebro = fs.readdirSync(modelos).filter((n) => /^cerebro_v\d+\.json$/.test(n))
+    .sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0])).pop();
+  const canchas = {};
+  for (const [id, nombre, jugadores] of CANCHAS) {
+    try { canchas[id] = { nombre, jugadores, texto: fs.readFileSync(path.join(carpetaIA(), "canchas", id + ".hbs"), "utf8") }; } catch { /* falta el archivo */ }
+  }
   cosas = {
-    API: nucleoHaxball(), ia,
+    API: nucleoHaxball(), ia, canchas,
     modelo: JSON.parse(fs.readFileSync(path.join(modelos, ultimo), "utf8")),
-    canchaTexto: fs.readFileSync(path.join(carpetaIA(), "canchas", "futsal_x5.hbs"), "utf8"),
+    cerebro: cerebro ? JSON.parse(fs.readFileSync(path.join(modelos, cerebro), "utf8")) : null,
+    canchaTexto: canchas.x5_novato ? canchas.x5_novato.texto : fs.readFileSync(path.join(carpetaIA(), "canchas", "futsal_x5.hbs"), "utf8"),
   };
   return cosas;
 }
@@ -87,8 +97,8 @@ let fondo = null;
 function fondoInicio(destino) {
   if (fondo) { clearInterval(fondo.reloj); fondo.partido.cerrar(); fondo = null; }
   if (!destino) return null;
-  const { API, ia, modelo, canchaTexto } = cargar();
-  const nuevo = () => crearPartido({ API, ia, modelo, canchaTexto, formato: 3, nivel: "max", minutos: 2, humano: false });
+  const { API, ia, modelo, cerebro, canchaTexto } = cargar();
+  const nuevo = () => crearPartido({ API, ia, modelo, cerebro, canchaTexto, formato: 3, nivel: "max", minutos: 2, humano: false });
   fondo = { partido: nuevo(), n: 0 };
   fondo.reloj = setInterval(() => {
     if (destino.isDestroyed()) return fondoInicio(null);
@@ -141,8 +151,8 @@ function registrar(opciones) {
   // lo que necesita la página para jugar: el modelo de la IA, la cancha y tu nick/avatar (Haxball corre en la página)
   ipcMain.handle("entrenar-recursos", (e) => {
     if (!deLaVista(e)) return null;
-    const { modelo, canchaTexto } = cargar();
-    return { modelo, cancha: canchaTexto, perfil: ctx.perfil() || {} };
+    const { modelo, cerebro, canchas, canchaTexto } = cargar();
+    return { modelo, cerebro, canchas, cancha: canchaTexto, perfil: ctx.perfil() || {} };
   });
   ipcMain.handle("entrenar-archivos-haxball", async (e) => (deLaVista(e) ? await ctx.archivosHaxball().catch(() => null) : null));
   // tus teclas y tu extrapolación de Haxball, para jugar igual que en las salas
