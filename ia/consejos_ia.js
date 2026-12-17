@@ -1,7 +1,7 @@
 // Entender lo que le decís a la IA en el chat de Entrenar ("pasala más", "no vayan todos a la pelota"...) y pasarlo a
 // cambios en sus números. Sin internet ni IA de texto: reglas con las palabras que se usan en el club.
 (function (raiz) {
-  const RANGO = { separa: [0, 2], escalona: [0, 1], pasaAtras: [0, 1], primera: [0, 1], marca: [0, 1], aguanta: [0, 1], achica: [0, 1], tiro: [120, 650], pase: [0, 1], presion: [20, 160], apoyo: [0, 2], adelanta: [0, 1], cierra: [0, 1], arquero: [0.01, 0.2],
+  const RANGO = { separa: [0, 2], banda: [0, 1], cortina: [0, 1], escalona: [0, 1], pasaAtras: [0, 1], primera: [0, 1], marca: [0, 1], aguanta: [0, 1], achica: [0, 1], tiro: [120, 650], pase: [0, 1], presion: [20, 160], apoyo: [0, 2], adelanta: [0, 1], cierra: [0, 1], arquero: [0.01, 0.2],
     sale: [0.05, 0.45], despeje: [0, 0.45], fondo: [40, 300], saqueMedio: [0, 1], saqueAtras: [0, 1], muestra: [0, 2], rota: [0, 1], alinear: [0.5, 0.98], palo: [-1, 1], angulo: [0.02, 0.4] };
   const sin = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const menos = /\b(menos|no tanto|dej[ae]n? de|nunca|no\b)/;
@@ -15,6 +15,8 @@
     [/de primera|toque toque|toque-toque|a un toque|toquen r[aá]pido/, { primera: 0.3, pase: 0.08 }, { primera: -0.3 }, ["Van a tocar más de primera.", "Van a parar más la pelota antes de pasar."]],
     [/(pase|pasala|tocala|toquen|juguen|jueguen) (para )?atr[aá]s|para atr[aá]s|no la regalen|salida/, { pasaAtras: 0.3 }, { pasaAtras: -0.3 }, ["Si los apuran la van a tocar para atrás en vez de regalarla.", "Van a pasar menos para atrás."]],
     [/dej[aá]la|dejasela|la dejo|dej[aá] que (vaya|la agarre)|van los dos|fueron los dos|van dos|uno solo a la pelota/, { escalona: 0.3, apoyo: -0.2 }, { escalona: -0.3 }, ["Si llegan dos, va el de atrás y el otro se suma adelante.", "Va el que esté más cerca, siempre."]],
+    [/cortina|bloque[aá]|tap[aá]le el paso|cruzate/, { cortina: 0.3 }, { cortina: -0.3 }, ["Van a hacer cortina: se cruzan al que persigue al que la lleva.", "Van a hacer menos cortina."]],
+    [/(con la |contra la |por la )?(pared|banda) (sola|vos)|tirala a la banda|usen la pared|usen la banda/, { banda: 0.3 }, { banda: -0.3 }, ["Pegados a la banda van a usar más la pared para pasar al rival.", "Van a usar menos la pared."]],
     [/aguant|no se tiren|no te tires|no se regalen|esper[aá]|no entren de una|paciencia/, { aguanta: 0.3 }, { aguanta: -0.3 }, ["Cuando el rival la tenga dominada no se van a tirar: lo aguantan entre él y el arco.", "Van a ir más directo a quitársela."]],
     [/saque|sacar|arranque/, null, null, null, (t) => /medio|volante|5\b|pique|picar/.test(t) ? [{ saqueMedio: 0.85 - 0.5, saqueAtras: 0 }, "En el saque va a sacar un volante para que pique el 9."]
       : /9|nueve|delantero|tener|atras|tranqui|chill/.test(t) ? [{ saqueMedio: -0.4, saqueAtras: 0.3 }, "En el saque va a sacar el 9 y tocarla para atrás para tenerla."] : null],

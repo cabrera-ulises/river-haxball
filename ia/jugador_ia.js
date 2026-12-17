@@ -137,6 +137,8 @@
     muestra: 1,       // cuánto se mueve para mostrarse libre para el pase (0 = se queda en su lugar)
     rota: 1,          // cuánto rotan los puestos (0 = cada uno fijo en el suyo, 1 = el que esté más cerca cubre)
     palo: 0,          // a qué palo tira: -1 primer palo (el del lado de la pelota), 1 segundo palo, 0 el que deja libre el arquero
+    banda: 0.5,       // pegado a la banda y apurado: cada cuánto la tira contra la pared para pasar al defensor
+    cortina: 0.5,     // cuánto se cruza un compañero en el camino del rival que persigue al que la lleva
     escalona: 0.5,    // si dos llegan juntos a la pelota, cuánto prefieren que vaya el de más atrás (el otro se suma adelante)
     pasaAtras: 0.4,   // cuánto se animan a dar un pase atrás cuando los apuran
     primera: 0.3,     // cada cuánto la tocan de primera cuando les llega (en los toque-toque, más)
@@ -477,6 +479,10 @@
           ax = L + 20; quiero = "tirar";
         } else if (fx < P.despeje && presionado) {
           ax = b[0] + 400; ay = b[1] > 0 ? H * 0.9 : -H * 0.9; quiero = "despejar";
+        } else if (presionado && P.banda > 0 && Math.abs(pel[1]) > H - 70 && pel[0] < L - 140
+                   && suyos.some((q) => q.x > pel[0] && Math.abs(q.y - pel[1]) < 45 && dist(q, pel[0], pel[1]) < 80) && azar() < P.banda) {
+          // pegado a la banda con uno adelante: la tiro contra la pared en diagonal y la voy a buscar del otro lado
+          ax = pel[0] + 150; ay = Math.sign(pel[1]) * (H + 12); quiero = "pared";
         } else if (presionado || azar() < 0.02 || activa(ordenes.toca) || (Math.hypot(b[2], b[3]) > 2.4 && dB < alcance + 30 && azar() < P.primera * 0.25)) {
           // (la última: viene la pelota y la toca de primera, sin pararla)
           // pase: a un compañero más adelantado y sin rivales en el camino
@@ -554,6 +560,18 @@
         // sin la pelota: los lugares de la formación se mueven con la pelota y se reparten entre los que no van a ella
         const [tx0, ty0, rolLugar] = miLugar(c, pid, eq, b, mios, suyos, tenemos, ordenMios);
         let tx = tx0, ty = ty0;
+        // cortina: si la tenemos y un rival viene de atrás a sacársela al compañero, el que está más cerca se le cruza
+        if (tenemos && P.cortina > 0 && rolLugar !== "arq") {
+          const lleva = ordenMios[0];
+          const caza = lleva && suyos.filter((r) => dist(r, lleva.x, lleva.y) < 110 && r.x < lleva.x + 10).sort((a, z) => dist(a, lleva.x, lleva.y) - dist(z, lleva.x, lleva.y))[0];
+          if (caza) {
+            const yo2 = mios.filter((q) => q.id !== lleva.id && (puestos.get(q.id) || [])[0] !== "arq").sort((a, z) => dist(a, caza.x, caza.y) - dist(z, caza.x, caza.y))[0];
+            if (yo2 && yo2.id === pid && dist(yo, caza.x, caza.y) < 160 * P.cortina + 40) {
+              const cx = caza.x + (lleva.x - caza.x) * 0.45, cy = caza.y + (lleva.y - caza.y) * 0.45;
+              tx = tx * 0.2 + cx * 0.8; ty = ty * 0.2 + cy * 0.8;
+            }
+          }
+        }
         // marcar: sin la pelota, me pego (del lado del arco) al rival de mi zona que nadie marca
         if (!tenemos && P.marca > 0 && rolLugar !== "arq") {
           const m = marcaDe(c, pid, eq, b, mios, suyos, ordenMios);
