@@ -308,6 +308,11 @@ ipcMain.handle("ajustes", (e) => (esDelJuego(e) ? ajustesParaJuego() : { ...ajus
 ipcMain.handle("reiniciar-app", () => { app.relaunch(); app.exit(0); });
 ipcMain.on("ajustes-ya", (e) => { e.returnValue = ajustesParaJuego(); });  // el juego, antes de que arranque Haxball
 ipcMain.handle("version", () => app.getVersion());
+// modo Entrenar: partido contra la IA de River en una ventana aparte, con el nick y el avatar del perfil activo
+require("./entrenar").registrar(() => {
+  const p = (ajustes.perfiles || []).find((x) => x.id === ajustes.perfilActivo);
+  return p ? { nombre: p.nombre, avatar: p.avatar } : {};
+});
 ipcMain.on("riel-ya", (e) => { e.returnValue = 0; });  // con la barra arriba, los menús de Haxball ya quedan al medio
 ipcMain.on("completa-ya", (e) => { e.returnValue = pantallaCompleta; });
 ipcMain.on("en-cancha", (e, si) => {

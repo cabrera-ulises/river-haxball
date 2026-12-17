@@ -26,6 +26,7 @@ contextBridge.exposeInMainWorld("river", {
   alAbrirPanel: (fn) => ipcRenderer.on("abrir-panel", (e, nombre) => fn(nombre)),
   alRec: (fn) => ipcRenderer.on("rec", (e, rec) => fn(rec)),
   crearSala: (pedido) => ipcRenderer.invoke("crear-sala", pedido),
+  entrenar: () => ipcRenderer.invoke("entrenar"),
   cerrarSala: () => ipcRenderer.invoke("cerrar-sala"),
   salaActual: () => ipcRenderer.invoke("sala-actual"),
   alSala: (fn) => ipcRenderer.on("sala", (e, sala) => fn(sala)),

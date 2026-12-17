@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'">
+<title>River Haxball · Entrenar</title>
+<style>
+@font-face{font-family:"Barlow Condensed";font-weight:800;src:url("recursos/BarlowCondensed-800.ttf")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("recursos/BarlowCondensed-600.ttf")}
+:root{--negro:#0b0b0b;--fondo:#121214;--tarjeta:#19191c;--tarjeta2:#222226;--linea:#2a2a2f;--rojo:#e30613;--rojo2:#b8050f;
+  --blanco:#f4f4f5;--gris:#9b9ea6;--gris2:#6b6e76;--verde:#23a559;--ambar:#f0b232;--azul:#3b6fd8}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--negro);color:var(--blanco);
+  font:14px/1.45 "Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--rojo);outline-offset:2px}
+.t{font-family:"Barlow Condensed",sans-serif;font-weight:800}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+
+/* marcador: escudo de River a la izquierda, rival a la derecha, reloj abajo */
+.marcador{position:fixed;top:14px;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;
+  font-family:"Barlow Condensed",sans-serif;font-weight:800;filter:drop-shadow(0 6px 18px rgba(0,0,0,.5))}
+.marcador .eq{display:flex;align-items:center;gap:8px;padding:0 14px;background:var(--tarjeta);font-size:17px;letter-spacing:.4px}
+.marcador .eq.river{border-left:6px solid var(--rojo)}
+.marcador .eq.rival{border-right:6px solid var(--azul)}
+.marcador .gol{min-width:44px;display:grid;place-items:center;font-size:30px;background:var(--negro);line-height:1}
+.marcador .gol.r{background:var(--rojo)}
+.reloj{position:fixed;top:56px;left:50%;transform:translateX(-50%);background:var(--negro);padding:1px 12px;
+  font-family:"Barlow Condensed",sans-serif;font-weight:600;font-size:15px;letter-spacing:1px;color:var(--gris)}
+.reloj.alargue{color:var(--ambar)}
+
+/* teclas apretadas (abajo a la izquierda) y fps */
+.teclas{position:fixed;left:18px;bottom:18px;display:grid;grid-template-columns:repeat(3,30px);grid-template-rows:repeat(2,30px);gap:4px}
+.teclas span{display:grid;place-items:center;background:rgba(25,25,28,.85);border:1px solid var(--linea);border-radius:6px;
+  font-size:13px;color:var(--gris2)}
+.teclas span.on{background:var(--blanco);color:var(--negro);border-color:var(--blanco)}
+.teclas .x{grid-column:1/4;font-family:"Barlow Condensed",sans-serif;font-weight:800;letter-spacing:2px}
+.teclas .x.on{background:var(--rojo);border-color:var(--rojo);color:#fff}
+.fps{position:fixed;left:18px;top:14px;font:12px ui-monospace,Consolas,monospace;color:var(--gris2)}
+
+/* minimapa (abajo a la derecha) */
+canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:110px;background:rgba(11,11,11,.8);border:1px solid var(--linea);border-radius:8px}
+
+/* GOL */
+.festejo{position:fixed;left:0;right:0;top:38%;text-align:center;pointer-events:none;opacity:0}
+.festejo.ve{animation:festejo 2.2s cubic-bezier(.2,.8,.2,1)}
+.festejo b{display:block;font-size:120px;line-height:.9;letter-spacing:2px}
+.festejo span{font-size:22px;color:var(--gris)}
+.festejo::before{content:"";position:absolute;left:-10%;right:-10%;top:42%;height:26px;background:var(--rojo);transform:skewY(-4deg);z-index:-1}
+.festejo.rival::before{background:var(--azul)}
+@keyframes festejo{0%{opacity:0;transform:scale(1.3)}12%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-20px)}}
+
+/* menú (antes de jugar, en pausa y al final) */
+.velo{position:fixed;inset:0;background:rgba(11,11,11,.72);backdrop-filter:blur(6px);display:grid;place-items:center}
+.velo[hidden]{display:none}
+.menu{width:min(560px,calc(100vw - 32px));background:var(--fondo);border:1px solid var(--linea);border-radius:14px;overflow:hidden;
+  box-shadow:0 30px 80px rgba(0,0,0,.6);animation:entra .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes entra{from{opacity:0;transform:translateY(14px)}}
+.menu header{position:relative;padding:22px 26px 16px;border-bottom:1px solid var(--linea);overflow:hidden}
+.menu header::after{content:"";position:absolute;right:-30px;top:0;bottom:0;width:150px;background:var(--rojo);transform:skewX(-22deg);opacity:.9}
+.menu h1{margin:0;font-size:38px;line-height:1;position:relative;z-index:1}
+.menu header p{margin:6px 0 0;color:var(--gris);position:relative;z-index:1;max-width:380px}
+.menu .cuerpo{padding:18px 26px 22px;display:grid;gap:16px}
+.fila{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:12px}
+.fila>label{color:var(--gris);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{padding:6px 12px;border-radius:8px;background:var(--tarjeta2);border:1px solid var(--linea);
+  font-family:"Barlow Condensed",sans-serif;font-weight:600;font-size:16px;letter-spacing:.4px;color:var(--gris)}
+.chips button[aria-pressed="true"]{background:var(--rojo);border-color:var(--rojo);color:#fff}
+.chips button:hover{color:var(--blanco)}
+.opciones{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}
+.opciones label{display:flex;align-items:center;gap:8px;color:var(--blanco);font-size:13px;cursor:pointer}
+.opciones input{accent-color:var(--rojo);width:16px;height:16px}
+.ayuda{font-size:12px;color:var(--gris2);line-height:1.6}
+.ayuda kbd{font:11px ui-monospace,Consolas,monospace;background:var(--tarjeta2);border:1px solid var(--linea);border-radius:4px;padding:0 5px;color:var(--gris)}
+.botones{display:flex;gap:10px;justify-content:flex-end}
+.btn{padding:10px 22px;border-radius:9px;background:var(--tarjeta2);border:1px solid var(--linea);font-family:"Barlow Condensed",sans-serif;
+  font-weight:800;font-size:18px;letter-spacing:.6px}
+.btn.prim{background:var(--rojo);border-color:var(--rojo);color:#fff;box-shadow:0 8px 24px rgba(227,6,19,.35)}
+.btn:hover{filter:brightness(1.12)}
+.resultado{font-size:64px;text-align:center;line-height:1;margin:4px 0 0}
+.resultado small{display:block;font-size:18px;color:var(--gris);margin-top:6px}
+</style>
+</head>
+<body>
+<canvas id="lienzo"></canvas>
+<div class="marcador t" id="marcador" hidden>
+  <div class="eq river">River</div><div class="gol r" id="golR">0</div><div class="gol" id="golA">0</div><div class="eq rival">IA</div>
+</div>
+<div class="reloj" id="reloj" hidden>0:00</div>
+<div class="fps" id="fps"></div>
+<div class="teclas" id="teclas" hidden>
+  <span></span><span data-k="1">▲</span><span></span>
+  <span data-k="4">◀</span><span data-k="2">▼</span><span data-k="8">▶</span>
+  <span class="x" data-k="16">PATEAR</span>
+</div>
+<canvas class="mini" id="mini" width="400" height="220" hidden></canvas>
+<div class="festejo t" id="festejo"><b>GOL</b><span id="autor"></span></div>
+
+<div class="velo" id="velo">
+  <section class="menu" id="menu" role="dialog" aria-labelledby="titMenu">
+    <header><h1 class="t" id="titMenu">Entrenar contra la IA</h1>
+      <p id="subMenu">Un partido en tu PC, sin internet, contra la IA de River. Vos jugás de rojo con compañeros IA.</p></header>
+    <div class="cuerpo" id="cuerpoMenu">
+      <div class="fila"><label>Formato</label><div class="chips" data-op="formato">
+        <button data-v="1">1 vs 1</button><button data-v="3">3 vs 3</button><button data-v="5">5 vs 5</button></div></div>
+      <div class="fila"><label>Dificultad</label><div class="chips" data-op="nivel">
+        <button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button>
+        <button data-v="5">5</button><button data-v="max">Máximo</button></div></div>
+      <div class="fila"><label>Minutos</label><div class="chips" data-op="minutos">
+        <button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></div></div>
+      <div class="fila"><label>En la cancha</label><div class="opciones">
+        <label><input type="checkbox" data-aj="estela"> Estela de la pelota</label>
+        <label><input type="checkbox" data-aj="toque"> Quién la tocó último</label>
+        <label><input type="checkbox" data-aj="teclas"> Teclas en pantalla</label>
+        <label><input type="checkbox" data-aj="mini"> Minimapa</label>
+        <label><input type="checkbox" data-aj="fps"> FPS</label>
+        <label><input type="checkbox" data-aj="nombres"> Nombres</label>
+      </div></div>
+      <p class="ayuda">Flechas para moverte, <kbd>X</kbd> o <kbd>Espacio</kbd> para patear, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> zoom,
+        <kbd>Esc</kbd> pausa. La IA aprendió mirando 32 partidos del club y todavía está aprendiendo: en «Máximo» usa todo lo que sabe.</p>
+      <div class="botones"><button class="btn" id="salir">Salir</button><button class="btn prim" id="jugar">Jugar</button></div>
+    </div>
+  </section>
+</div>
+
+<script>
+"use strict";
+const puente = window.entrenador; // lo expone preload-entrenar.js (la app); sin él la página no hace nada
+const $ = (id) => document.getElementById(id);
+const leer = (k, d) => { try { const v = JSON.parse(localStorage.getItem("entrenar." + k)); return v == null ? d : v; } catch { return d; } };
+const guardar = (k, v) => { try { localStorage.setItem("entrenar." + k, JSON.stringify(v)); } catch {} };
+
+const op = { formato: leer("formato", 5), nivel: leer("nivel", 3), minutos: leer("minutos", 3) };
+const aj = { estela: true, toque: true, teclas: true, mini: true, fps: false, nombres: true, ...leer("ajustes", {}) };
+document.querySelectorAll(".chips").forEach((g) => {
+  const k = g.dataset.op;
+  const marcar = () => g.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(op[k]))));
+  g.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return;
+    op[k] = k === "nivel" && b.dataset.v === "max" ? "max" : Number(b.dataset.v); guardar(k, op[k]); marcar(); });
+  marcar();
+});
+document.querySelectorAll("[data-aj]").forEach((c) => {
+  c.checked = !!aj[c.dataset.aj];
+  c.addEventListener("change", () => { aj[c.dataset.aj] = c.checked; guardar("ajustes", aj); aplicarAjustes(); });
+});
+function aplicarAjustes() { $("teclas").hidden = !aj.teclas || !cancha; $("mini").hidden = !aj.mini || !cancha; $("fps").hidden = !aj.fps; }
+
+// ---------- estado ----------
+let cancha = null, cuadro = null, jugando = false, pausa = false, terminado = false;
+const estela = [];
+let zoom = leer("zoom", 2), cam = { x: 0, y: 0 };
+const ZOOMS = { 1: 0, 2: 1, 3: 1.35 }; // 1 = toda la cancha en pantalla
+
+// ---------- teclado ----------
+const TECLAS = { ArrowUp: 1, ArrowDown: 2, ArrowLeft: 4, ArrowRight: 8, KeyX: 16, Space: 16 };
+let apretadas = 0;
+function mandarTeclas() { if (puente && jugando && !pausa) puente.teclas(apretadas); }
+addEventListener("keydown", (e) => {
+  if (e.code === "Escape" && jugando && !terminado) { e.preventDefault(); pausa ? seguir() : pausar(); return; }
+  if (jugando && !pausa && ["Digit1", "Digit2", "Digit3"].includes(e.code)) { zoom = Number(e.code.slice(5)); guardar("zoom", zoom); return; }
+  const k = TECLAS[e.code]; if (!k || !jugando || pausa) return;
+  e.preventDefault(); if (!(apretadas & k)) { apretadas |= k; mandarTeclas(); }
+});
+addEventListener("keyup", (e) => { const k = TECLAS[e.code]; if (!k) return; apretadas &= ~k; mandarTeclas(); });
+addEventListener("blur", () => { apretadas = 0; mandarTeclas(); });
+
+// ---------- menú ----------
+function mostrarMenu(titulo, sub, cuerpo) {
+  $("titMenu").textContent = titulo; $("subMenu").textContent = sub;
+  if (cuerpo) $("cuerpoMenu").replaceChildren(...cuerpo);
+  $("velo").hidden = false;
+}
+const menuInicial = [...$("cuerpoMenu").children];
+const boton = (txt, prim, fn) => { const b = document.createElement("button"); b.className = "btn" + (prim ? " prim" : ""); b.textContent = txt; b.onclick = fn; return b; };
+const fila = (...hijos) => { const d = document.createElement("div"); d.className = "botones"; d.append(...hijos); return d; };
+
+async function empezar() {
+  if (!puente) return;
+  $("velo").hidden = true; terminado = false; pausa = false; estela.length = 0;
+  cancha = await puente.empezar({ formato: op.formato, nivel: op.nivel, minutos: op.minutos });
+  cam = { x: 0, y: 0 }; jugando = true;
+  $("marcador").hidden = false; $("reloj").hidden = false; aplicarAjustes();
+  $("lienzo").focus?.();
+}
+function pausar() { pausa = true; puente.pausa(true); apretadas = 0;
+  mostrarMenu("Pausa", "El partido está frenado.", [fila(boton("Salir", false, salir), boton("Reiniciar", false, volverAlMenu), boton("Seguir", true, seguir))]); }
+function seguir() { pausa = false; puente.pausa(false); $("velo").hidden = true; }
+function volverAlMenu() { jugando = false; puente.parar(); mostrarMenu("Entrenar contra la IA", "Elegí y jugá otra.", menuInicial); }
+function salir() { puente ? puente.salir() : window.close(); }
+$("jugar").onclick = empezar;
+$("salir").onclick = salir;
+
+function alTerminar(c) {
+  terminado = true; jugando = false; apretadas = 0;
+  const [r, a] = c.s || [0, 0];
+  const res = document.createElement("p"); res.className = "resultado t";
+  res.innerHTML = `${r} - ${a}<small>${r > a ? "Ganó River" : r < a ? "Ganó la IA" : "Empate"} · nivel ${op.nivel === "max" ? "Máximo" : op.nivel}</small>`;
+  mostrarMenu(r > a ? "¡Ganaste!" : r < a ? "Perdiste" : "Empate", "Fin del partido.",
+    [res, fila(boton("Salir", false, salir), boton("Cambiar", false, () => mostrarMenu("Entrenar contra la IA", "Elegí y jugá otra.", menuInicial)), boton("Revancha", true, empezar))]);
+}
+
+function festejo(eq, id) {
+  const f = $("festejo");
+  f.classList.toggle("rival", eq !== 1);
+  $("autor").textContent = (cancha.nombres[id] || "") + (eq === 1 ? "" : " · IA");
+  f.classList.remove("ve"); void f.offsetWidth; f.classList.add("ve");
+}
+
+// ---------- cuadros que manda el motor ----------
+if (puente) puente.alCuadro((c) => {
+  cuadro = c;
+  if (c.fin) { if (!terminado) alTerminar(c); return; }
+  for (const e of c.ev || []) if (e[0] === "g") festejo(e[1], e[2]);
+  if (aj.estela) { estela.push([c.b[0], c.b[1]]); if (estela.length > 22) estela.shift(); }
+  $("golR").textContent = c.s[0]; $("golA").textContent = c.s[1];
+  const seg = Math.floor(c.t), lim = (c.lim || 0) * 60;
+  const mm = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  $("reloj").textContent = lim && seg > lim ? `+${mm(seg - lim)}` : mm(seg);
+  $("reloj").classList.toggle("alargue", !!(lim && seg > lim));
+  if (aj.teclas) document.querySelectorAll("#teclas [data-k]").forEach((s) => s.classList.toggle("on", !!(c.teclas & Number(s.dataset.k))));
+});
+
+// ---------- dibujo ----------
+const lienzo = $("lienzo"), ctx = lienzo.getContext("2d");
+const mini = $("mini"), mctx = mini.getContext("2d");
+let fpsN = 0, fpsT = performance.now();
+function tam() { const r = devicePixelRatio || 1; lienzo.width = innerWidth * r; lienzo.height = innerHeight * r; }
+addEventListener("resize", tam); tam();
+
+function rectRedondo(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+
+function fondo() {
+  const f = cancha.fondo;
+  ctx.fillStyle = "#0e1410"; ctx.fillRect(-5000, -5000, 10000, 10000);
+  // pasto con franjas (las de una cancha cortada), en el verde de la cancha
+  const base = f.color || "#718c5a";
+  rectRedondo(-f.ancho, -f.alto, 2 * f.ancho, 2 * f.alto, f.esquina || 0);
+  ctx.fillStyle = base; ctx.fill();
+  ctx.save(); ctx.clip();
+  const franja = (2 * f.ancho) / 12;
+  ctx.fillStyle = "rgba(0,0,0,.07)";
+  for (let i = 0; i < 12; i += 2) ctx.fillRect(-f.ancho + i * franja, -f.alto, franja, 2 * f.alto);
+  // la banda roja de River cruzando la cancha, muy suave
+  ctx.fillStyle = "rgba(227,6,19,.08)";
+  ctx.beginPath(); ctx.moveTo(-f.ancho * 0.25, -f.alto); ctx.lineTo(f.ancho * 0.05, -f.alto);
+  ctx.lineTo(f.ancho * 0.25, f.alto); ctx.lineTo(-f.ancho * 0.05, f.alto); ctx.fill();
+  ctx.restore();
+}
+
+function lineas() {
+  ctx.lineWidth = 3; ctx.lineCap = "round";
+  for (const [x0, y0, x1, y1, cx, cy, col] of cancha.lineas) {
+    ctx.strokeStyle = col; ctx.beginPath();
+    if (cx == null) { ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); }
+    else ctx.arc(cx, cy, Math.hypot(x0 - cx, y0 - cy), Math.atan2(y0 - cy, x0 - cx), Math.atan2(y1 - cy, x1 - cx));
+    ctx.stroke();
+  }
+  // red del arco, con el color de cada equipo
+  for (const [x0, y0, x1, y1, eq] of cancha.arcos) {
+    const fuera = Math.sign(x0) * 32;
+    ctx.fillStyle = eq === 1 ? "rgba(227,6,19,.18)" : "rgba(59,111,216,.18)";
+    ctx.fillRect(Math.min(x0, x0 + fuera), Math.min(y0, y1), Math.abs(fuera), Math.abs(y1 - y0));
+  }
+}
+
+function disco(x, y, r, relleno, borde, ancho) {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+  if (relleno) { ctx.fillStyle = relleno; ctx.fill(); }
+  if (borde) { ctx.lineWidth = ancho || 2; ctx.strokeStyle = borde; ctx.stroke(); }
+}
+
+function jugadores(c) {
+  for (const [id, eq, x, y, r, pateando, av] of c.p) {
+    const yo = id === cancha.yo;
+    if (yo) { disco(x, y, r + 9, null, "rgba(255,255,255,.35)", 2); } // halo propio
+    if (aj.toque && id === c.toque) disco(x, y, r + 5, null, "#f0b232", 3);
+    // River: blanco con la banda roja; la IA: azul
+    ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.clip();
+    if (eq === 1) {
+      ctx.fillStyle = "#f4f4f5"; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+      ctx.strokeStyle = "#e30613"; ctx.lineWidth = r * 0.55;
+      ctx.beginPath(); ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r); ctx.stroke();
+    } else { ctx.fillStyle = "#3b6fd8"; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); }
+    ctx.restore();
+    disco(x, y, r, null, pateando ? "#ffffff" : "#000000", pateando ? 3.5 : 2);
+    if (av) { ctx.font = `800 ${r * 1.05}px "Barlow Condensed"`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.lineWidth = 3; ctx.strokeStyle = "#121214"; ctx.strokeText(av, x, y + 1); ctx.fillStyle = "#ffffff"; ctx.fillText(av, x, y + 1); }
+    if (aj.nombres) { ctx.font = `600 15px "Barlow Condensed"`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillStyle = yo ? "#ffffff" : "rgba(255,255,255,.75)"; ctx.fillText(cancha.nombres[id] || "", x, y + r + 6); }
+  }
+}
+
+function pelota(c) {
+  const [x, y, r, col] = c.b;
+  if (aj.estela && estela.length > 1) {
+    for (let i = 1; i < estela.length; i++) {
+      const a = i / estela.length;
+      ctx.strokeStyle = `rgba(255,255,255,${a * 0.35})`; ctx.lineWidth = r * 2 * a; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(estela[i - 1][0], estela[i - 1][1]); ctx.lineTo(estela[i][0], estela[i][1]); ctx.stroke();
+    }
+  }
+  disco(x, y, r, col, "#000000", 2);
+}
+
+function minimapa(c) {
+  const f = cancha.fondo, W = mini.width, H = mini.height, k = Math.min((W - 20) / (2 * cancha.ancho), (H - 20) / (2 * cancha.alto));
+  mctx.clearRect(0, 0, W, H); mctx.save(); mctx.translate(W / 2, H / 2); mctx.scale(k, k);
+  mctx.strokeStyle = "rgba(255,255,255,.35)"; mctx.lineWidth = 2 / k; mctx.strokeRect(-f.ancho, -f.alto, 2 * f.ancho, 2 * f.alto);
+  mctx.beginPath(); mctx.moveTo(0, -f.alto); mctx.lineTo(0, f.alto); mctx.stroke();
+  for (const [id, eq, x, y] of c.p) { mctx.fillStyle = id === cancha.yo ? "#ffffff" : eq === 1 ? "#e30613" : "#3b6fd8";
+    mctx.beginPath(); mctx.arc(x, y, (id === cancha.yo ? 4.5 : 3.5) / k, 0, Math.PI * 2); mctx.fill(); }
+  mctx.fillStyle = "#f0b232"; mctx.beginPath(); mctx.arc(c.b[0], c.b[1], 3 / k, 0, Math.PI * 2); mctx.fill();
+  mctx.restore();
+}
+
+function dibujar() {
+  requestAnimationFrame(dibujar);
+  fpsN++; const ahora = performance.now();
+  if (ahora - fpsT > 500) { $("fps").textContent = `${Math.round((fpsN * 1000) / (ahora - fpsT))} fps`; fpsN = 0; fpsT = ahora; }
+  const W = lienzo.width, H = lienzo.height;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#0b0b0b"; ctx.fillRect(0, 0, W, H);
+  if (!cancha || !cuadro || !cuadro.p) return;
+  // cámara: sigue a tu jugador mirando un poco hacia la pelota, sin pasarse de la cancha
+  const yo = cuadro.p.find((q) => q[0] === cancha.yo);
+  const esc = ZOOMS[zoom] ? Math.min(W / 1280, H / 720) * ZOOMS[zoom]
+    : Math.min(W / (2 * cancha.ancho + 60), H / (2 * cancha.alto + 60));
+  const objX = yo ? yo[2] * 0.6 + cuadro.b[0] * 0.4 : cuadro.b[0], objY = yo ? yo[3] * 0.6 + cuadro.b[1] * 0.4 : cuadro.b[1];
+  const mx = Math.max(0, cancha.ancho - W / 2 / esc), my = Math.max(0, cancha.alto - H / 2 / esc);
+  cam.x += (Math.max(-mx, Math.min(mx, objX)) - cam.x) * 0.12;
+  cam.y += (Math.max(-my, Math.min(my, objY)) - cam.y) * 0.12;
+  ctx.setTransform(esc, 0, 0, esc, W / 2 - cam.x * esc, H / 2 - cam.y * esc);
+  fondo(); lineas();
+  for (const [x, y, r, col] of cuadro.d) disco(x, y, r, col || "#ffffff", "#000000", 2);
+  pelota(cuadro); jugadores(cuadro);
+  if (aj.mini) minimapa(cuadro);
+}
+requestAnimationFrame(dibujar);
+aplicarAjustes();
+if (!puente) $("subMenu").textContent = "Abrí esta pantalla desde River Haxball.";
+</script>
+</body>
+</html>

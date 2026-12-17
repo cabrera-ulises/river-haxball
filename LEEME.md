@@ -26,6 +26,9 @@ igual que en Haxball normal.
   - Para todos: `!ayuda`, `!poss` (posesión) y `!bb` (salir). El que entra primero es admin; si no, `!admin` con la clave
     que te muestra la app (sólo a vos).
   - Haxball deja hostear pocas salas por conexión: la app abre una a la vez.
+- **Entrenar contra la IA** (botón «Entrenar» en la barra): un partido en tu PC, sin internet, contra la IA de River
+  (la que aprendió mirando las recs del club). 1v1, 3v3 o 5v5, dificultad 1 a 5 o Máximo, 3/5/7 minutos. Cancha dibujada
+  por la app: estela de la pelota, quién la tocó último, teclas en pantalla, minimapa, zoom con 1/2/3, pausa con Esc.
 - **Clips con F9**: mientras estás en una sala, F9 guarda los últimos 30 segundos de la cancha en un MP4 (1280x720,
   en Documentos\River Haxball\Clips; «Mis clips» en Jugar abre la carpeta). Se puede apagar en Ajustes.
 - **Festejo de gol con goleador y asistidor**: si la sala anuncia el gol en el chat (la de River Camp siempre), abajo
