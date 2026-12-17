@@ -62,6 +62,7 @@ let ventana = null, interfaz = null, juego = null, panelAbierto = false, pantall
 let enCancha = false;  // el juego avisa si estás dentro de una sala (la cancha) o en los menús
 let bandeja = null;  // el escudo al lado del reloj (si River Haxball arranca con Windows)
 const RECURSO = (n) => path.join(__dirname, "recursos", n);
+const entrenar = require("./entrenar");  // modo Entrenar: partido contra la IA en la misma ventana
 app.setAppUserModelId?.("ar.rivercamp5.riverhaxball");  // sin esto Windows no muestra las notificaciones
 
 // ---------- Discord: "Jugando River Haxball" en tu perfil ----------
@@ -201,13 +202,16 @@ function acomodar() {
   const [ancho, alto] = ventana.getContentSize();
   // en pantalla completa la barra se va sólo dentro de una sala (para ver la cancha entera); en la lista de salas
   // y los demás menús sigue, porque ahí sobra lugar
-  const sinBarra = pantallaCompleta && enCancha;
+  const sinBarra = pantallaCompleta && enCancha && !entrenar.activo();
   const arriba = sinBarra ? 0 : BARRA;
   // con un panel, el visor o el cartel abiertos, la interfaz ocupa toda la ventana (afuera del panel es transparente
   // y tocarlo lo cierra); si no, sólo la barra de arriba.
   const todo = cartelAbierto || visorAbierto || (panelAbierto && !sinBarra);
   interfaz.setBounds(todo ? { x: 0, y: 0, width: ancho, height: alto } : { x: 0, y: 0, width: sinBarra ? 0 : ancho, height: arriba });
-  juego.setBounds({ x: 0, y: arriba, width: ancho, height: Math.max(0, alto - arriba) });
+  const zona = { x: 0, y: arriba, width: ancho, height: Math.max(0, alto - arriba) };
+  // con la cancha de Entrenar abierta, ocupa el lugar de Haxball (Haxball queda atrás, sin tamaño)
+  if (entrenar.activo()) { juego.setBounds({ x: 0, y: arriba, width: 0, height: 0 }); entrenar.acomodar(zona); }
+  else juego.setBounds(zona);
   aLosMarcos("completa", pantallaCompleta);
 }
 const esHaxball = (url) => { try { return /(^|\.)haxball\.com$/i.test(new URL(url).hostname) || url.startsWith(HAXBALL); } catch { return false; } };
@@ -281,6 +285,7 @@ function crearVentana() {
   ventana.on("focus", () => ventana?.flashFrame(false));
   ventana.on("closed", () => {
     // con BaseWindow, Electron no cierra solo lo de adentro: si no, Haxball seguiría en la sala de fondo
+    entrenar.cerrar();
     for (const vista of [juego, interfaz]) { try { vista?.webContents.close(); } catch { /* ya estaba cerrada */ } }
     ventana = interfaz = juego = null;
     cartelAbierto = false;
@@ -309,9 +314,13 @@ ipcMain.handle("reiniciar-app", () => { app.relaunch(); app.exit(0); });
 ipcMain.on("ajustes-ya", (e) => { e.returnValue = ajustesParaJuego(); });  // el juego, antes de que arranque Haxball
 ipcMain.handle("version", () => app.getVersion());
 // modo Entrenar: partido contra la IA de River en una ventana aparte, con el nick y el avatar del perfil activo
-require("./entrenar").registrar(() => {
-  const p = (ajustes.perfiles || []).find((x) => x.id === ajustes.perfilActivo);
-  return p ? { nombre: p.nombre, avatar: p.avatar } : {};
+entrenar.registrar({
+  ventana: () => ventana,
+  alCambiar: () => acomodar(),  // al abrir o cerrar la cancha de Entrenar, Haxball se esconde o vuelve
+  perfil: () => {
+    const p = (ajustes.perfiles || []).find((x) => x.id === ajustes.perfilActivo);
+    return p ? { nombre: p.nombre, avatar: p.avatar } : {};
+  },
 });
 ipcMain.on("riel-ya", (e) => { e.returnValue = 0; });  // con la barra arriba, los menús de Haxball ya quedan al medio
 ipcMain.on("completa-ya", (e) => { e.returnValue = pantallaCompleta; });
@@ -362,8 +371,9 @@ async function accionBot(orden) {
 ipcMain.handle("accion-bot", (e, orden) => accionBot(orden));
 ipcMain.handle("elegir-carpeta-bot", async () => (await elegirCarpetaBot()) || ajustes.carpetaBot || "");
 ipcMain.handle("carpeta-bot", () => buscarCarpetaBot() || "");
-ipcMain.handle("sala", (e, texto) => { abrirSala(texto); juego.webContents.focus(); });
-ipcMain.handle("panel", (e, abierto) => { panelAbierto = !!abierto; acomodar(); if (!abierto) juego.webContents.focus(); });
+ipcMain.handle("sala", (e, texto) => { entrenar.cerrar(); abrirSala(texto); juego.webContents.focus(); });
+ipcMain.handle("panel", (e, abierto) => { panelAbierto = !!abierto; acomodar();
+  if (!abierto) entrenar.activo() ? entrenar.enfocar() : juego.webContents.focus(); });
 ipcMain.handle("enfocar-juego", () => juego.webContents.focus());
 ipcMain.handle("pagina-club", () => shell.openExternal(PAGINA));
 ipcMain.handle("estado-discord", () => estadoDiscord);

@@ -120,7 +120,7 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
       </div></div>
       <p class="ayuda">Flechas para moverte, <kbd>X</kbd> o <kbd>Espacio</kbd> para patear, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> zoom,
         <kbd>Esc</kbd> pausa. La IA aprendió mirando 32 partidos del club y todavía está aprendiendo: en «Máximo» usa todo lo que sabe.</p>
-      <div class="botones"><button class="btn" id="salir">Salir</button><button class="btn prim" id="jugar">Jugar</button></div>
+      <div class="botones"><button class="btn" id="salir">Volver a Haxball</button><button class="btn prim" id="jugar">Jugar</button></div>
     </div>
   </section>
 </div>
@@ -179,13 +179,18 @@ const fila = (...hijos) => { const d = document.createElement("div"); d.classNam
 async function empezar() {
   if (!puente) return;
   $("velo").hidden = true; terminado = false; pausa = false; estela.length = 0;
-  cancha = await puente.empezar({ formato: op.formato, nivel: op.nivel, minutos: op.minutos });
+  try { cancha = await puente.empezar({ formato: op.formato, nivel: op.nivel, minutos: op.minutos }); }
+  catch (err) { // que nunca quede la pantalla negra: se vuelve al menú con lo que pasó
+    cancha = null;
+    mostrarMenu("No pudo arrancar", "Pasó esto: " + String(err && err.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ""), menuInicial);
+    return;
+  }
   cam = { x: 0, y: 0 }; jugando = true;
   $("marcador").hidden = false; $("reloj").hidden = false; aplicarAjustes();
   $("lienzo").focus?.();
 }
 function pausar() { pausa = true; puente.pausa(true); apretadas = 0;
-  mostrarMenu("Pausa", "El partido está frenado.", [fila(boton("Salir", false, salir), boton("Reiniciar", false, volverAlMenu), boton("Seguir", true, seguir))]); }
+  mostrarMenu("Pausa", "El partido está frenado.", [fila(boton("Volver a Haxball", false, salir), boton("Reiniciar", false, volverAlMenu), boton("Seguir", true, seguir))]); }
 function seguir() { pausa = false; puente.pausa(false); $("velo").hidden = true; }
 function volverAlMenu() { jugando = false; puente.parar(); mostrarMenu("Entrenar contra la IA", "Elegí y jugá otra.", menuInicial); }
 function salir() { puente ? puente.salir() : window.close(); }
@@ -198,7 +203,7 @@ function alTerminar(c) {
   const res = document.createElement("p"); res.className = "resultado t";
   res.innerHTML = `${r} - ${a}<small>${r > a ? "Ganó River" : r < a ? "Ganó la IA" : "Empate"} · nivel ${op.nivel === "max" ? "Máximo" : op.nivel}</small>`;
   mostrarMenu(r > a ? "¡Ganaste!" : r < a ? "Perdiste" : "Empate", "Fin del partido.",
-    [res, fila(boton("Salir", false, salir), boton("Cambiar", false, () => mostrarMenu("Entrenar contra la IA", "Elegí y jugá otra.", menuInicial)), boton("Revancha", true, empezar))]);
+    [res, fila(boton("Volver a Haxball", false, salir), boton("Cambiar", false, () => mostrarMenu("Entrenar contra la IA", "Elegí y jugá otra.", menuInicial)), boton("Revancha", true, empezar))]);
 }
 
 function festejo(eq, id) {

@@ -1,30 +1,42 @@
-// Modo Entrenar: abre la ventana de la cancha propia (entrenar.html) y corre el partido contra la IA en la app,
-// 60 cuadros por segundo, con la física real de Haxball (entrenar_motor.js). Todo local: sin sala, sin internet.
+// Modo Entrenar: la cancha propia (entrenar.html) dentro de la misma ventana de River Haxball, en el lugar de Haxball
+// (la barra de River queda arriba), y el partido contra la IA corriendo en la app a 60 cuadros por segundo con la
+// física real de Haxball (entrenar_motor.js). Todo local: sin sala, sin internet.
 "use strict";
-const { app, BrowserWindow, ipcMain, nativeImage } = require("electron");
+const { app, WebContentsView, ipcMain } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const { performance } = require("perf_hooks");
 const { crearPartido } = require("./entrenar_motor");
 
 const PASO = 1000 / 60;
-let ventana = null, partido = null, reloj = null, teclas = 0, pausado = false, perfil = () => ({});
-let cosas = null; // node-haxball, la IA, el modelo y la cancha (se cargan la primera vez)
+let vista = null, partido = null, reloj = null, teclas = 0, pausado = false;
+let ctx = { ventana: () => null, alCambiar: () => {}, perfil: () => ({}) };
+let cosas = null; // el núcleo de Haxball, la IA, el modelo y la cancha (se cargan la primera vez)
 
 // la IA vive en analizador/ia del repo; en la app instalada viaja en resources/ia (extraResources del package.json)
 const carpetaIA = () => (app.isPackaged ? path.join(process.resourcesPath, "ia") : path.join(__dirname, "..", "analizador", "ia"));
 
+// Sólo el núcleo de node-haxball (vendor/haxball-api.js): física, canchas y sandbox. Lo de red (WebRTC, websockets)
+// no se usa en un partido local, así que no se carga (era lo que fallaba: necesita librerías nativas).
+function nucleoHaxball() {
+  const initAPI = require("./vendor/haxball-api.js");
+  const nada = () => { throw new Error("sin red en el modo Entrenar"); };
+  return initAPI({
+    setTimeout, clearTimeout, setInterval, clearInterval, console, performance,
+    requestAnimationFrame: (cb) => setTimeout(cb, PASO), cancelAnimationFrame: clearTimeout,
+    JSON5: { parse: JSON.parse, stringify: JSON.stringify }, pako: null, crypto: globalThis.crypto, fetch: nada,
+    WebSocket: nada, RTCPeerConnection: nada, RTCIceCandidate: nada, RTCSessionDescription: nada,
+  }, { proxy: { WebSocketChangeOriginAllowed: true } });
+}
+
 function cargar() {
   if (cosas) return cosas;
-  let haxball;
-  try { haxball = require("node-haxball"); }
-  catch { haxball = require(path.join(__dirname, "..", "analizador", "node_modules", "node-haxball")); } // probando desde el repo
   const ia = require(path.join(carpetaIA(), "jugador_ia.js"));
   const modelos = path.join(carpetaIA(), "modelos");
   const ultimo = fs.readdirSync(modelos).filter((n) => /^jugador_v\d+\.json$/.test(n))
     .sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0])).pop();
   cosas = {
-    API: haxball(), ia,
+    API: nucleoHaxball(), ia,
     modelo: JSON.parse(fs.readFileSync(path.join(modelos, ultimo), "utf8")),
     canchaTexto: fs.readFileSync(path.join(carpetaIA(), "canchas", "futsal_x5.hbs"), "utf8"),
   };
@@ -40,50 +52,69 @@ function parar() {
 function empezar(cfg) {
   parar();
   const { API, ia, modelo, canchaTexto } = cargar();
-  const p = perfil() || {};
+  const p = ctx.perfil() || {};
   const formato = [1, 3, 5].includes(cfg.formato) ? cfg.formato : 5;
   const nivel = cfg.nivel === "max" ? "max" : Math.min(5, Math.max(1, Number(cfg.nivel) || 3));
   const minutos = [3, 5, 7].includes(cfg.minutos) ? cfg.minutos : 3;
   partido = crearPartido({ API, ia, modelo, canchaTexto, formato, nivel, minutos, nombre: p.nombre || "Vos", avatar: p.avatar || "" });
   let siguiente = performance.now();
   reloj = setInterval(() => {
-    if (!partido || !ventana || ventana.isDestroyed()) return parar();
+    if (!partido || !vista) return parar();
     const ahora = performance.now();
     if (pausado) { siguiente = ahora; return; }
     let c = null, n = 0;
     const ev = [];
-    while (ahora >= siguiente && n < 5) { c = partido.paso(teclas); ev.push(...c.ev || []); siguiente += PASO; n++; }
+    while (ahora >= siguiente && n < 5) { c = partido.paso(teclas); ev.push(...(c.ev || [])); siguiente += PASO; n++; }
     if (n === 5) siguiente = ahora; // si la PC se trabó, no intenta recuperar todo de golpe
     if (!c) return;
-    ventana.webContents.send("entrenar-cuadro", { ...c, ev });
+    vista.webContents.send("entrenar-cuadro", { ...c, ev });
     if (c.fin) { clearInterval(reloj); reloj = null; }
   }, 2);
   return partido.cancha;
 }
 
+// abre la cancha dentro de la ventana principal, entre Haxball y la barra de River (los paneles se abren encima)
 function abrir() {
-  if (ventana && !ventana.isDestroyed()) { ventana.show(); ventana.focus(); return; }
-  ventana = new BrowserWindow({
-    width: 1280, height: 760, minWidth: 900, minHeight: 540, show: false, backgroundColor: "#0b0b0b",
-    title: "River Haxball · Entrenar", autoHideMenuBar: true,
-    icon: nativeImage.createFromPath(path.join(__dirname, "recursos", "icono.png")),
-    webPreferences: { preload: path.join(__dirname, "preload-entrenar.js"), contextIsolation: true, sandbox: true, backgroundThrottling: false },
-  });
-  ventana.loadFile(path.join(__dirname, "entrenar.html"));
-  ventana.once("ready-to-show", () => { ventana.maximize(); ventana.show(); });
-  ventana.on("closed", () => { parar(); ventana = null; });
+  const v = ctx.ventana();
+  if (!v) return;
+  if (!vista) {
+    vista = new WebContentsView({ webPreferences: { preload: path.join(__dirname, "preload-entrenar.js"), contextIsolation: true,
+      sandbox: true, backgroundThrottling: false } });
+    vista.setBackgroundColor("#0b0b0b");
+    vista.webContents.loadFile(path.join(__dirname, "entrenar.html"));
+    v.contentView.addChildView(vista, 1);
+    ctx.alCambiar(true);
+  }
+  vista.webContents.focus();
 }
 
-// se llama una vez desde main.js; `datosPerfil` devuelve { nombre, avatar } del perfil activo
-function registrar(datosPerfil) {
-  perfil = datosPerfil;
-  const deLaVentana = (e) => ventana && !ventana.isDestroyed() && e.sender === ventana.webContents;
+function cerrar() {
+  parar();
+  if (!vista) return;
+  try { ctx.ventana()?.contentView.removeChildView(vista); } catch { /* la ventana ya se cerró */ }
+  try { vista.webContents.close(); } catch { /* ya estaba cerrada */ }
+  vista = null;
+  ctx.alCambiar(false);
+}
+
+const activo = () => !!vista;
+function acomodar(zona) { if (vista) vista.setBounds(zona); }
+function enfocar() { if (vista) vista.webContents.focus(); }
+
+// se llama una vez desde main.js
+function registrar(opciones) {
+  ctx = { ...ctx, ...opciones };
+  const deLaVista = (e) => vista && e.sender === vista.webContents;
   ipcMain.handle("entrenar", () => abrir());
-  ipcMain.handle("entrenar-empezar", (e, cfg) => (deLaVentana(e) ? empezar(cfg || {}) : null));
-  ipcMain.on("entrenar-teclas", (e, n) => { if (deLaVentana(e)) teclas = n & 31; });
-  ipcMain.on("entrenar-pausa", (e, si) => { if (deLaVentana(e)) { pausado = !!si; if (si) teclas = 0; } });
-  ipcMain.on("entrenar-parar", (e) => { if (deLaVentana(e)) parar(); });
-  ipcMain.on("entrenar-salir", (e) => { if (deLaVentana(e)) ventana.close(); });
+  ipcMain.handle("entrenar-empezar", (e, cfg) => {
+    if (!deLaVista(e)) return null;
+    try { return empezar(cfg || {}); }
+    catch (err) { console.error("Entrenar no pudo arrancar:", err); throw new Error(String(err && err.message || err)); }
+  });
+  ipcMain.on("entrenar-teclas", (e, n) => { if (deLaVista(e)) teclas = n & 31; });
+  ipcMain.on("entrenar-pausa", (e, si) => { if (deLaVista(e)) { pausado = !!si; if (si) teclas = 0; } });
+  ipcMain.on("entrenar-parar", (e) => { if (deLaVista(e)) parar(); });
+  ipcMain.on("entrenar-salir", (e) => { if (deLaVista(e)) cerrar(); });
 }
 
-module.exports = { registrar, abrir };
+module.exports = { registrar, abrir, cerrar, activo, acomodar, enfocar, nucleoHaxball };

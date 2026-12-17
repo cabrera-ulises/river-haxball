@@ -35,7 +35,7 @@ la cancha en cada cuadro. Con eso dibujamos nosotros, en un canvas propio. El Ha
 - Tu **carrera y estadísticas** del club adentro de la app (las de `/perfil`, por páginas).
 
 ## Hecho (17/12) — primer paso de la cancha propia: modo **Entrenar**
-Botón «Entrenar» en la barra → ventana con nuestra cancha (canvas propio) y un partido local contra la IA de River
+Botón «Entrenar» en la barra → nuestra cancha en la misma ventana, en el lugar de Haxball (canvas propio) y un partido local contra la IA de River
 (1v1, 3v3 o 5v5; dificultad 1-5 o Máximo; 3/5/7 min). Física real de Haxball (node-haxball sandbox) a 60 cuadros/s,
 sin internet. Ya tiene: marcador de River con reloj y alargue, estela de la pelota, quién la tocó último, halo propio,
 teclas en pantalla, minimapa, FPS, nombres, zoom 1 (toda la cancha) / 2 / 3, cámara que sigue y mira hacia la pelota,
