@@ -288,7 +288,7 @@ function crearVentana() {
   ventana.on("focus", () => ventana?.flashFrame(false));
   ventana.on("closed", () => {
     // con BaseWindow, Electron no cierra solo lo de adentro: si no, Haxball seguiría en la sala de fondo
-    entrenar.cerrar();
+    try { entrenar.cerrar(); } catch { /* que el cierre nunca quede a medias */ }
     for (const vista of [juego, interfaz]) { try { vista?.webContents.close(); } catch { /* ya estaba cerrada */ } }
     ventana = interfaz = juego = null;
     cartelAbierto = false;
@@ -532,7 +532,7 @@ const GRABADOR = `new Promise((listo) => {
 
 // ---------- la ventana, la bandeja y las tareas de la barra de Windows ----------
 function mostrarVentana() {
-  if (!ventana) return crearVentana();
+  if (!ventana || ventana.isDestroyed?.()) { ventana = null; return crearVentana(); }  // si quedó una ventana cerrada a medias, se arma otra
   if (ventana.isMinimized()) ventana.restore();
   ventana.show();
   ventana.focus();
