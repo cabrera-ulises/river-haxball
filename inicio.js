@@ -124,6 +124,7 @@
   async function traer() {
     const [p, c, n] = await Promise.all([river.proximoPartido().catch(() => null), river.clubResumen().catch(() => null), river.noticias().catch(() => null)]);
     proximo = p; club = c; noticias = n;
+    LED = ["RIVER CAMP #5", "VAMOS RIVER", ...(p ? [`PRÓXIMO: RIVER VS ${String(p.rival || "RIVAL").toUpperCase()}`] : []), "EL MÁS GRANDE", "RIVER HAXBALL"];
     pintarClub(); pintarTarjeta(); pintarYo();
   }
   function pintarYo() {
@@ -176,22 +177,32 @@
   // ---------- la tribuna: hinchas rojos y blancos, banderas y la ola ----------
   const trib = $("tribunaIni"), tctx = trib.getContext("2d");
   const pap = $("papelitosIni"), pctx = pap.getContext("2d");
+  let LED = ["RIVER CAMP #5", "VAMOS RIVER", "EL MÁS GRANDE", "RIVER HAXBALL"];
   let hinchas = [], banderas = [], papelitos = [], tamTrib = "";
   const azar = (a, b) => a + Math.random() * (b - a);
+  let tiras = [], humos = [];
   function armarTribuna(W, H) {
-    hinchas = []; banderas = [];
+    hinchas = []; banderas = []; tiras = []; humos = [];
     const alto = H * 0.47, gradas = 3;
     for (let g = 0; g < gradas; g++) {
-      const y0 = alto * (0.16 + g * 0.27), filas = 4 + g, paso = 8 + g * 2.2;
+      const y0 = alto * (0.15 + g * 0.27), filas = 6 + g * 2, paso = 5.5 + g * 1.6;
       for (let f = 0; f < filas; f++) {
-        const y = y0 + f * paso * 0.95;
-        for (let x = -10; x < W + 10; x += paso * azar(0.9, 1.15)) {
+        const y = y0 + f * paso * 0.9;
+        for (let x = -10 + (f % 2) * paso / 2; x < W + 10; x += paso * azar(0.85, 1.1)) {
           const r = Math.random();
-          hinchas.push({ x, y, r: paso * 0.42, c: r < 0.48 ? "#e30613" : r < 0.82 ? "#ffffff" : r < 0.92 ? "#f2c9a0" : "#2a2b30", fase: Math.random() * 6.3 });
+          hinchas.push({ x, y, r: paso * 0.46, c: r < 0.5 ? "#e30613" : r < 0.84 ? "#ffffff" : r < 0.93 ? "#f2c9a0" : "#2a2b30", fase: Math.random() * 6.3 });
         }
       }
-      for (let k = 0; k < 3 + g; k++) banderas.push({ x: azar(0.3, 1) * W, y: y0 + azar(0, filas * paso * 0.6), w: azar(50, 90) + g * 14, h: azar(26, 40) + g * 6, fase: Math.random() * 6.3, raya: Math.random() < 0.5 });
+      for (let k = 0; k < 2 + g; k++) banderas.push({ x: azar(0.3, 1) * W, y: y0 + azar(0, filas * paso * 0.5), w: azar(46, 80) + g * 14, h: azar(24, 36) + g * 6, fase: Math.random() * 6.3, raya: Math.random() < 0.5 });
     }
+    // las tiras: cuelgan de la bandeja de arriba y caen en diagonal sobre la gente, rojas y blancas
+    // en tandas, como los telones de tiras del Monumental (no una lluvia pareja)
+    for (let tanda = W * 0.34; tanda < W; tanda += azar(150, 260)) {
+      const n = Math.floor(azar(7, 13)), c = Math.random() < 0.6 ? "#e30613" : "#ffffff";
+      for (let k = 0; k < n; k++) tiras.push({ x: tanda + k * azar(5, 8), largo: alto * azar(0.35, 0.6), c, fase: tanda / 50 + k * 0.3, ancho: azar(2, 3.5) });
+    }
+    // humo de bengalas rojas
+    for (let k = 0; k < 4; k++) humos.push({ x: azar(0.4, 0.95) * W, y: alto * azar(0.2, 0.7), r: azar(60, 120), fase: Math.random() * 6.3 });
   }
   function dibujarTribuna(t) {
     const W = trib.clientWidth, H = trib.clientHeight;
@@ -205,7 +216,7 @@
       if (!dia) { tctx.fillStyle = "rgba(255,250,220,.08)"; tctx.beginPath(); tctx.moveTo(i + 40, alto * 0.08); tctx.lineTo(i - 40, alto); tctx.lineTo(i + 160, alto); tctx.lineTo(i + 74, alto * 0.08); tctx.fill(); } }
     tctx.fillStyle = dia ? "#c9c4ba" : "#2a2d35"; tctx.fillRect(0, alto * 0.1, W, alto * 0.9);
     for (let g = 0; g < 3; g++) { tctx.fillStyle = dia ? (g % 2 ? "#bdb7ac" : "#d4cfc6") : (g % 2 ? "#23262d" : "#30333c"); tctx.fillRect(0, alto * (0.13 + g * 0.27), W, alto * 0.27); }
-    tctx.fillStyle = "#e30613"; tctx.fillRect(0, alto * 0.955, W, alto * 0.045); // el cartel de abajo
+
     // la ola: cruza la cancha cada 9 segundos
     const ola = ((t / 9000) % 1.4 - 0.2) * W;
     for (const h of hinchas) {
@@ -213,6 +224,16 @@
       tctx.fillStyle = h.c; tctx.beginPath(); tctx.arc(h.x, h.y - salto, h.r, 0, 6.283); tctx.fill();
       if (salto > 5) { tctx.fillRect(h.x - h.r * 1.2, h.y - salto - h.r * 2.4, h.r * 0.5, h.r * 1.6); tctx.fillRect(h.x + h.r * 0.7, h.y - salto - h.r * 2.4, h.r * 0.5, h.r * 1.6); } // brazos arriba
     }
+    // tiras
+    tctx.lineCap = "round";
+    for (const ti of tiras) {
+      const vaiven = Math.sin(t / 1100 + ti.fase) * 7;
+      tctx.strokeStyle = ti.c; tctx.globalAlpha = 0.6; tctx.lineWidth = ti.ancho;
+      tctx.beginPath(); tctx.moveTo(ti.x, alto * 0.11);
+      tctx.bezierCurveTo(ti.x + 6 + vaiven, alto * 0.11 + ti.largo * 0.35, ti.x - 18 + vaiven, alto * 0.11 + ti.largo * 0.7, ti.x - 10 + vaiven * 1.5, alto * 0.11 + ti.largo);
+      tctx.stroke();
+    }
+    tctx.globalAlpha = 1;
     for (const b of banderas) {
       const flame = Math.sin(t / 380 + b.fase) * 0.12;
       tctx.save(); tctx.translate(b.x, b.y); tctx.transform(1, flame, 0, 1, 0, 0);
@@ -222,6 +243,25 @@
       else { tctx.fillRect(0, b.h / 3, b.w, b.h / 3); }
       tctx.restore();
     }
+    // humo rojo de las bengalas, que sube y se mueve despacio
+    for (const h of humos) {
+      const x = h.x + Math.sin(t / 3000 + h.fase) * 30, y = h.y - ((t / 60 + h.fase * 40) % 80), r = h.r * (1 + 0.15 * Math.sin(t / 1400 + h.fase));
+      const g = tctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, "rgba(255,70,60,.55)"); g.addColorStop(0.5, "rgba(230,40,40,.26)"); g.addColorStop(1, "rgba(200,20,20,0)");
+      tctx.fillStyle = g; tctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+      tctx.fillStyle = "rgba(255,220,180,.9)"; tctx.beginPath(); tctx.arc(h.x, h.y + 20, 3 + Math.random() * 1.5, 0, 6.283); tctx.fill(); // la bengala
+    }
+    // la pantalla LED abajo de la tribuna, con texto que corre
+    const ledY = alto * 0.885, ledH = alto * 0.105;
+    tctx.fillStyle = "#08090c"; tctx.fillRect(0, ledY, W, ledH);
+    tctx.save(); tctx.beginPath(); tctx.rect(0, ledY, W, ledH); tctx.clip();
+    tctx.font = `600 ${Math.round(ledH * 0.62)}px "Oswald River","Barlow Condensed",sans-serif`; tctx.textBaseline = "middle";
+    const frase = LED.join("   ·   ") + "   ·   ", ancho = tctx.measureText(frase).width || 1;
+    let x0 = -((t / 18) % ancho);
+    for (let x = x0; x < W; x += ancho) {
+      tctx.shadowColor = "#ff2a35"; tctx.shadowBlur = 8; tctx.fillStyle = "#ff3b45"; tctx.fillText(frase, x, ledY + ledH / 2);
+    }
+    tctx.restore();
   }
   function dibujarPapelitos(t) {
     const W = pap.width, H = pap.height;
