@@ -5,6 +5,22 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src file: 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'">
 <title>River Haxball</title>
 <style>
+.filtros-salas{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.filtros-salas input{flex:1;min-width:180px;padding:10px 12px;border-radius:10px;border:1px solid var(--linea);background:var(--tarjeta);color:var(--blanco);font:inherit}
+.chips-salas{display:flex;gap:4px}
+.paises-salas{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 10px}
+.paises-salas .chip{padding:4px 8px;font-size:12px}
+.tabla-salas{border-radius:14px;background:var(--fondo);box-shadow:0 3px 0 #000;max-height:52vh;overflow-y:auto;scrollbar-width:thin}
+.sala-fila{display:grid;grid-template-columns:28px minmax(0,1fr) 120px 70px 22px;gap:10px;align-items:center;width:100%;padding:9px 14px;text-align:left;
+  border-bottom:1px solid var(--linea);font:inherit;color:inherit;background:none}
+.sala-fila:hover{background:var(--tarjeta)}
+.sala-fila .nom{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.sala-fila .jug{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gris)}
+.sala-fila .jug i{flex:1;height:5px;border-radius:3px;background:var(--linea);overflow:hidden}
+.sala-fila .jug i b{display:block;height:100%;background:var(--verde)}
+.sala-fila.llena .jug i b{background:var(--rojo)}
+.sala-fila .km{font-size:12px;color:var(--gris);text-align:right}
+.sala-fila .candado{opacity:.7}
 /* lo escondido se esconde siempre, aunque su clase le ponga display (pasaba con la fila del link de la sala) */
 [hidden]{display:none!important}
 @font-face{font-family:"Barlow Condensed";font-weight:800;src:url("recursos/BarlowCondensed-800.ttf")}
@@ -365,6 +381,7 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <link rel="stylesheet" href="inicio.css">
+<link rel="stylesheet" href="pantallas.css">
 </head>
 <body>
 <nav class="riel" aria-label="River Haxball">
@@ -488,6 +505,22 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
         <button class="btn" id="paginaClub"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>Página del club</button>
       </div>
       <div id="bloqueFavoritas" hidden><h3>Favoritas</h3><ul class="lista salas" id="favoritas"></ul></div>
+      <h3>Todas las salas</h3>
+      <div class="filtros-salas">
+        <input id="buscarSala" placeholder="Buscar por nombre…" spellcheck="false" aria-label="Buscar sala">
+        <div class="chips-salas" role="group" aria-label="Filtros">
+          <button class="chip" data-fs="clave" aria-pressed="true">Con clave</button>
+          <button class="chip" data-fs="llenas" aria-pressed="true">Llenas</button>
+          <button class="chip" data-fs="vacias" aria-pressed="false">Vacías</button>
+        </div>
+        <div class="chips-salas" role="group" aria-label="Orden">
+          <button class="chip" data-orden="dist" aria-pressed="true">Más cerca</button>
+          <button class="chip" data-orden="jug" aria-pressed="false">Más gente</button>
+        </div>
+        <button class="btn" id="actualizarSalas" title="Actualizar"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.3-5.6M20 4v5h-5"/></svg></button>
+      </div>
+      <div class="paises-salas" id="paisesSalas" role="group" aria-label="País"></div>
+      <div class="tabla-salas" id="tablaSalas"><p class="vacio">Cargando las salas de Haxball…</p></div>
       <h3>Salas recientes</h3>
       <ul class="lista salas" id="salas"></ul>
     </section>
@@ -876,8 +909,43 @@ function ponerGrande() {
   $("maximizar").setAttribute("aria-label", si ? "Achicar el panel" : "Agrandar el panel");
 }
 $("maximizar").onclick = () => { aj.panelGrande = !aj.panelGrande; ponerGrande(); guardar({ panelGrande: aj.panelGrande }); };
+// ---------- todas las salas de Haxball, con filtros (como la lista de HaxOfi) ----------
+const filtroSalas = { clave: true, llenas: true, vacias: false, orden: "dist", pais: "", texto: "" };
+let salasHx = null;
+const banderaEmoji = (c) => /^[a-z]{2}$/.test(c || "") ? String.fromCodePoint(...[...c.toUpperCase()].map((l) => 0x1f1a5 + l.charCodeAt(0))) : "🏳️";
+async function cargarSalas(forzar) {
+  try { salasHx = await river.salasLista(forzar); } catch { salasHx = null; }
+  pintarSalasHx();
+}
+function pintarSalasHx() {
+  const t = $("tablaSalas");
+  if (!salasHx) { t.innerHTML = '<p class="vacio" style="padding:14px">No pude traer la lista de salas. ¿Hay internet? Tocá actualizar.</p>'; return; }
+  const txt = filtroSalas.texto.toLowerCase();
+  let l = salasHx.salas.filter((r) => (filtroSalas.clave || !r.clave) && (filtroSalas.llenas || r.jugadores < r.max) && (filtroSalas.vacias || r.jugadores > 0)
+    && (!filtroSalas.pais || r.bandera === filtroSalas.pais) && (!txt || r.nombre.toLowerCase().includes(txt)));
+  l.sort(filtroSalas.orden === "jug" ? (a, b) => b.jugadores - a.jugadores : (a, b) => (a.dist ?? 1e9) - (b.dist ?? 1e9));
+  // países con más salas, para filtrar de un toque
+  const cuenta = {}; for (const r of salasHx.salas) cuenta[r.bandera] = (cuenta[r.bandera] || 0) + 1;
+  const paises = Object.entries(cuenta).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([c]) => c);
+  $("paisesSalas").innerHTML = [["", "Todos"], ...paises.map((c) => [c, `${banderaEmoji(c)} ${c.toUpperCase()}`])]
+    .map(([c, n]) => `<button class="chip" data-pais="${c}" aria-pressed="${filtroSalas.pais === c}">${n}</button>`).join("");
+  t.innerHTML = l.length ? l.slice(0, 300).map((r) => `<button class="sala-fila${r.jugadores >= r.max ? " llena" : ""}" data-id="${esc(r.id)}" title="Entrar a ${esc(r.nombre)}">
+    <span>${banderaEmoji(r.bandera)}</span><span class="nom">${esc(r.nombre)}</span>
+    <span class="jug"><i><b style="width:${Math.round(100 * r.jugadores / Math.max(1, r.max))}%"></b></i>${r.jugadores}/${r.max}</span>
+    <span class="km">${r.dist != null ? r.dist + " km" : ""}</span><span class="candado">${r.clave ? "🔒" : ""}</span></button>`).join("")
+    : '<p class="vacio" style="padding:14px">No hay salas con esos filtros.</p>';
+}
+$("tablaSalas").addEventListener("click", (e) => { const b = e.target.closest(".sala-fila"); if (b) river.sala(b.dataset.id); });
+$("paisesSalas").addEventListener("click", (e) => { const b = e.target.closest("[data-pais]"); if (b) { filtroSalas.pais = b.dataset.pais; pintarSalasHx(); } });
+document.querySelectorAll("[data-fs]").forEach((b) => b.onclick = () => { filtroSalas[b.dataset.fs] = !filtroSalas[b.dataset.fs]; b.setAttribute("aria-pressed", filtroSalas[b.dataset.fs]); pintarSalasHx(); });
+document.querySelectorAll("[data-orden]").forEach((b) => b.onclick = () => { filtroSalas.orden = b.dataset.orden;
+  document.querySelectorAll("[data-orden]").forEach((x) => x.setAttribute("aria-pressed", x === b)); pintarSalasHx(); });
+$("buscarSala").oninput = (e) => { filtroSalas.texto = e.target.value; pintarSalasHx(); };
+$("actualizarSalas").onclick = () => cargarSalas(true);
+
 function abrir(nombre, lado) {
   if (!$("visor").hidden) cerrarVisor(); // si no, el visor de clips tapaba el panel que abrías
+  if (nombre === "jugar") cargarSalas(false);
   if (abierta === nombre) return cerrar();
   if (lado) ladoPanel = lado; else if (!abierta) ladoPanel = "izq";
   $("panel").classList.toggle("derecha", ladoPanel === "der");

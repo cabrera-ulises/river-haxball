@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld("river", {
   carpetaBot: () => ipcRenderer.invoke("carpeta-bot"),
   elegirCarpetaBot: () => ipcRenderer.invoke("elegir-carpeta-bot"),
   sala: (texto) => ipcRenderer.invoke("sala", texto),
+  salasLista: (forzar) => ipcRenderer.invoke("salas-lista", !!forzar),
   panel: (abierto) => ipcRenderer.invoke("panel", abierto),
   enfocarJuego: () => ipcRenderer.invoke("enfocar-juego"),
   paginaClub: () => ipcRenderer.invoke("pagina-club"),

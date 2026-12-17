@@ -131,6 +131,12 @@
     despeje: 0.25,    // por debajo de esta fracción, despeja en vez de salir jugando
     angulo: 0.10,     // ángulo mínimo de arco que tiene que ver para tirar (radianes)
     fondo: 130,       // a cuánto de la línea de fondo deja de gambetear y tira el centro atrás
+    saqueMedio: 0.5,  // en el saque: qué tan seguido saca un volante para que pique el delantero (si no, saca el 9 y la tiene)
+    saqueEspera: 40,  // cuántos cuadros espera a que se acomoden antes de sacar
+    saqueAtras: 0.5,  // cuando saca el 9: qué tan seguido la toca para atrás (si no, sale llevándola)
+    muestra: 1,       // cuánto se mueve para mostrarse libre para el pase (0 = se queda en su lugar)
+    rota: 1,          // cuánto rotan los puestos (0 = cada uno fijo en el suyo, 1 = el que esté más cerca cubre)
+    palo: 0,          // a qué palo tira: -1 primer palo (el del lado de la pelota), 1 segundo palo, 0 el que deja libre el arquero
   };
   // Formaciones: x de -1 (tu arco) a 1 (arco rival), y de -1 a 1. Los puestos: arq, def, med, del.
   const FORMACIONES = {
@@ -183,6 +189,9 @@
     const azar = opciones.azar || Math.random;
     const campo = opciones.campo || { arcoX: 951, arcoY: 90, alto: 456, rJug: 15, rPel: 6.4, fuerza: 5 };
     const puestos = opciones.puestos || new Map(); // pid -> [rol, x, y]
+    // órdenes del momento que da un compañero por chat (Entrenar): { pasame: {id, hasta}, mostrate: {hasta}, mom: {hasta}, pared: {id, hasta} }
+    const ordenes = opciones.ordenes || {};
+    const activa = (o) => o && o.hasta > Date.now();
     const memoria = [];
     let ultima = 0, quedan = 0;
     const L = campo.arcoX, H = campo.alto, alcance = campo.rJug + campo.rPel + 3.5;
@@ -197,6 +206,108 @@
       const m = Math.hypot(ax, ay);
       if (m < 0.08) return [0, 0];
       return [Math.abs(ax) > m * 0.38 ? Math.sign(ax) : 0, Math.abs(ay) > m * 0.38 ? Math.sign(ay) : 0];
+    }
+
+    let esperaSaque = 0;
+    const codificar = ([mx, my, patea], s) => (my < 0 ? ARRIBA : 0) | (my > 0 ? ABAJO : 0) | ((mx * s) < 0 ? IZQ : 0) | ((mx * s) > 0 ? DER : 0) | (patea ? PATEA : 0);
+    // llevar la pelota hacia (ax, ay): ponerse detrás, empujar y patear si hace falta
+    function conducir(yo, b, ax, ay, patear) {
+      const ux0 = ax - b[0], uy0 = ay - b[1], un = Math.hypot(ux0, uy0) || 1, ux = ux0 / un, uy = uy0 / un;
+      const atras = campo.rJug + campo.rPel + 4, px = b[0] - ux * atras, py = b[1] - uy * atras;
+      const dB = Math.hypot(yo.x - b[0], yo.y - b[1]);
+      const rel = ((yo.x - b[0]) * ux + (yo.y - b[1]) * uy) / (dB || 1);
+      let tx = px, ty = py;
+      if (rel > -0.2 && dB < atras + 40) { const lado = (yo.x - b[0]) * -uy + (yo.y - b[1]) * ux > 0 ? 1 : -1;
+        tx = b[0] - ux * atras * 0.6 - uy * lado * (atras + 6); ty = b[1] - uy * atras * 0.6 + ux * lado * (atras + 6); }
+      else if (Math.hypot(yo.x - px, yo.y - py) < 10) { tx = b[0] + ux * 40; ty = b[1] + uy * 40; }
+      const [mx, my] = irA(yo, tx, ty, 6);
+      const alineado = (((b[0] - yo.x) * ux + (b[1] - yo.y) * uy) / (dB || 1)) > 0.9;
+      return [mx, my, patear && alineado && dB < alcance + 2];
+    }
+    // el saque: todos a su puesto en su mitad; si sacamos, o saca el 9 y la tiene, o saca un volante y pica el 9
+    function saque(c, pid, eq, yo, b, mios, puesto) {
+      esperaSaque++;
+      const nuestro = c.saca === eq;
+      const conRol = (r) => mios.filter((q) => (puestos.get(q.id) || [])[0] === r).sort((a, z) => Math.hypot(a.x, a.y) - Math.hypot(z.x, z.y));
+      const frac = (((c.goles || 0) + 1) * 0.6180339) % 1; // el mismo sorteo para todo el equipo
+      const modoMedio = nuestro && frac < P.saqueMedio && conRol("med").length > 0 && conRol("del").length > 0;
+      const sacador = nuestro ? (modoMedio ? conRol("med")[0] : conRol("del")[0] || conRol("med")[0] || mios.slice().sort((a, z) => Math.hypot(a.x - b[0], a.y - b[1]) - Math.hypot(z.x - b[0], z.y - b[1]))[0]) : null;
+      const nueve = conRol("del")[0];
+      if (sacador && sacador.id === pid) {
+        const listos = esperaSaque > P.saqueEspera;
+        if (modoMedio && nueve) return conducir(yo, b, nueve.x + 170, nueve.y * 0.6, listos);  // se la tira adelante al 9
+        const atras = mios.filter((q) => q.id !== pid).sort((a, z) => Math.hypot(a.x - b[0], a.y - b[1]) - Math.hypot(z.x - b[0], z.y - b[1]))[0];
+        if (!listos) return [...irA(yo, b[0] - campo.rJug - campo.rPel - 6, b[1], 8), false];
+        const frac2 = (((c.goles || 0) + 1) * 0.7548776) % 1;
+        if (atras && frac2 < P.saqueAtras) return conducir(yo, b, atras.x, atras.y, true);       // toque corto para atrás: tenerla
+        return conducir(yo, b, b[0] + 200, b[1], false);
+      }
+      // los demás: a su puesto, en su mitad y fuera del círculo; el 9 listo para picar si saca el volante
+      let tx = Math.min(puesto[1] * L * 0.8, -campo.rJug - 8), ty = puesto[2] * H * 0.7;
+      if (nuestro && modoMedio && nueve && nueve.id === pid) { tx = -campo.rJug - 10; ty = (puesto[2] || 0.35) * H * 0.45 || 90; }
+      if (!nuestro) tx = Math.min(tx, -Math.max(90, L * 0.12));
+      return [...irA(yo, tx, ty, 25), false];
+    }
+
+    // dónde queda cada lugar de la formación según la pelota
+    function lugar(q, b, tenemos) {
+      const [r, fx0, fy0] = q;
+      let x = fx0 * L + (b[0] - fx0 * L) * P.adelanta * (tenemos ? 1 : 0.6);
+      let y = fy0 * H * 0.8 + (b[1] - fy0 * H * 0.8) * 0.3;
+      if (!tenemos && (r === "def" || r === "med")) {
+        const k = r === "def" ? P.cierra : P.cierra * 0.6, cx = b[0] + (-L - b[0]) * 0.35, cy = b[1] * 0.65;
+        x = x * (1 - k) + cx * k; y = y * (1 - k) + cy * k;
+      }
+      if (tenemos && r === "del") x = Math.max(x, b[0] + 60);
+      return [x, y, r];
+    }
+    // reparto: el arquero se queda; los demás lugares (menos el que ocupa el que fue a la pelota) los cubre el más cerca,
+    // con un poco de preferencia por su propio puesto para que no cambien a cada rato
+    let cacheLugar = null;
+    function miLugar(c, pid, eq, b, mios, suyos, tenemos, ordenMios) {
+      if (cacheLugar && cacheLugar.c === c && cacheLugar.eq === eq) return cacheLugar.m.get(pid) || lugar(puestos.get(pid) || ["med", 0, 0], b, tenemos);
+      const presiona = ordenMios[0] ? ordenMios[0].id : null;
+      const libres = [], jug = [];
+      for (const q of mios) { const pu = puestos.get(q.id); if (pu) libres.push({ dueño: q.id, pos: lugar(pu, b, tenemos), rol: pu[0] }); }
+      const m = new Map();
+      // el lugar que deja el que va a la pelota: el más cerca de la pelota (ese lo "ocupa" él)
+      if (presiona != null) {
+        let k = -1, d = Infinity;
+        libres.forEach((L2, i) => { if (L2.rol === "arq" && L2.dueño !== presiona) return; const dd = Math.hypot(L2.pos[0] - b[0], L2.pos[1] - b[1]); if (dd < d) { d = dd; k = i; } });
+        if (k >= 0) libres.splice(k, 1);
+      }
+      for (const q of mios) if (q.id !== presiona) jug.push(q);
+      // el arquero a su lugar
+      for (let i = libres.length - 1; i >= 0; i--) if (libres[i].rol === "arq") {
+        const j = jug.findIndex((q) => q.id === libres[i].dueño);
+        if (j >= 0) { m.set(jug[j].id, libres[i].pos); jug.splice(j, 1); libres.splice(i, 1); }
+      }
+      // el resto: de a pares jugador-lugar, primero los más cercanos (con preferencia por el propio)
+      const pares = [];
+      jug.forEach((q) => libres.forEach((L2, i) => pares.push([Math.hypot(q.x - L2.pos[0], q.y - L2.pos[1]) * P.rota + (L2.dueño === q.id ? 0 : 60 + (1 - P.rota) * 2000), q.id, i])));
+      pares.sort((a, z) => a[0] - z[0]);
+      const usados = new Set();
+      for (const [, id, i] of pares) { if (m.has(id) || usados.has(i)) continue; m.set(id, libres[i].pos); usados.add(i); }
+      cacheLugar = { c, eq, m };
+      return m.get(pid) || lugar(puestos.get(pid) || ["med", 0, 0], b, tenemos);
+    }
+    // con la pelota nuestra: buscar cerca de mi lugar el punto con la línea de pase más limpia
+    function mostrarse(tx, ty, b, suyos, rol) {
+      if (rol === "arq") return [tx, ty];
+      let mejor = [tx, ty], valor = -Infinity;
+      for (let k = 0; k <= 8; k++) {
+        const a = (k * Math.PI) / 4, r = k === 0 ? 0 : 75 * P.muestra;
+        const x = tx + Math.cos(a) * r, y = clamp(ty + Math.sin(a) * r, -H + 20, H - 20);
+        let linea = 90, cerca = 130;
+        for (const q of suyos) {
+          const vx = x - b[0], vy = y - b[1], t = clamp(((q.x - b[0]) * vx + (q.y - b[1]) * vy) / (vx * vx + vy * vy || 1), 0, 1);
+          linea = Math.min(linea, Math.hypot(b[0] + vx * t - q.x, b[1] + vy * t - q.y));
+          cerca = Math.min(cerca, Math.hypot(q.x - x, q.y - y));
+        }
+        const v = linea * 1.2 + cerca * 0.6 - Math.hypot(x - tx, y - ty) * 0.35 + (x - tx) * 0.1;
+        if (v > valor) { valor = v; mejor = [x, y]; }
+      }
+      return mejor;
     }
 
     function decidirCerebro(c, pid) {
@@ -217,6 +328,8 @@
       const tenemos = llega(ordenMios[0]) < rivalMasCerca - 4;
       const puesto = puestos.get(pid) || ["del", 0, 0];
       const rol = puesto[0];
+      if (c.s === 0) return codificar(saque(c, pid, eq, yo, b, mios, puesto), s);
+      esperaSaque = 0;
       const fx = (b[0] + L) / (2 * L); // 0 = mi arco, 1 = el rival
       const dB = dist(yo, b[0], b[1]);
       let mx = 0, my = 0, patea = false;
@@ -236,6 +349,7 @@
           const guarda = suyos.slice().sort((a, z) => dist(a, L, 0) - dist(z, L, 0))[0];
           const palo = campo.arcoY * 0.6;
           ay = guarda ? (guarda.y > 0 ? -palo : palo) : 0;
+          if (Math.abs(P.palo) > 0.25) { const lado = Math.sign(pel[1]) || 1; ay = P.palo < 0 ? lado * palo : -lado * palo; } // 1er o 2do palo
           ax = L + 20; quiero = "tirar";
         } else if (fx < P.despeje && presionado) {
           ax = b[0] + 400; ay = b[1] > 0 ? H * 0.9 : -H * 0.9; quiero = "despejar";
@@ -255,6 +369,12 @@
           }
           if (mejor && valor > 120 * (1 - P.pase)) { ax = mejor.x + mejor.vx * 10; ay = mejor.y + mejor.vy * 10; quiero = "pasar"; }
         }
+        // órdenes del compañero: «pasámela» / «pared» → se la doy ya; «mom» → la aguanto
+        if (activa(ordenes.tira) && miRango === 0) { ax = L + 20; ay = (Math.sign(pel[1]) || 1) * campo.arcoY * 0.5 * (P.palo > 0.25 ? -1 : 1); quiero = "tirar"; }
+        const pide = activa(ordenes.pasame) ? ordenes.pasame : activa(ordenes.pared) ? ordenes.pared : null;
+        const quien = pide && pide.id !== pid ? mios.find((q) => q.id === pide.id) : null;
+        if (quien && miRango === 0) { ax = quien.x + quien.vx * 8; ay = quien.y + quien.vy * 8; quiero = "pasar"; }
+        else if (activa(ordenes.mom) && miRango === 0) { ax = pel[0] - 120; ay = pel[1] * 0.8; quiero = "avanzar"; }
         // ponerse detrás de la pelota mirando hacia (ax, ay)
         const ux0 = ax - pel[0], uy0 = ay - pel[1], un = Math.hypot(ux0, uy0) || 1, ux = ux0 / un, uy = uy0 / un;
         const atras = campo.rJug + campo.rPel + P.detras;
@@ -282,24 +402,22 @@
         [mx, my] = irA(yo, x, yb, 20);
         if (dB < alcance + 1) patea = true;
       } else {
-        // sin la pelota: mi puesto corrido con la pelota, y si no la tenemos, cerrando hacia mi arco
-        let tx = puesto[1] * L + (b[0] - puesto[1] * L) * P.adelanta * (tenemos ? 1 : 0.6);
-        let ty = puesto[2] * H * 0.8 + (b[1] - puesto[2] * H * 0.8) * 0.3;
-        if (!tenemos && (rol === "def" || rol === "med")) {
-          const k = rol === "def" ? P.cierra : P.cierra * 0.6;
-          const gx = -L, gy = 0;
-          const cx = b[0] + (gx - b[0]) * 0.35, cy = b[1] + (gy - b[1]) * 0.35;
-          tx = tx * (1 - k) + cx * k; ty = ty * (1 - k) + cy * k;
-        }
-        if (tenemos && rol === "del") tx = Math.max(tx, b[0] + 60);
+        // sin la pelota: los lugares de la formación se mueven con la pelota y se reparten entre los que no van a ella
+        const [tx0, ty0, rolLugar] = miLugar(c, pid, eq, b, mios, suyos, tenemos, ordenMios);
+        let tx = tx0, ty = ty0;
+        // «mostrate»: el más cerca de la pelota (que no la tiene) se abre para recibir, aunque no la tengamos todavía
+        const segundo = ordenMios.find((q) => q.id !== ordenMios[0]?.id && (puestos.get(q.id) || [])[0] !== "arq");
+        if (activa(ordenes.mostrate) && segundo && segundo.id === pid) { const k = P.muestra; P.muestra = 2; [tx, ty] = mostrarse(tx, ty, b, suyos, rolLugar); P.muestra = k; }
+        else if (tenemos && P.muestra > 0) [tx, ty] = mostrarse(tx, ty, b, suyos, rolLugar);
         [mx, my] = irA(yo, clamp(tx, -L + 20, L - 20), clamp(ty, -H + 15, H - 15), 30);
         if (dB < alcance && b[0] > yo.x) patea = true;
       }
-      return (my < 0 ? ARRIBA : 0) | (my > 0 ? ABAJO : 0) | ((mx * s) < 0 ? IZQ : 0) | ((mx * s) > 0 ? DER : 0) | (patea ? PATEA : 0);
+      return codificar([mx, my, patea], s);
     }
 
     return {
       nivel: opciones.nivel || "max",
+      params: P, // se puede cambiar en vivo (los consejos del chat de Entrenar)
       decidir(cuadro, pid) {
         memoria.push(cuadro);
         if (memoria.length > cfg.demora + 1) memoria.shift();
@@ -323,7 +441,9 @@
       if (!q.disc || !q.team || !q.team.id) continue;
       p.push([q.id, q.team.id, q.disc.pos.x, q.disc.pos.y, q.disc.speed.x, q.disc.speed.y]);
     }
-    return { b: [b.pos.x, b.pos.y, b.speed.x, b.speed.y], p };
+    const conc = g.goalConcedingTeam;
+    return { b: [b.pos.x, b.pos.y, b.speed.x, b.speed.y], p, s: g.state, saca: conc && typeof conc === "object" ? conc.id : conc || 1,
+      goles: (g.redScore || 0) + (g.blueScore || 0) };
   }
 
   const exportar = { crearJugadorIA, crearCerebro, paramsPara, campoDe, cuadroDe, fila, probabilidades, teclasDe, NIVELES, PARAMS_BASE, FORMACIONES, NOMBRE_PUESTO };

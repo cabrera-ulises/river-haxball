@@ -1033,6 +1033,30 @@ async function archivosHaxball() {
   return out;
 }
 
+// ---------- la lista de salas de Haxball (para la pantalla Jugar, como la de HaxOfi) ----------
+let apiSalas = null, cacheSalas = null;
+function motorSalas() {
+  if (apiSalas) return apiSalas;
+  const init = require("./vendor/haxball-api.js");
+  const nada = () => { throw new Error("sin conexión de juego"); };
+  apiSalas = init({ setTimeout, clearTimeout, setInterval, clearInterval, console, performance,
+    requestAnimationFrame: (cb) => setTimeout(cb, 16), cancelAnimationFrame: clearTimeout,
+    JSON5: { parse: JSON.parse, stringify: JSON.stringify }, pako: null, crypto: globalThis.crypto, fetch: (...a) => fetch(...a),
+    WebSocket: nada, RTCPeerConnection: nada, RTCIceCandidate: nada, RTCSessionDescription: nada }, { proxy: { WebSocketChangeOriginAllowed: true } });
+  return apiSalas;
+}
+ipcMain.handle("salas-lista", async (e, forzar) => {
+  if (!forzar && cacheSalas && Date.now() - cacheSalas.t < 8000) return cacheSalas.r;
+  const U = motorSalas().Utils;
+  const [lista, geo] = await Promise.all([U.getRoomList(), U.getGeo().catch(() => null)]);
+  if (geo) try { U.calculateAllRoomDistances(geo, lista); } catch { /* sin distancias */ }
+  const salas = lista.map((r) => ({ id: r.id, nombre: r.data.name, bandera: String(r.data.flag || "").toLowerCase(), jugadores: r.data.players,
+    max: r.data.maxPlayers, clave: !!r.data.password, dist: Number.isFinite(r.dist) ? Math.round(r.dist) : null }));
+  const r = { salas, yo: geo ? { bandera: String(geo.flag || "").toLowerCase() } : null, t: Date.now() };
+  cacheSalas = { t: Date.now(), r };
+  return r;
+});
+
 // ---------- Inicio (el menú principal): fondo con la IA jugando en vivo ----------
 ipcMain.handle("inicio-fondo", (e, prendido) => {
   try { return entrenar.fondoInicio(prendido && interfaz ? interfaz.webContents : null); }

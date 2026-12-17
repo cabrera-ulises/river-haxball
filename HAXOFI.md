@@ -1,0 +1,111 @@
+# Opciones de HaxOfi en River Haxball
+
+Sacado de las capturas de Ajustes de HaxOfi que mandó Uli (17/12). Sin Streamer, Comunidad ni ELO (no los quiere).
+✅ ya está · 🟡 parecido / a medias · ⬜ falta
+
+Las de adentro de la sala (cancha, jugadores, pelota, cámara) se hacen con las «Mejoras de River adentro de Haxball»
+(`parches_juego.js`): la app engancha el dibujo de Haxball en el momento en que pone la cámara (centro + zoom) y ahí
+dibuja lo suyo arriba o abajo de la cancha.
+
+## Video
+| Opción | | Notas |
+|---|---|---|
+| Pantalla (ventana / completa) | ✅ | F11 |
+| API gráfica (DirectX / OpenGL) | ⬜ | switch de Chromium al arrancar |
+| Resolución estirada | ⬜ | |
+| Escala de resolución | ✅ | Ajustes → Juego (la de Haxball) |
+| Límite de FPS | ✅ | Ajustes → Rendimiento |
+| Calidad gráfica (alta / media / baja) | ⬜ | apaga efectos |
+| Ventana al frente al jugar | ⬜ | |
+| Modificar pasto / hockey / fondo liso | ⬜ | |
+| Grosor del borde de discos, hacia dónde crece | ⬜ | |
+| Grosor de líneas | ⬜ | |
+| Colores de equipo personalizados | ✅ | team_colors de Haxball |
+| Mostrar avatares | ✅ | |
+| Foto de perfil en el avatar (Discord) | ⬜ | |
+| Modo daltonismo | ⬜ | |
+| Discos 3D, arcos 3D | ⬜ | |
+| Huellas en la cancha | ⬜ | |
+| Estela de la pelota | 🟡 | en Entrenar |
+| Cámara al goleador | ⬜ | |
+| Festejos de gol | ⬜ | |
+| Gráficos de liga | ⬜ | |
+| Atenuar UI detrás de la pelota | ⬜ | |
+
+## Juego
+| Opción | | Notas |
+|---|---|---|
+| Jugar siempre en el mismo lado (+ lado) | ⬜ | espejar el dibujo |
+| Invertir arriba / abajo | ⬜ | |
+| Halo propio, color del halo | ⬜ | |
+| Tamaño de las flechas (fuera de pantalla) | ⬜ | |
+| Último toque (+ posición) | 🟡 | en Entrenar |
+| Mostrar indicadores de chat | ✅ | |
+| Colores de camiseta (árbitro de Real Futsal) | ⬜ | |
+| Ocultar falseo | 🟡 | en Entrenar: tu patada mueve la pelota recién cuando el host la cuenta; en salas falta |
+| Rivales sin saltos | 🟡 | en Entrenar; en salas falta (parche de la extrapolación) |
+| Predicción en cada frame | 🟡 | en Entrenar ya es así; en salas falta (parche) |
+
+## Cámara
+| Opción | | Notas |
+|---|---|---|
+| Vista clásica (tecla 0) | ✅ | la de Haxball |
+| Zoom libre | 🟡 | 1x a 3x por tecla |
+| Extrapolación sin tope | ✅ | -200 a 1000 |
+| Permitir salir del mapa | ⬜ | |
+| Zoom por tecla: 9 zooms configurables, pestañas por modo | 🟡 | 8 y 9 hechos (2,75x y 3x); falta que cada uno se configure y las pestañas |
+
+## Estadio
+| Opción | | Notas |
+|---|---|---|
+| Estadio alrededor, público, carteles LED | ⬜ | (en el Inicio ya está el Monumental) |
+| Bengalas, tres tiros, candelas, recibimiento | ⬜ | |
+| Transmitir la sala a la tribuna | — | es de comunidad/streamer |
+
+## Pelota
+| Opción | | Notas |
+|---|---|---|
+| Color, aplicar a todas | ⬜ | |
+| Patrón (sin patrón, clásica, estrellas, imagen propia) | ⬜ | |
+| Borde de la pelota, pelota en 3D | ⬜ | |
+| Avisar falseo (borde rojo) | 🟡 | en Entrenar |
+
+## Minimapa
+| Mostrar, tamaño, zoom, seguir la pelota, rotación/espejo, minimalista, opacidad, refresco, posición | 🟡 | en Entrenar; en salas falta |
+
+## Clips
+| Opción | | Notas |
+|---|---|---|
+| Clips del gol (repetición) | ✅ | |
+| Mostrar automáticamente | 🟡 | |
+| Marcador en los clips | ⬜ | |
+| Duración, tamaño, posición | 🟡 | |
+| Guardar también en MP4, duración de clipear | ✅ | F9, 30 s |
+
+## Tema
+| Temas, acento / fondo / texto propios, logos de fondo | 🟡 | Noche, Carbón, Claro, Rojo; falta el color propio |
+
+## Sonido
+| Volumen general, patada, gol, chat, menciones, entrada/salida | ✅ | los de Haxball |
+| Patada clásica / normal en todas | ⬜ | |
+| Cantos de la hinchada, tres tiros, grito de gol, red y palos | ⬜ | |
+| Aviso de partido | ✅ | avisos de partido del club |
+
+## Controles
+| Arriba, abajo, izquierda, derecha, patear | ✅ | |
+| Pausar (admin), salir de la sala, chat, menú, ocultar chat, minimapa acercar/alejar | ⬜ | |
+
+## Macros, Camisetas, Mapas, Misc, Marcador, Chat
+| Opción | | Notas |
+|---|---|---|
+| Macros (tecla → mensaje) | ⬜ | |
+| Camisetas (guardar, editar, poner a rojo/azul, intercambiar) | ⬜ | |
+| Mapas (guardar el actual, importar .hbs, nota, exportar, borrar) | 🟡 | los 7 de Entrenar |
+| Misc: idioma, abrir carpeta de preferencias, ver bienvenida, bandera, bloqueados, versión | 🟡 | bandera por perfil, bienvenida |
+| Mostrar sala en Discord / que se unan | ⬜ | |
+| Marcador: colores, tamaño, estilo, escudo, posición | ⬜ | |
+| Chat: líneas, desvanecer, escala, clásico, ancho, opacidad, posición | 🟡 | alto, opacidad y fondo; falta posición, escala y desvanecer |
+
+## Fuera de Ajustes
+| Lista de salas propia (filtros, país, distancia) | ✅ | pantalla Jugar |
+| Barra de la sala, Shift admin/kick/ban, salir sin confirmar | ✅ | |

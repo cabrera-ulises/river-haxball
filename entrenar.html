@@ -22,6 +22,12 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 
 /* marcador: escudo de River a la izquierda, rival a la derecha, reloj abajo */
+.charla{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);width:min(560px,calc(100vw - 40px));display:flex;gap:8px;z-index:6}
+.charla input{flex:1;padding:11px 14px;border-radius:10px;border:1px solid var(--linea);background:rgba(11,11,11,.88);color:var(--blanco);font:inherit;font-size:15px}
+.charla input:focus{outline:2px solid var(--rojo)}
+.respIA{position:fixed;left:24px;bottom:80px;display:flex;flex-direction:column;gap:4px;max-width:min(520px,calc(100vw - 48px));z-index:6;pointer-events:none}
+.respIA div{padding:6px 12px;border-radius:8px;background:rgba(11,11,11,.78);font-size:15px;animation:entra .2s;transition:opacity .6s}
+.respIA div b{color:#ff6b73;margin-right:6px}.respIA div.mia b{color:#8fd3ff}.respIA div.chau{opacity:0}
 .marcador{position:fixed;top:14px;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;
   font-family:var(--f-cancha);font-weight:800;filter:drop-shadow(0 6px 18px rgba(0,0,0,.5))}
 .marcador .eq{display:flex;align-items:center;gap:8px;padding:0 14px;background:var(--tarjeta);font-size:17px;letter-spacing:.4px}
@@ -110,6 +116,8 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
 <canvas class="mini" id="mini" width="400" height="220" hidden></canvas>
 <div class="festejo t" id="festejo"><b>GOL</b><span id="autor"></span></div>
 
+<form class="charla" id="charla" hidden autocomplete="off"><input id="charlaTexto" maxlength="160" placeholder="Decile a la IA qué tenía que hacer (Enter para mandar, Esc para cerrar)" aria-label="Mensaje para la IA"></form>
+<div class="respIA" id="respIA" hidden role="status"></div>
 <div class="velo" id="velo">
   <section class="menu" id="menu" role="dialog" aria-labelledby="titMenu">
     <header><h1 class="t" id="titMenu">Entrenar contra la IA</h1>
@@ -136,9 +144,11 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
         <label><input type="checkbox" data-aj="mini"> Minimapa</label>
         <label><input type="checkbox" data-aj="fps"> FPS</label>
         <label><input type="checkbox" data-aj="nombres"> Nombres</label>
+        <label title="Los demás se dibujan con su velocidad real y no con la última tecla que llegó: no saltan cuando cambian de dirección (extrapolación)"><input type="checkbox" data-aj="sinSaltos"> Rivales sin saltos</label>
+        <label title="Tu patada mueve la pelota en pantalla recién cuando el host la cuenta: no ves patadas que después no pasaron (extrapolación)"><input type="checkbox" data-aj="ocultarFalseo"> Ocultar falseo</label>
       </div></div>
       <p class="ayuda"><span id="ayudaTeclas">Flechas o WASD para moverte, <kbd>X</kbd> o <kbd>Espacio</kbd> para patear</span> (las mismas que tenés en Haxball), <kbd>1</kbd>…<kbd>9</kbd> zoom (<kbd>0</kbd> la cancha entera), <kbd>F11</kbd> pantalla completa,
-        <kbd>Esc</kbd> pausa. La IA juega por puestos según la formación y se ajustó sola jugando miles de partidos contra sí misma: en «Máximo» usa todo lo que sabe.</p>
+        <kbd>Esc</kbd> pausa, <kbd>Enter</kbd> para decirle a la IA qué tenía que hacer. La IA juega por puestos según la formación y se ajustó sola jugando miles de partidos contra sí misma: en «Máximo» usa todo lo que sabe.</p>
       <div class="botones"><button class="btn" id="salir">Volver a Haxball</button><button class="btn prim" id="jugar">Jugar</button></div>
     </div>
   </section>
@@ -147,6 +157,7 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
 <script src="vendor/haxball-api.js"></script>
 <script src="vendor/dibujador-haxball.js"></script>
 <script src="ia/jugador_ia.js"></script>
+<script src="ia/consejos_ia.js"></script>
 <script>
 "use strict";
 const puente = window.entrenador;
@@ -188,7 +199,7 @@ function pintarEquipos() {
   $("filaForm").hidden = op.tuyos < 2; $("filaPuesto").hidden = op.tuyos < 2; $("filaFormRival").hidden = op.rivales < 2;
 }
 pintarEquipos();
-const aj = { estela: false, toque: false, teclas: true, mini: true, fps: false, nombres: true, ...leer("extras", {}) };
+const aj = { estela: false, toque: false, teclas: true, mini: true, fps: false, nombres: true, sinSaltos: false, ocultarFalseo: false, ...leer("extras", {}) };
 document.querySelectorAll(".chips[data-op]").forEach((g) => {
   const k = g.dataset.op;
   const marcar = () => g.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(op[k]))));
@@ -271,16 +282,20 @@ function extrapolarComoCliente(ms) {
   const base = fotoDelCuadro(Math.floor(Math.min(destino, confirmado)));
   if (!base) return sala.state;
   const e = base.s.copy(), q0 = e.players.find((x) => x.id === YO);
+  // rivales sin saltos: en lo que se adelanta, los demás siguen con su velocidad (sin la última tecla que llegó)
+  if (aj.sinSaltos && pasosSinSaltos(destino - base.f)) for (const q of e.players) if (q.id !== YO && q.disc) q.input = 0;
   let f = base.f, i = 0;
   while (i < pendientes.length && pendientes[i].f < base.f) i++;
   const pasos = Math.min(120, destino - f);
   for (let n = 0; n < pasos; ) {
-    while (i < pendientes.length && pendientes[i].f <= f) { if (q0) q0.input = pendientes[i].k; i++; }
+    // ocultar falseo: tu patada todavía no confirmada no mueve la pelota en pantalla
+    while (i < pendientes.length && pendientes[i].f <= f) { if (q0) q0.input = aj.ocultarFalseo ? pendientes[i].k & ~16 : pendientes[i].k; i++; }
     const paso = Math.min(1, pasos - n); e.nM(paso); n += paso; f += paso;
   }
   vista = e;
   return e;
 }
+const pasosSinSaltos = (n) => n > 0.5; // solo hace falta cuando hay algo que adelantar
 function mandarTeclas() {
   if (!sala || !jugando || pausa) return;
   const k = apretadas;
@@ -298,14 +313,76 @@ function alCuadroHost() {
 // lo que pasa en el host (gol, patada) lo ves medio ping después
 const conPing = (fn) => { const m = (op.ping || 0) / 2; m ? setTimeout(fn, m) : fn(); };
 addEventListener("keydown", (e) => {
+  if (e.target === $("charlaTexto")) { if (e.key === "Escape") { e.preventDefault(); cerrarCharla(); } return; }
+  if (e.key === "Enter" && jugando && !pausa && !terminado) { e.preventDefault(); abrirCharla(); return; }
   if (e.key === "F11") { e.preventDefault(); if (!e.repeat) puente?.atajo?.("F11"); return; }
   if (e.code === "Escape" && jugando && !terminado) { e.preventDefault(); pausa ? seguir() : pausar(); return; }
   if (jugando && !pausa && /^(Digit|Numpad)[0-9]$/.test(e.code)) { zoom = Number(e.code.slice(-1)); guardar("zoom2", zoom); ponerZoom(); return; }
   const k = TECLAS[e.code]; if (!k || !jugando || pausa) return;
   e.preventDefault(); if (!(apretadas & k)) { apretadas |= k; mandarTeclas(); }
 });
-addEventListener("keyup", (e) => { const k = TECLAS[e.code]; if (!k) return; apretadas &= ~k; mandarTeclas(); });
+addEventListener("keyup", (e) => { if (e.target === $("charlaTexto")) return; const k = TECLAS[e.code]; if (!k) return; apretadas &= ~k; mandarTeclas(); });
 addEventListener("blur", () => { apretadas = 0; mandarTeclas(); });
+
+// ---------- charla con la IA: le decís qué tenía que hacer y cambia su forma de jugar ----------
+let consejos = leer("consejos", { "compañeros": {}, rivales: {} });
+let ordenes = {}; // las órdenes del momento para tu equipo («pasámela», «mostrate», «mom», «pared»)
+function paramsConConsejos(base, equipo) { return window.ConsejosIA ? ConsejosIA.aplicar(base || JugadorIA.PARAMS_BASE, consejos[equipo === 1 ? "compañeros" : "rivales"] || {}) : base; }
+function abrirCharla() { apretadas = 0; mandarTeclas(); $("charla").hidden = false; $("charlaTexto").value = ""; $("charlaTexto").focus(); }
+function cerrarCharla() { $("charla").hidden = true; $("charlaTexto").blur(); }
+// el chat: tus mensajes y lo que contestan (como el chat de una sala)
+function lineaChat(quien, texto, clase = "", detalle = "") {
+  const box = $("respIA"); box.hidden = false;
+  const d = document.createElement("div"); d.className = clase; if (detalle) d.title = detalle;
+  const b = document.createElement("b"); b.textContent = quien + ":"; d.append(b, document.createTextNode(texto)); box.append(d);
+  while (box.children.length > 6) box.firstChild.remove();
+  setTimeout(() => d.classList.add("chau"), 9000); setTimeout(() => d.remove(), 9700);
+}
+// contesta alguien del equipo al que le hablaste, con la demora de alguien que escribe
+function contesta(texto, equipo, detalle) {
+  const ids = [...ias.keys()].filter((pid) => (equipo === "rivales" ? pid >= 100 : pid < 100));
+  const pid = ids[Math.floor(Math.random() * ids.length)];
+  const nombre = pid != null ? nombres[pid] || "IA" : "IA";
+  setTimeout(() => lineaChat(nombre, texto, "", detalle), 450 + Math.random() * 900 + texto.length * 25);
+}
+function responder(texto) { contesta(texto, "compañeros"); }
+function decirleALaIA(texto) {
+  texto = String(texto || "").trim(); if (!texto) return;
+  const t = texto.toLowerCase();
+  if (/olvid|resete|como antes|borra(r|) todo|de cero/.test(t)) {
+    consejos = { "compañeros": {}, rivales: {} }; guardar("consejos", consejos);
+    for (const [pid, ia] of ias) if (ia.params) Object.assign(ia.params, paramsConConsejos(JugadorIA.paramsPara(recursos.cerebro, pid < 100 ? op.tuyos : op.rivales) || JugadorIA.PARAMS_BASE, pid < 100 ? 1 : 2));
+    return contesta("listo, volvemos a jugar como antes", "compañeros", "Se borraron los consejos: juegan como vienen de fábrica.");
+  }
+  lineaChat(nombres[YO] || "Vos", texto, "mia");
+  // primero lo que se dice en una sala: órdenes del momento («pasámela», «mostrate», «mom», «pared») y retos («era pared», «ego»)
+  const o = ConsejosIA.orden(texto);
+  if (o) {
+    if (o.orden) ordenes[o.orden] = { id: YO, hasta: Date.now() + o.segundos * 1000 };
+    if (o.cambios) {
+      consejos["compañeros"] = ConsejosIA.sumar(consejos["compañeros"] || {}, o.cambios); guardar("consejos", consejos);
+      for (const [pid, ia] of ias) if (pid < 100 && ia.params) Object.assign(ia.params, ConsejosIA.aplicar(ia.params, o.cambios));
+    }
+    const notas = leer("notasIA", []); notas.push({ t: Date.now(), texto, orden: o.orden || null, cambios: o.cambios || null, mapa: op.mapa, cuadro: sala ? cuadroIA() : null });
+    guardar("notasIA", notas.slice(-200));
+    return contesta(o.respuesta, "compañeros");
+  }
+  const r = ConsejosIA.entender(texto);
+  // queda anotado con la jugada en la que lo dijiste (para el entrenamiento)
+  const notas = leer("notasIA", []); notas.push({ t: Date.now(), texto, cambios: r.cambios, quien: r.quien, mapa: op.mapa, cuadro: sala ? cuadroIA() : null });
+  guardar("notasIA", notas.slice(-200));
+  if (!r.entendido) return contesta(ConsejosIA.charlar(texto, r), r.quien === "rivales" ? "rivales" : "compañeros",
+    "No cambió nada. Probá con: «pasala más», «no vayan todos a la pelota», «bajen a defender», «el arquero que no salga tanto», «en el saque que saque el volante».");
+  const equipos = r.quien === "rivales" ? ["rivales"] : r.quien === "compañeros" ? ["compañeros"] : ["compañeros", "rivales"];
+  for (const eq of equipos) consejos[eq] = ConsejosIA.sumar(consejos[eq] || {}, r.cambios);
+  guardar("consejos", consejos);
+  for (const [pid, ia] of ias) {
+    const eq = pid < 100 ? "compañeros" : "rivales";
+    if (equipos.includes(eq) && ia.params) Object.assign(ia.params, ConsejosIA.aplicar(ia.params, r.cambios));
+  }
+  contesta(ConsejosIA.charlar(texto, r), r.quien === "rivales" ? "rivales" : "compañeros", r.respuestas.join(" "));
+}
+$("charla").addEventListener("submit", (e) => { e.preventDefault(); decirleALaIA($("charlaTexto").value); cerrarCharla(); });
 
 // ---------- menú ----------
 function mostrarMenu(titulo, sub, cuerpo) {
@@ -412,13 +489,15 @@ async function empezar() {
     const sumar = (id, eq, nom, av, puesto, conIA) => {
       sala.playerJoin(id, nom, "ar", av, "", ""); sala.setPlayerTeam(id, eq, 0); nombres[id] = nom;
       puestos.set(id, puesto || ["med", 0, 0]);
-      if (conIA) ias.set(id, JugadorIA.crearCerebro({ nivel, campo, puestos, params: JugadorIA.paramsPara(recursos.cerebro, eq === 1 ? op.tuyos : op.rivales) }));
+      if (conIA) ias.set(id, JugadorIA.crearCerebro({ nivel, campo, puestos, ordenes: eq === 1 ? ordenes : {},
+        params: paramsConConsejos(JugadorIA.paramsPara(recursos.cerebro, eq === 1 ? op.tuyos : op.rivales) || JugadorIA.PARAMS_BASE, eq) }));
     };
     const libres = formTuya.map((q, i) => i).filter((i) => i !== op.puesto);
     sumar(YO, 1, perfil.nombre || "Vos", perfil.avatar || "", formTuya[op.puesto], false);
     for (let k = 1; k < op.tuyos; k++) { const q = formTuya[libres[k - 1]]; sumar(YO + k, 1, q ? JugadorIA.NOMBRE_PUESTO[q[0]] : `IA ${k + 1}`, String(k + 1), q, true); }
     for (let k = 0; k < op.rivales; k++) { const q = formRival[k]; sumar(100 + k, 2, q ? JugadorIA.NOMBRE_PUESTO[q[0]] : `IA ${k + 1}`, String(k + 1), q, true); }
     historia = []; pendientes = []; vista = null; reloj = { t: performance.now(), f: 0 };
+    for (const k in ordenes) delete ordenes[k];
     sala.__extrapolarHost = sala.extrapolate; sala.extrapolate = extrapolarComoCliente;
     dib.room = sala; dib.initialize(); dib.followPlayerId = YO;
     dib.extrapolation = op.ext || 0; ponerZoom();
@@ -438,7 +517,10 @@ function filaExtrapolacion() {
   return d;
 }
 function pausar() { pausa = true; apretadas = 0; pendientes = []; sala?.playerInput(0, YO); sala?.setSimulationSpeed(0);
-  mostrarMenu("Pausa", "El partido está frenado. Acá podés cambiar la extrapolación.", [filaExtrapolacion(),
+  const charla = document.createElement("form"); charla.className = "fila"; charla.autocomplete = "off";
+  charla.innerHTML = `<label>Decile a la IA</label><div style="display:flex;gap:8px"><input maxlength="160" placeholder="ej: pasala más, bajen a defender" style="flex:1;padding:9px 12px;border-radius:8px;border:1px solid var(--linea);background:var(--tarjeta2);color:var(--blanco);font:inherit"><button class="btn">Decir</button></div>`;
+  charla.onsubmit = (e) => { e.preventDefault(); const i = charla.querySelector("input"); decirleALaIA(i.value); i.value = ""; };
+  mostrarMenu("Pausa", "El partido está frenado. Podés cambiar la extrapolación o decirle a la IA qué tenía que hacer.", [charla, filaExtrapolacion(),
     fila(boton("Volver a Haxball", false, salir), boton("Reiniciar", false, volverAlMenu), boton("Seguir", true, seguir))]); }
 function seguir() { historia = []; pendientes = []; pausa = false; sala?.setSimulationSpeed(1); $("velo").hidden = true; }
 function volverAlMenu() { jugando = false; cerrarSala(); mostrarMenu("Entrenar contra la IA", "Elegí y jugá otra.", menuInicial); }
