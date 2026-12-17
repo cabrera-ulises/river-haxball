@@ -64,7 +64,14 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
 .menu header::after{content:"";position:absolute;right:-30px;top:0;bottom:0;width:150px;background:var(--rojo);transform:skewX(-22deg);opacity:.9}
 .menu h1{margin:0;font-size:38px;line-height:1;position:relative;z-index:1}
 .menu header p{margin:6px 0 0;color:var(--gris);position:relative;z-index:1;max-width:380px}
-.menu .cuerpo{padding:18px 26px 22px;display:grid;gap:16px}
+.menu .cuerpo{padding:18px 26px 0;display:grid;gap:16px;overflow-y:auto;min-height:0;scrollbar-width:thin}
+/* que entre en cualquier pantalla: el título y los botones quedan siempre a la vista y lo del medio se desplaza */
+.menu{max-height:calc(100vh - 24px);display:flex;flex-direction:column}
+.menu header{flex:none}
+.menu .cuerpo .botones{position:sticky;bottom:0;margin:0 -26px;padding:12px 26px 18px;background:linear-gradient(transparent,var(--fondo) 30%);z-index:2}
+@media (max-height:760px){.menu h1{font-size:30px}.menu header{padding:14px 26px 10px}.menu .cuerpo{gap:10px;padding-top:12px}}
+@media (min-width:1100px) and (max-height:900px){.menu{width:min(980px,calc(100vw - 32px))}
+  .menu .cuerpo{grid-template-columns:1fr 1fr;column-gap:34px}.menu .cuerpo>.ayuda,.menu .cuerpo>.botones{grid-column:1/-1}}
 .fila{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:12px}
 .fila>label{color:var(--gris);font-size:13px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -130,7 +137,7 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
         <label><input type="checkbox" data-aj="fps"> FPS</label>
         <label><input type="checkbox" data-aj="nombres"> Nombres</label>
       </div></div>
-      <p class="ayuda"><span id="ayudaTeclas">Flechas o WASD para moverte, <kbd>X</kbd> o <kbd>Espacio</kbd> para patear</span> (las mismas que tenés en Haxball), <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> zoom,
+      <p class="ayuda"><span id="ayudaTeclas">Flechas o WASD para moverte, <kbd>X</kbd> o <kbd>Espacio</kbd> para patear</span> (las mismas que tenés en Haxball), <kbd>1</kbd>…<kbd>9</kbd> zoom (<kbd>0</kbd> la cancha entera), <kbd>F11</kbd> pantalla completa,
         <kbd>Esc</kbd> pausa. La IA juega por puestos según la formación y se ajustó sola jugando miles de partidos contra sí misma: en «Máximo» usa todo lo que sabe.</p>
       <div class="botones"><button class="btn" id="salir">Volver a Haxball</button><button class="btn prim" id="jugar">Jugar</button></div>
     </div>
@@ -201,8 +208,8 @@ function aplicarAjustes() { $("teclas").hidden = !aj.teclas || !cancha; $("mini"
 // La IA le manda sus teclas en cada cuadro de la física. Arriba se dibujan los extras (estela, último toque, minimapa).
 let cancha = null, sala = null, dib = null, API = null, recursos = null, jugando = false, pausa = false, terminado = false, ultimoToque = 0;
 const YO = 1, estela = [], ias = new Map(), nombres = {};
-let zoom = leer("zoom", 2);
-const ZOOMS = { 1: 0.62, 2: 1, 3: 1.4 };
+let zoom = leer("zoom2", 4);
+const ZOOMS = { 1: 0.55, 2: 0.7, 3: 0.85, 4: 1, 5: 1.15, 6: 1.3, 7: 1.5, 8: 1.75, 9: 2.05 }; // 0 = la cancha entera
 
 // ---------- teclado ----------
 const BIT = { Up: 1, Down: 2, Left: 4, Right: 8, Kick: 16 };
@@ -291,8 +298,9 @@ function alCuadroHost() {
 // lo que pasa en el host (gol, patada) lo ves medio ping después
 const conPing = (fn) => { const m = (op.ping || 0) / 2; m ? setTimeout(fn, m) : fn(); };
 addEventListener("keydown", (e) => {
+  if (e.key === "F11") { e.preventDefault(); if (!e.repeat) puente?.atajo?.("F11"); return; }
   if (e.code === "Escape" && jugando && !terminado) { e.preventDefault(); pausa ? seguir() : pausar(); return; }
-  if (jugando && !pausa && ["Digit1", "Digit2", "Digit3"].includes(e.code)) { zoom = Number(e.code.slice(5)); guardar("zoom", zoom); ponerZoom(); return; }
+  if (jugando && !pausa && /^(Digit|Numpad)[0-9]$/.test(e.code)) { zoom = Number(e.code.slice(-1)); guardar("zoom2", zoom); ponerZoom(); return; }
   const k = TECLAS[e.code]; if (!k || !jugando || pausa) return;
   e.preventDefault(); if (!(apretadas & k)) { apretadas |= k; mandarTeclas(); }
 });
@@ -349,7 +357,13 @@ function apiHaxball() {
     { proxy: { WebSocketChangeOriginAllowed: true } });
   return API;
 }
-function ponerZoom() { if (dib) dib.zoomCoeff = ZOOMS[zoom] || 1; }
+function ponerZoom() {
+  if (!dib) return;
+  if (zoom === 0 && sala?.state?.stadium) { const st = sala.state.stadium, r = devicePixelRatio || 1; // 0: que entre toda la cancha
+    dib.zoomCoeff = Math.min(innerWidth / (st.width * 2 + 40), innerHeight / (st.height * 2 + 40)) * 0.98; return; }
+  dib.zoomCoeff = ZOOMS[zoom] || 1;
+}
+addEventListener("resize", () => { if (zoom === 0) ponerZoom(); });
 function cuadroIA() {
   // lo que necesita la IA: la pelota y los jugadores (igual que cuadroDe de jugador_ia.js)
   return JugadorIA.cuadroDe(sala);

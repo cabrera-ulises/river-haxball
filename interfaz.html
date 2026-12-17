@@ -667,6 +667,8 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
           <span class="switch"><input type="checkbox" id="optArranque"><span></span></span></label>
         <label class="opcion"><span class="txt"><b>Abrir en el Inicio</b><small>Al abrir la app, el menú con la IA jugando de fondo. Apagado, arranca directo en las salas. El escudo de arriba siempre te lleva al Inicio.</small></span>
           <span class="switch"><input type="checkbox" id="optInicio"><span></span></span></label>
+        <label class="opcion"><span class="txt"><b>Mejoras de River adentro de Haxball</b><small>Zoom con 8 y 9 (2,75x y 3x) además del 0 al 7. La app le hace estos cambios al juego cuando lo carga; si algún día Haxball anda raro, apagalo (se aplica al recargar Haxball).</small></span>
+          <span class="switch"><input type="checkbox" id="optParches"><span></span></span></label>
         <label class="opcion"><span class="txt"><b>Salir de la sala sin confirmar</b><small>Al tocar Salir te vas de una, sin el cartel de «¿Salir de la sala?».</small></span>
           <span class="switch"><input type="checkbox" id="optSalirDirecto"><span></span></span></label>
       </div>
@@ -734,7 +736,7 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
           <div class="elegir hx-chips" data-hx="view_mode" role="group" aria-label="Modo de vista">
             <button class="chip" data-v="-1">Dinámica</button><button class="chip" data-v="0">Restringida</button><button class="chip" data-v="1">1x</button>
             <button class="chip" data-v="2">1.25x</button><button class="chip" data-v="3">1.5x</button><button class="chip" data-v="4">1.75x</button>
-            <button class="chip" data-v="5">2x</button><button class="chip" data-v="6">2.25x</button><button class="chip" data-v="7">2.5x</button></div></div>
+            <button class="chip" data-v="5">2x</button><button class="chip" data-v="6">2.25x</button><button class="chip" data-v="7">2.5x</button><button class="chip" data-v="8" title="Con «Mejoras de River adentro de Haxball» prendido (tecla 8)">2.75x</button><button class="chip" data-v="9" title="Con «Mejoras de River adentro de Haxball» prendido (tecla 9)">3x</button></div></div>
         <div class="opcion-col"><span class="txt"><b>Extrapolación <span class="hx-valor" data-hx-ver="extrapolation"></span></b><small>Adelanta lo que ves para compensar el ping. Con ping alto subila de a poco (50-150 ms); si ves que los jugadores «saltan», bajala. También se cambia por perfil.</small></span>
           <input type="range" class="hx-rango" data-hx="extrapolation" min="-200" max="1000" step="5" aria-label="Extrapolación"></div>
       </div>
@@ -949,7 +951,7 @@ function pintarAjustes() {
   if (typeof pintarYo === "function") { pintarYo(); pintarCuentaDiscord(); }
   document.body.dataset.tema = aj.tema || "noche";
   document.querySelectorAll(".tema").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tema === (aj.tema || "noche"))));
-  $("optAvisos").checked = aj.avisosPartido !== false; $("optClips").checked = aj.clips !== false; $("optArranque").checked = !!aj.arrancarConWindows; $("optInicio").checked = aj.abrirEnInicio !== false; $("optSalirDirecto").checked = !!aj.salirSinConfirmar; $("optRepe").checked = aj.repeticionGol !== false; $("optBarraSala").checked = aj.barraSala !== false;
+  $("optAvisos").checked = aj.avisosPartido !== false; $("optClips").checked = aj.clips !== false; $("optArranque").checked = !!aj.arrancarConWindows; $("optInicio").checked = aj.abrirEnInicio !== false; $("optSalirDirecto").checked = !!aj.salirSinConfirmar; $("optParches").checked = aj.parchesJuego !== false; $("optRepe").checked = aj.repeticionGol !== false; $("optBarraSala").checked = aj.barraSala !== false;
   if (document.activeElement !== $("optAtajos")) $("optAtajos").value = (aj.atajosChat || []).map((a) => `${a.atajo} = ${a.texto}`).join("\n");
   $("silenciados").innerHTML = (aj.silenciados || []).length
     ? aj.silenciados.map((n) => `<li><span class="nom">${esc(n)}</span>
@@ -1018,6 +1020,7 @@ $("verClips").onclick = () => abrirVisor();
 $("optArranque").onchange = (e) => guardar({ arrancarConWindows: e.target.checked });
 $("optInicio").onchange = (e) => guardar({ abrirEnInicio: e.target.checked });
 $("optSalirDirecto").onchange = (e) => guardar({ salirSinConfirmar: e.target.checked });
+$("optParches").onchange = (e) => guardar({ parchesJuego: e.target.checked });
 $("optRepe").onchange = (e) => guardar({ repeticionGol: e.target.checked });
 $("optBarraSala").onchange = (e) => guardar({ barraSala: e.target.checked });
 document.querySelectorAll(".tema").forEach((b) => (b.onclick = () => guardar({ tema: b.dataset.tema })));

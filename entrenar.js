@@ -160,6 +160,7 @@ function registrar(opciones) {
   ipcMain.on("entrenar-pausa", (e, si) => { if (deLaVista(e)) { pausado = !!si; if (si) teclas = 0; } });
   ipcMain.on("entrenar-parar", (e) => { if (deLaVista(e)) parar(); });
   ipcMain.on("entrenar-salir", (e) => { if (deLaVista(e)) cerrar(); });
+  ipcMain.on("entrenar-atajo", (e, tecla) => { if (deLaVista(e) && tecla === "F11") ctx.atajo?.("F11"); });
 }
 
 module.exports = { registrar, abrir, cerrar, activo, acomodar, enfocar, nucleoHaxball, fondoInicio };

@@ -1,11 +1,11 @@
 // Los ajustes propios de Haxball (los de su engranaje), para manejarlos desde el panel de River.
 // Haxball los guarda en el localStorage de haxball.com y los lee al cargar. Formatos sacados de su código (game-min.js):
 //   sí/no → "1" / "0"   ·   números → el número como texto   ·   teclas → JSON {"ArrowUp":"Up", "KeyX":"Kick", ...}
-// view_mode: -1 Dinámico, 0 Restringido 840x410, 1..7 Completo con zoom 1x, 1.25x ... 2.5x
+// view_mode: -1 Dinámico, 0 Restringido 840x410, 1..9 Completo con zoom 1x, 1.25x ... 3x (8 y 9 con las mejoras de parches_juego.js)
 "use strict";
 
 const AJUSTES = {
-  view_mode: { tipo: "entero", def: -1, min: -1, max: 7 },
+  view_mode: { tipo: "entero", def: -1, min: -1, max: 9 },
   extrapolation: { tipo: "entero", def: 0, min: -200, max: 1000 },
   show_indicators: { tipo: "si", def: true },
   team_colors: { tipo: "si", def: true },

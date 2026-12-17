@@ -62,7 +62,8 @@ let ventana = null, interfaz = null, juego = null, panelAbierto = false, pantall
 let enCancha = false;  // el juego avisa si estás dentro de una sala (la cancha) o en los menús
 let bandeja = null;  // el escudo al lado del reloj (si River Haxball arranca con Windows)
 const RECURSO = (n) => path.join(__dirname, "recursos", n);
-const entrenar = require("./entrenar");  // modo Entrenar: partido contra la IA en la misma ventana
+const entrenar = require("./entrenar");
+const parchesJuego = require("./parches_juego");
 app.setAppUserModelId?.("ar.rivercamp5.riverhaxball");  // sin esto Windows no muestra las notificaciones
 
 // ---------- Discord: "Jugando River Haxball" en tu perfil ----------
@@ -247,7 +248,9 @@ function nombrarSala(nombre) {
 // before-input-event, porque con eso cada tecla pasaba primero por este proceso y llegaba con delay.
 function atajo(tecla) {
   if (tecla === "F9") return aLosMarcos("clip");
-  if (tecla === "F11") { pantallaCompleta = !pantallaCompleta; ventana.setFullScreen(pantallaCompleta); acomodar(); }
+  // se le pregunta a la ventana si está en pantalla completa (con una variable propia se desincronizaba si salías con Esc
+  // o desde Windows, y el F11 siguiente parecía no hacer nada)
+  if (tecla === "F11" && ventana && !ventana.isDestroyed?.()) { pantallaCompleta = !ventana.isFullScreen(); ventana.setFullScreen(pantallaCompleta); acomodar(); }
 }
 function atajos(evento, tecla) {  // sólo en la barra y el panel de River (no en el juego)
   if (tecla.type !== "keyDown" || (tecla.key !== "F9" && tecla.key !== "F11")) return;
@@ -280,6 +283,9 @@ function crearVentana() {
   ventana.contentView.addChildView(interfaz);
   interfaz.webContents.loadFile(path.join(__dirname, "interfaz.html"));
   vigilarDescargas(juego.webContents.session);
+  // las mejoras de River adentro del juego (parches_juego.js): sólo toca game-min.js; todo lo demás pasa igual
+  try { parchesJuego.instalar(juego.webContents.session, { activo: () => ajustes.parchesJuego !== false }); }
+  catch (e) { console.error("parches del juego:", e.message); }
   juego.webContents.session.webRequest.onBeforeRequest(FILTRO_ANUNCIOS, (detalle, responder) =>
     responder({ cancel: ajustes.sinAnuncios !== false }));
   juego.webContents.loadURL(HAXBALL);
@@ -318,6 +324,7 @@ ipcMain.on("ajustes-ya", (e) => { e.returnValue = ajustesParaJuego(); });  // el
 ipcMain.handle("version", () => app.getVersion());
 // modo Entrenar: partido contra la IA de River en una ventana aparte, con el nick y el avatar del perfil activo
 entrenar.registrar({
+  atajo: (tecla) => atajo(tecla),
   ventana: () => ventana,
   alCambiar: () => acomodar(),  // al abrir o cerrar la cancha de Entrenar, Haxball se esconde o vuelve
   perfil: () => {

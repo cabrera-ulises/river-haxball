@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld("entrenador", {
   preferencias: () => ipcRenderer.invoke("entrenar-preferencias"),
   recursos: () => ipcRenderer.invoke("entrenar-recursos"),
   archivosHaxball: () => ipcRenderer.invoke("entrenar-archivos-haxball"),
+  atajo: (tecla) => ipcRenderer.send("entrenar-atajo", tecla),
   fuentePropia: () => ipcRenderer.invoke("fuente-propia", "leer"),
   teclas: (n) => ipcRenderer.send("entrenar-teclas", n),
   pausa: (si) => ipcRenderer.send("entrenar-pausa", si),
