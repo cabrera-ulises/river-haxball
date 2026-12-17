@@ -985,6 +985,32 @@ async function leerDeHaxball() {
   }
   return null;
 }
+// ---------- los ajustes de Haxball (vista, sonido, chat, teclas) desde el panel de River ----------
+// Se leen y escriben en el localStorage de haxball.com con el formato exacto de Haxball (ajustes_haxball.js) y
+// Haxball los toma al volver a cargar (si estás en una sala, antes se pregunta).
+const ajustesHaxball = require("./ajustes_haxball");
+ipcMain.handle("haxball-ajustes", async (e, accion, cambios) => {
+  const marco = marcosHaxball()[0];
+  if (!marco) return { ok: false, mensaje: "Esperá a que cargue Haxball y probá de nuevo." };
+  if (accion === "leer") {
+    const crudos = await marco.executeJavaScript(`(() => { const o = {}; for (const k of ${JSON.stringify(ajustesHaxball.CLAVES)}) o[k] = localStorage.getItem(k); return o; })()`).catch(() => null);
+    return crudos ? { ok: true, valores: ajustesHaxball.leer(crudos) } : { ok: false, mensaje: "No pude leer los ajustes de Haxball." };
+  }
+  if (accion === "aplicar") {
+    const escribir = ajustesHaxball.serializar(cambios);
+    if (!Object.keys(escribir).length) return { ok: false, mensaje: "No había nada para cambiar." };
+    const enSala = !!(await marco.executeJavaScript(`!!document.querySelector(".game-view")`).catch(() => false));
+    if (enSala) {
+      const r = await dialog.showMessageBox(ventana, { type: "question", buttons: ["Aplicar y recargar", "Cancelar"], defaultId: 0, cancelId: 1,
+        message: "¿Aplicar los ajustes de Haxball?", detail: "Haxball se vuelve a cargar, así que salís de la sala en la que estás." });
+      if (r.response !== 0) return { ok: false };
+    }
+    await marco.executeJavaScript(`(() => { const d = ${JSON.stringify(escribir)}; for (const [k, v] of Object.entries(d)) localStorage.setItem(k, v); })()`);
+    juego.webContents.loadURL(HAXBALL);
+    return { ok: true };
+  }
+  return { ok: false };
+});
 function nuevaClave() {
   // como la arma Haxball: una clave ECDSA P-256 → «idkey.x.y.d»
   const { privateKey } = crypto.generateKeyPairSync("ec", { namedCurve: "P-256" });

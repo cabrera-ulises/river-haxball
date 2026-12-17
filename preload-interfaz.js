@@ -27,6 +27,7 @@ contextBridge.exposeInMainWorld("river", {
   alRec: (fn) => ipcRenderer.on("rec", (e, rec) => fn(rec)),
   crearSala: (pedido) => ipcRenderer.invoke("crear-sala", pedido),
   entrenar: () => ipcRenderer.invoke("entrenar"),
+  haxballAjustes: (accion, cambios) => ipcRenderer.invoke("haxball-ajustes", accion, cambios),
   cerrarSala: () => ipcRenderer.invoke("cerrar-sala"),
   salaActual: () => ipcRenderer.invoke("sala-actual"),
   alSala: (fn) => ipcRenderer.on("sala", (e, sala) => fn(sala)),

@@ -180,6 +180,19 @@ select.entrada{appearance:none;background:var(--negro) url("data:image/svg+xml,%
 .cats button[hidden]{display:none}
 .cats hr{border:0;border-top:1px solid var(--linea);margin:8px 6px}
 .cat{display:none}.cat.activa{display:block}
+.hx-aplicar{position:sticky;bottom:0;margin-top:14px}
+.hx-aplicar .barra-hx{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--tarjeta2);border:1px solid var(--rojo);font-size:13px;box-shadow:0 -10px 24px rgba(0,0,0,.35)}
+.hx-aplicar .barra-hx span{flex:1}
+.hx-valor{font-weight:600;color:var(--rojo);margin-left:4px}
+.hx-accion{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--linea)}
+.hx-accion:last-child{border-bottom:0}
+.hx-accion b{font-size:14px}
+.hx-tecla{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 10px;border-radius:7px;background:var(--negro);border:1px solid var(--linea);font:600 12px "Segoe UI",sans-serif}
+.hx-tecla button{width:18px;height:18px;border-radius:5px;color:var(--gris);line-height:1}
+.hx-tecla button:hover{background:var(--rojo);color:#fff}
+.hx-mas{padding:4px 10px;border-radius:7px;border:1px dashed var(--gris2);color:var(--gris);font-size:12px}
+.hx-mas.esperando{border-style:solid;border-color:var(--rojo);color:var(--blanco);animation:latido 1s infinite}
+@keyframes latido{50%{background:rgba(227,6,19,.2)}}
 /* panel agrandado (el botón de al lado de la X): ocupa toda la ventana, con el contenido al medio */
 .panel.max{left:0;right:0;width:auto;border:0;box-shadow:none}
 .panel.max .cabeza,.panel.max .cuerpo{padding-left:max(24px,calc(50% - 470px));padding-right:max(24px,calc(50% - 470px))}
@@ -571,6 +584,9 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
         <button role="tab" data-ir="general"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>General</button>
         <button role="tab" data-ir="cancha"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.2"/></svg>Cancha</button>
         <button role="tab" data-ir="rendimiento"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1116 0"/><path d="M12 18l4-6"/></svg>Rendimiento</button>
+        <button role="tab" data-ir="juego"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.5"/></svg>Juego</button>
+        <button role="tab" data-ir="sonido"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10H4z"/><path d="M16.5 9a4 4 0 010 6M19 6.5a7.5 7.5 0 010 11"/></svg>Sonido</button>
+        <button role="tab" data-ir="controles"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M7 14h10"/></svg>Controles</button>
         <button role="tab" data-ir="chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat</button>
         <button role="tab" data-ir="clips"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Clips</button>
         <button role="tab" data-ir="discord"><svg viewBox="0 0 24 24"><path d="M7 7.5c3.3-1.3 6.7-1.3 10 0l1.6 8.5c-1.4 1.2-3 1.9-4.6 2.2l-.9-1.6M7 7.5L5.4 16c1.4 1.2 3 1.9 4.6 2.2l.9-1.6"/><circle cx="9.6" cy="12.5" r="1" fill="currentColor"/><circle cx="14.4" cy="12.5" r="1" fill="currentColor"/></svg>Discord</button>
@@ -649,7 +665,58 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
       <div class="reiniciar" id="avisoReiniciar"><span>El cambio de FPS se aplica al reiniciar River Haxball.</span><button class="btn chico rojo" id="reiniciarApp">Reiniciar</button></div>
       <p class="nota" style="margin-top:12px">Si la cancha va a tirones: probá Escala 75% y dejá FPS en Monitor.</p>
       </div>
+      <div class="cat" data-cat="juego" data-sub="Los ajustes de Haxball: vista, extrapolación y lo que se ve en la cancha.">
+        <h3>Vista</h3>
+      <div class="tarjeta" style="padding:0 16px">
+        <div class="opcion-col"><span class="txt"><b>Modo de vista</b><small>Dinámica se adapta a la ventana; Restringida es la cancha chica de siempre; las de zoom muestran la cancha completa más cerca o más lejos.</small></span>
+          <div class="elegir hx-chips" data-hx="view_mode" role="group" aria-label="Modo de vista">
+            <button class="chip" data-v="-1">Dinámica</button><button class="chip" data-v="0">Restringida</button><button class="chip" data-v="1">1x</button>
+            <button class="chip" data-v="2">1.25x</button><button class="chip" data-v="3">1.5x</button><button class="chip" data-v="4">1.75x</button>
+            <button class="chip" data-v="5">2x</button><button class="chip" data-v="6">2.25x</button><button class="chip" data-v="7">2.5x</button></div></div>
+        <div class="opcion-col"><span class="txt"><b>Extrapolación <span class="hx-valor" data-hx-ver="extrapolation"></span></b><small>Adelanta lo que ves para compensar el ping. Con ping alto subila de a poco (50-150 ms); si ves que los jugadores «saltan», bajala. También se cambia por perfil.</small></span>
+          <input type="range" class="hx-rango" data-hx="extrapolation" min="-200" max="1000" step="5" aria-label="Extrapolación"></div>
+      </div>
+        <h3>En la cancha</h3>
+      <div class="tarjeta" style="padding:4px 16px">
+        <label class="opcion"><span class="txt"><b>Indicadores de chat</b><small>El globito arriba del jugador que está escribiendo.</small></span><span class="switch"><input type="checkbox" class="hx-si" data-hx="show_indicators"><span></span></span></label>
+        <label class="opcion"><span class="txt"><b>Colores de los equipos</b><small>Las camisetas que pone la sala. Apagado, todos rojo y azul lisos.</small></span><span class="switch"><input type="checkbox" class="hx-si" data-hx="team_colors"><span></span></span></label>
+        <label class="opcion"><span class="txt"><b>Avatares</b><small>El número o emoji de cada uno adentro del disco.</small></span><span class="switch"><input type="checkbox" class="hx-si" data-hx="show_avatars"><span></span></span></label>
+        <label class="opcion"><span class="txt"><b>Canvas de baja latencia</b><small>Menos delay entre que apretás y lo ves. Si la cancha parpadea o va a tirones, apagalo.</small></span><span class="switch"><input type="checkbox" class="hx-si" data-hx="low_latency_canvas"><span></span></span></label>
+      </div>
+      <div class="hx-aplicar"></div>
+      </div>
+      <div class="cat" data-cat="sonido" data-sub="Los sonidos de Haxball.">
+        <h3>Sonido</h3>
+      <div class="tarjeta" style="padding:0 16px">
+        <div class="opcion-col"><span class="txt"><b>Volumen <span class="hx-valor" data-hx-ver="sound_volume"></span></b></span>
+          <input type="range" class="hx-rango" data-hx="sound_volume" min="0" max="1" step="0.05" aria-label="Volumen"></div>
+        <label class="opcion"><span class="txt"><b>Sonidos del juego</b><small>Patadas, goles y silbato. Apagado, Haxball queda mudo.</small></span><span class="switch"><input type="checkbox" class="hx-si" data-hx="sound_main"><span></span></span></label>
+        <label class="opcion"><span class="txt"><b>Mensajes del chat</b></span><span class="switch"><input type="checkbox" class="hx-si" data-hx="sound_chat"><span></span></span></label>
+        <label class="opcion"><span class="txt"><b>Cuando te nombran</b><small>Un sonido distinto si alguien escribe tu nick.</small></span><span class="switch"><input type="checkbox" class="hx-si" data-hx="sound_highlight"><span></span></span></label>
+        <label class="opcion"><span class="txt"><b>Hinchada</b><small>El ruido de la tribuna en los goles.</small></span><span class="switch"><input type="checkbox" class="hx-si" data-hx="sound_crowd"><span></span></span></label>
+      </div>
+      <div class="hx-aplicar"></div>
+      </div>
+      <div class="cat" data-cat="controles" data-sub="Qué tecla hace cada cosa en la cancha.">
+        <h3>Teclas para jugar</h3>
+      <p class="nota" style="margin:-4px 0 10px">Tocá «+ tecla» y apretá la que quieras. Cada tecla hace una sola cosa: si ya estaba en otra, se mueve.</p>
+      <div class="tarjeta" style="padding:0 16px" id="hxTeclas"></div>
+      <div class="fila-btns" style="margin-top:12px"><button class="btn" id="hxTeclasHaxball">Volver a las de Haxball</button></div>
+      <div class="hx-aplicar"></div>
+      </div>
       <div class="cat" data-cat="chat" data-sub="Tu nick en la lista, atajos de texto y silenciados.">
+        <h3>Chat de Haxball</h3>
+      <div class="tarjeta" style="padding:0 16px">
+        <div class="opcion-col"><span class="txt"><b>Altura <span class="hx-valor" data-hx-ver="chat_height"></span></b><small>Cuánto ocupa el chat abajo de la cancha.</small></span>
+          <input type="range" class="hx-rango" data-hx="chat_height" min="0" max="400" step="10" aria-label="Altura del chat"></div>
+        <div class="opcion-col"><span class="txt"><b>Altura al escribir <span class="hx-valor" data-hx-ver="chat_focus_height"></span></b></span>
+          <input type="range" class="hx-rango" data-hx="chat_focus_height" min="0" max="400" step="10" aria-label="Altura del chat al escribir"></div>
+        <div class="opcion-col"><span class="txt"><b>Opacidad <span class="hx-valor" data-hx-ver="chat_opacity"></span></b></span>
+          <input type="range" class="hx-rango" data-hx="chat_opacity" min="0" max="1" step="0.05" aria-label="Opacidad del chat"></div>
+        <div class="opcion-col"><span class="txt"><b>Fondo</b><small>Compacto: sólo detrás de los mensajes. Completo: toda la franja.</small></span>
+          <div class="elegir hx-chips" data-hx="chat_bg_mode" role="group" aria-label="Fondo del chat"><button class="chip" data-v="compact">Compacto</button><button class="chip" data-v="full">Completo</button></div></div>
+      </div>
+      <div class="hx-aplicar"></div>
         <h3>En la sala</h3>
       <div class="tarjeta" style="padding:4px 16px">
         <label class="opcion"><span class="txt"><b>VOS al lado de mi nick</b><small>En la lista de la sala. El clic en tu nick para la SS sigue igual.</small></span>
@@ -1367,6 +1434,101 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("bien
   pintarDiscord(await river.estadoDiscord());
   pintarProximo(); setInterval(pintarProximo, 5 * 60 * 1000);
 })();
+
+/* ---------- ajustes de Haxball (Juego, Sonido, Controles y el chat): se leen de Haxball y se aplican recargándolo ---------- */
+let hxValores = null, hxCambios = {}, hxEsperaTecla = null, hxError = "";
+const HX_ACCIONES = [["Up", "Arriba"], ["Down", "Abajo"], ["Left", "Izquierda"], ["Right", "Derecha"], ["Kick", "Patear"]];
+const HX_DEFECTO = { ArrowUp: "Up", KeyW: "Up", ArrowDown: "Down", KeyS: "Down", ArrowLeft: "Left", KeyA: "Left", ArrowRight: "Right",
+  KeyD: "Right", KeyX: "Kick", Space: "Kick", ControlLeft: "Kick", ControlRight: "Kick", ShiftLeft: "Kick", ShiftRight: "Kick", Numpad0: "Kick" };
+const hxVal = (k) => (k in hxCambios ? hxCambios[k] : hxValores ? hxValores[k] : undefined);
+const hxNombreTecla = (c) => ({ ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→", Space: "Espacio", ControlLeft: "Ctrl izq", ControlRight: "Ctrl der",
+  ShiftLeft: "Shift izq", ShiftRight: "Shift der", Numpad0: "Num 0", Enter: "Enter", Tab: "Tab", AltLeft: "Alt" }[c] || c.replace(/^Key/, "").replace(/^Digit/, "").replace(/^Numpad/, "Num "));
+function hxTexto(k, v) {
+  if (k === "extrapolation") return `${v} ms`;
+  if (k === "sound_volume" || k === "chat_opacity") return `${Math.round(v * 100)}%`;
+  return `${v} px`;
+}
+function hxCambiar(k, v) {
+  if (JSON.stringify(v) === JSON.stringify(hxValores[k])) delete hxCambios[k]; else hxCambios[k] = v;
+  pintarHx();
+}
+function pintarHx() {
+  const listo = !!hxValores;
+  document.querySelectorAll(".hx-si").forEach((c) => { c.disabled = !listo; if (listo) c.checked = !!hxVal(c.dataset.hx); });
+  document.querySelectorAll(".hx-rango").forEach((r) => { r.disabled = !listo; if (listo) r.value = hxVal(r.dataset.hx); });
+  document.querySelectorAll("[data-hx-ver]").forEach((s) => { s.textContent = listo ? hxTexto(s.dataset.hxVer, hxVal(s.dataset.hxVer)) : ""; });
+  document.querySelectorAll(".hx-chips").forEach((g) => g.querySelectorAll(".chip").forEach((b) => {
+    b.disabled = !listo; b.setAttribute("aria-pressed", String(listo && String(hxVal(g.dataset.hx)) === b.dataset.v)); }));
+  const caja = $("hxTeclas");
+  caja.replaceChildren();
+  const teclas = listo ? hxVal("player_keys") : {};
+  for (const [accion, nombre] of HX_ACCIONES) {
+    const fila = document.createElement("div"); fila.className = "hx-accion";
+    const t = document.createElement("b"); t.textContent = nombre;
+    const lista = document.createElement("div"); lista.className = "elegir";
+    for (const [codigo, a] of Object.entries(teclas)) {
+      if (a !== accion) continue;
+      const ch = document.createElement("span"); ch.className = "hx-tecla"; ch.textContent = hxNombreTecla(codigo);
+      const x = document.createElement("button"); x.textContent = "×"; x.title = "Sacar"; x.setAttribute("aria-label", `Sacar ${hxNombreTecla(codigo)} de ${nombre}`);
+      x.onclick = () => { const n = { ...hxVal("player_keys") }; delete n[codigo];
+        if (!Object.values(n).includes(accion)) return avisar(`${nombre} tiene que tener al menos una tecla.`);
+        hxCambiar("player_keys", n); };
+      ch.append(x); lista.append(ch);
+    }
+    const mas = document.createElement("button"); mas.className = "hx-mas" + (hxEsperaTecla === accion ? " esperando" : "");
+    mas.textContent = hxEsperaTecla === accion ? "Apretá una tecla… (Esc cancela)" : "+ tecla"; mas.disabled = !listo;
+    mas.onclick = () => { hxEsperaTecla = hxEsperaTecla === accion ? null : accion; pintarHx(); };
+    lista.append(mas);
+    fila.append(t, lista); caja.append(fila);
+  }
+  const n = Object.keys(hxCambios).length;
+  document.querySelectorAll(".hx-aplicar").forEach((z) => {
+    z.replaceChildren();
+    if (!listo) { const p = document.createElement("p"); p.className = "nota"; p.textContent = hxError || "Leyendo los ajustes de Haxball…"; z.append(p); return; }
+    if (!n) return;
+    const barra = document.createElement("div"); barra.className = "barra-hx";
+    const txt = document.createElement("span"); txt.textContent = `${n === 1 ? "1 cambio" : n + " cambios"} de Haxball sin aplicar. Haxball se recarga para tomarlos.`;
+    const des = document.createElement("button"); des.className = "btn chico"; des.textContent = "Deshacer"; des.onclick = () => { hxCambios = {}; pintarHx(); };
+    const ok = document.createElement("button"); ok.className = "btn chico rojo"; ok.textContent = "Aplicar"; ok.onclick = aplicarHx;
+    barra.append(txt, des, ok); z.append(barra);
+  });
+}
+async function leerHx() {
+  hxError = "";
+  const r = await river.haxballAjustes("leer").catch(() => null);
+  if (r && r.ok) { hxValores = r.valores; hxCambios = {}; } else { hxValores = null; hxError = (r && r.mensaje) || "No pude leer los ajustes de Haxball."; }
+  pintarHx();
+}
+async function aplicarHx() {
+  const r = await river.haxballAjustes("aplicar", hxCambios).catch(() => null);
+  if (r && r.ok) { avisar("Listo: Haxball se recargó con tus ajustes."); setTimeout(leerHx, 2500); }
+  else if (r && r.mensaje) avisar(r.mensaje);
+}
+document.querySelectorAll(".hx-si").forEach((c) => c.addEventListener("change", () => hxCambiar(c.dataset.hx, c.checked)));
+document.querySelectorAll(".hx-rango").forEach((r) => {
+  r.addEventListener("input", () => { const s = document.querySelector(`[data-hx-ver="${r.dataset.hx}"]`); if (s) s.textContent = hxTexto(r.dataset.hx, Number(r.value)); });
+  r.addEventListener("change", () => hxCambiar(r.dataset.hx, Number(r.value)));
+});
+document.querySelectorAll(".hx-chips").forEach((g) => g.addEventListener("click", (e) => {
+  const b = e.target.closest(".chip"); if (!b || !hxValores) return;
+  hxCambiar(g.dataset.hx, g.dataset.hx === "chat_bg_mode" ? b.dataset.v : Number(b.dataset.v));
+}));
+$("hxTeclasHaxball").onclick = () => hxValores && hxCambiar("player_keys", { ...HX_DEFECTO });
+document.addEventListener("keydown", (e) => {
+  if (!hxEsperaTecla) return;
+  e.preventDefault(); e.stopPropagation();
+  if (e.code === "Escape") { hxEsperaTecla = null; return pintarHx(); }
+  const n = { ...hxVal("player_keys") };
+  const antes = n[e.code];
+  n[e.code] = hxEsperaTecla;
+  if (antes && antes !== hxEsperaTecla && !Object.values(n).includes(antes)) {
+    avisar(`${hxNombreTecla(e.code)} es la única tecla para ${HX_ACCIONES.find((a) => a[0] === antes)[1]}: agregale otra primero.`);
+  } else hxCambiar("player_keys", n);
+  hxEsperaTecla = null; pintarHx();
+}, true);
+document.querySelectorAll('.cats [data-ir="juego"], .cats [data-ir="sonido"], .cats [data-ir="controles"], .cats [data-ir="chat"]')
+  .forEach((b) => b.addEventListener("click", () => { if (!hxValores || !Object.keys(hxCambios).length) leerHx(); }));
+pintarHx();
 </script>
 </body>
 </html>

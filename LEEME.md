@@ -26,6 +26,10 @@ igual que en Haxball normal.
   - Para todos: `!ayuda`, `!poss` (posesión) y `!bb` (salir). El que entra primero es admin; si no, `!admin` con la clave
     que te muestra la app (sólo a vos).
   - Haxball deja hostear pocas salas por conexión: la app abre una a la vez.
+- **Todos los ajustes de Haxball en el panel de River** (Ajustes → Juego, Sonido, Controles y Chat): modo de vista
+  (Dinámica, Restringida o zoom 1x a 2.5x), extrapolación, indicadores de chat, colores de equipo, avatares, canvas de baja
+  latencia, volumen y cada sonido, altura/opacidad/fondo del chat, y **cambiar las teclas** (agregar, sacar, volver a las de
+  Haxball). Se escriben con el formato exacto de Haxball y se aplican recargándolo (si estás en una sala, pregunta antes).
 - **Entrenar contra la IA** (botón «Entrenar» en la barra): un partido en tu PC, sin internet, contra la IA de River
   (la que aprendió mirando las recs del club). 1v1, 3v3 o 5v5, dificultad 1 a 5 o Máximo, 3/5/7 minutos. Cancha dibujada
   por la app: estela de la pelota, quién la tocó último, teclas en pantalla, minimapa, zoom con 1/2/3, pausa con Esc.
