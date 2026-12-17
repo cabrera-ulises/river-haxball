@@ -98,4 +98,4 @@ if (require.main === module) {
   console.log("FINAL", JSON.stringify(campeon));
   process.exit(0);
 }
-module.exports = { puntaje, MESAS, rng };
+module.exports = { puntaje, MESAS, rng, RANGOS };

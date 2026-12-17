@@ -168,6 +168,8 @@ function registrar(opciones) {
   ipcMain.handle("entrenar-ia-pc", async (e, accion) => {
     if (!deLaVista(e)) return null;
     if (accion === "prender") return entrenador.prender();
+    if (accion === "compartir-si") return entrenador.ponerCompartir(true);
+    if (accion === "compartir-no") return entrenador.ponerCompartir(false);
     if (accion === "apagar") return entrenador.apagar();
     if (accion === "exportar") {
       const { dialog } = require("electron");

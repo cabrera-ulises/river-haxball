@@ -52,6 +52,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .chip-pc{background:transparent;border:1px solid rgba(255,255,255,.25);color:var(--blanco);padding:6px 12px;border-radius:4px;font:inherit;font-size:13px;cursor:pointer}
 .chip-pc[aria-pressed=true]{background:var(--rojo);border-color:var(--rojo)}
 .chip-pc.chico{font-size:12px;padding:4px 10px}
+.compartir-pc{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--blanco);cursor:pointer}
+.compartir-pc input{accent-color:var(--rojo)}
 .teclas{position:fixed;left:18px;bottom:18px;display:grid;grid-template-columns:repeat(3,30px);grid-template-rows:repeat(2,30px);gap:4px}
 .teclas span{display:grid;place-items:center;background:rgba(25,25,28,.85);border:1px solid var(--linea);border-radius:6px;
   font-size:13px;color:var(--gris2)}
@@ -152,7 +154,8 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
       <div class="fila" id="filaIaPC"><label>La IA aprende en tu PC</label><div class="ia-pc">
         <button type="button" class="chip-pc" id="iaPC" aria-pressed="false">Apagado</button>
         <span id="iaPCEstado">Juega partidos contra sí misma con prioridad baja mientras usás la PC. Usás lo que aprenda solo si le gana a la de la app.</span>
-        <button type="button" class="chip-pc chico" id="iaPCExportar" title="Guardar un archivo con lo que aprendió, para mandárselo a Claude y sumarlo a la app">Exportar</button></div></div>
+        <label class="compartir-pc" title="Manda solo los números que mejoraron (nada tuyo). GitHub los prueba jugando y, si ganan, la IA nueva le llega a todos con la próxima actualización"><input type="checkbox" id="iaPCCompartir" checked> Sumarlo a la IA de River para todos</label>
+        <button type="button" class="chip-pc chico" id="iaPCExportar" title="Guardar un archivo con lo que aprendió (no hace falta: si está prendido «Sumarlo a la IA de River», se manda solo)">Exportar</button></div></div>
       <div class="fila"><label>Ping simulado</label><div class="chips" data-op="ping">
         <button data-v="0">Sin lag</button><button data-v="50">50 ms</button><button data-v="100">100 ms</button><button data-v="150">150 ms</button></div></div>
       <div class="fila"><label title="Adelanta lo que ves para compensar el ping. Sin ping simulado, dejala en 0.">Extrapolación</label><div class="rango"><input type="range" id="ext" min="-200" max="400" step="5" aria-label="Extrapolación"><b id="extVer">0 ms</b></div></div>
@@ -470,12 +473,15 @@ function pintarIaPC(e) {
   partes.push(mej.length ? `Ya mejoró en ${mej.join(", ")} (lo usás en estos partidos).` : e.activo ? "Todavía no le ganó a la de la app." : "Juega partidos contra sí misma con prioridad baja mientras usás la PC. Usás lo que aprenda solo si le gana a la de la app.");
   if (e.error) partes.push("Problema: " + String(e.error).slice(0, 120));
   if (e.exportado) partes.push("Guardado en " + e.exportado);
+  if (e.compartido) partes.push("Se mandó para sumarlo a la IA de todos.");
+  $("iaPCCompartir").checked = e.compartir !== false;
   $("iaPCEstado").textContent = partes.join(" ");
 }
 if (puente.iaPC) {
   puente.iaPC("estado").then(pintarIaPC).catch(() => { $("filaIaPC").hidden = true; });
   $("iaPC").onclick = async () => pintarIaPC(await puente.iaPC($("iaPC").getAttribute("aria-pressed") === "true" ? "apagar" : "prender"));
   $("iaPCExportar").onclick = async () => pintarIaPC(await puente.iaPC("exportar"));
+  $("iaPCCompartir").onchange = async () => pintarIaPC(await puente.iaPC($("iaPCCompartir").checked ? "compartir-si" : "compartir-no"));
   setInterval(() => { if (!$("filaIaPC").offsetParent) return; puente.iaPC("estado").then(pintarIaPC).catch(() => {}); }, 5000);
 } else $("filaIaPC").hidden = true;
 const menuInicial = [...$("cuerpoMenu").children];

@@ -165,5 +165,9 @@ Los atajos del chat sólo cambian el texto que mandás, como si lo escribieras e
 En el menú de Entrenar, **La IA aprende en tu PC** la pone a jugar partidos contra sí misma con prioridad baja
 (reemplaza al `.bat` de la noche). Va turnando x1-x2, x3-x4 y x5-x7; lo que aprende queda en los datos de la app
 (`ia/cerebro_local.json`) y Entrenar lo usa solo en los tamaños donde le ganó a la IA que vino con la app. Cuando la app
-se actualiza con una IA nueva, lo aprendido con la vieja se guarda aparte y empieza de nuevo. **Exportar** guarda un
-archivo para sumarlo a la app para todos.
+se actualiza con una IA nueva, lo aprendido con la vieja se guarda aparte y empieza de nuevo.
+
+Con **Sumarlo a la IA de River para todos** (prendido de entrada), cuando una tanda mejora se mandan solos esos números
+(nada tuyo: un id al azar y números) a la página del club. Todas las noches GitHub (`integrar-ia.yml`) los prueba jugando
+contra la IA actual y, si ganan, arma el cerebro nuevo y publica la app: les llega a todos con la actualización.
+**Exportar** sigue estando para guardar el archivo a mano.

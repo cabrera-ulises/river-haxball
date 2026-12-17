@@ -14,6 +14,8 @@ const TANDAS = [
   ["params", "x5_novato:5,x5_lhl:5,x7_lhl:7,x7_haxarg:6"],
 ];
 const VUELTAS = 6; // por tanda; después pasa a la siguiente
+// lo que mejora se manda solo a la página del club; GitHub lo prueba jugando y, si gana, lo suma a la app para todos
+const SUBIR = "https://rivercamp.pages.dev/api/ia/";
 
 // lo de adentro del instalador (app.asar) se lee desempaquetado para poder correrlo en otro proceso
 const desempaquetado = (p) => p.replace(/app\.asar([\\/])/, "app.asar.unpacked$1");
@@ -71,6 +73,28 @@ function marcarMejora(clave) {
   try { fs.writeFileSync(archivoMejoras(), JSON.stringify({ ...m, base, [clave]: true, actualizado: Date.now() })); } catch {}
 }
 
+// id al azar de esta instalación (para no repetir envíos; no dice nada de quién sos)
+function idInstalacion() {
+  const f = path.join(carpetaDatos(), "id.txt");
+  try { return fs.readFileSync(f, "utf8").trim(); } catch {}
+  const id = require("crypto").randomUUID().replace(/[^a-z0-9-]/g, "").slice(0, 36);
+  try { fs.mkdirSync(carpetaDatos(), { recursive: true }); fs.writeFileSync(f, id); } catch {}
+  return id;
+}
+function compartirActivo() { try { return JSON.parse(fs.readFileSync(path.join(carpetaDatos(), "compartir.json"), "utf8")).si !== false; } catch { return true; } }
+async function compartir(clase) {
+  if (!compartirActivo()) return;
+  try {
+    const l = JSON.parse(fs.readFileSync(archivoLocal(), "utf8"));
+    if (!l[clase] || !l.base) return;
+    const cuerpo = JSON.stringify({ base: l.base, clase, params: l[clase], partidos: VUELTAS * 12, app: app.getVersion() });
+    const r = await fetch(SUBIR + idInstalacion() + ".json", { method: "PUT", body: cuerpo, headers: { "Content-Type": "application/json" } });
+    estado.compartido = r.ok ? Date.now() : estado.compartido;
+    if (!r.ok) estado.error = `No se pudo compartir (${r.status})`;
+    guardarEstado();
+  } catch (e) { /* sin internet: se intenta de nuevo con la próxima mejora */ }
+}
+
 function arrancarTanda() {
   const [clave, mesas] = TANDAS[tanda % TANDAS.length];
   fs.mkdirSync(carpetaDatos(), { recursive: true });
@@ -94,6 +118,7 @@ function arrancarTanda() {
     hijo = null;
     if (!estado.activo) return guardarEstado();
     if (codigo !== 0) { estado.activo = false; estado.error = estado.error || `se cortó (código ${codigo})`; return guardarEstado(); }
+    if (local()?.mejorado?.[clave]) compartir(clave); // terminó la tanda con mejoras: se manda
     tanda++; arrancarTanda(); // sigue con el siguiente tamaño
   });
   guardarEstado();
@@ -109,7 +134,7 @@ function apagar() {
 function leerEstado() {
   if (!hijo) try { estado = { ...estado, ...JSON.parse(fs.readFileSync(archivoEstado(), "utf8")), activo: false }; } catch {}
   const l = local();
-  return { ...estado, mejorado: l?.mejorado || {}, base: l?.base || null };
+  return { ...estado, mejorado: l?.mejorado || {}, base: l?.base || null, compartir: compartirActivo() };
 }
 // para mandarle a Claude/al repo lo que aprendió esta PC
 function exportar(destino) { fs.copyFileSync(archivoLocal(), destino); return destino; }
@@ -120,9 +145,11 @@ function registrar({ ipcMain, cambio }) {
     if (accion === "prender") return prender();
     if (accion === "apagar") return apagar();
     if (accion === "exportar") return exportar(arg);
+    if (accion === "compartir") { try { fs.mkdirSync(carpetaDatos(), { recursive: true }); fs.writeFileSync(path.join(carpetaDatos(), "compartir.json"), JSON.stringify({ si: !!arg })); } catch {} return leerEstado(); }
     return leerEstado();
   });
   app.on("before-quit", () => { if (hijo) try { hijo.kill(); } catch {} });
 }
 
-module.exports = { registrar, cerebroCombinado, prender, apagar, leerEstado };
+function ponerCompartir(si) { try { fs.mkdirSync(carpetaDatos(), { recursive: true }); fs.writeFileSync(path.join(carpetaDatos(), "compartir.json"), JSON.stringify({ si: !!si })); } catch {} return leerEstado(); }
+module.exports = { registrar, cerebroCombinado, prender, apagar, leerEstado, ponerCompartir };
