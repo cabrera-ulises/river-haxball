@@ -50,6 +50,8 @@ function cargar() {
     API: nucleoHaxball(), ia, canchas,
     modelo: JSON.parse(fs.readFileSync(path.join(modelos, ultimo), "utf8")),
     cerebro: cerebro ? JSON.parse(fs.readFileSync(path.join(modelos, cerebro), "utf8")) : null,
+    // cómo juega River según la IA que analiza las recs (analizador/ia/perfil_recs.js)
+    estilo: (() => { try { return JSON.parse(fs.readFileSync(path.join(modelos, "estilo_river.json"), "utf8")).perfiles; } catch { return null; } })(),
     canchaTexto: canchas.x5_novato ? canchas.x5_novato.texto : fs.readFileSync(path.join(carpetaIA(), "canchas", "futsal_x5.hbs"), "utf8"),
   };
   return cosas;
@@ -151,8 +153,8 @@ function registrar(opciones) {
   // lo que necesita la página para jugar: el modelo de la IA, la cancha y tu nick/avatar (Haxball corre en la página)
   ipcMain.handle("entrenar-recursos", (e) => {
     if (!deLaVista(e)) return null;
-    const { modelo, cerebro, canchas, canchaTexto } = cargar();
-    return { modelo, cerebro, canchas, cancha: canchaTexto, perfil: ctx.perfil() || {} };
+    const { modelo, cerebro, canchas, canchaTexto, estilo } = cargar();
+    return { modelo, cerebro, canchas, cancha: canchaTexto, estilo, perfil: ctx.perfil() || {} };
   });
   ipcMain.handle("entrenar-archivos-haxball", async (e) => (deLaVista(e) ? await ctx.archivosHaxball().catch(() => null) : null));
   // tus teclas y tu extrapolación de Haxball, para jugar igual que en las salas

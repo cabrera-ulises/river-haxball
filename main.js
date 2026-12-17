@@ -724,12 +724,14 @@ const TIPO_DE_MODO = { ofis: "ofi", amis: "amistoso", trains: "entrenamiento" };
 const avisarSala = () => interfaz?.webContents.send("sala", sala);
 const fechaRec = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}-${String(d.getHours()).padStart(2, "0")}h${String(d.getMinutes()).padStart(2, "0")}m`;
 
+const NOMBRE_FIJO = { ofis: "River Plate vs ??? · Ofi", amis: "River Plate vs ??? x5", trains: "Train River interno" };
 async function crearSala(pedido) {
   if (ventanaSala) return { ok: false, mensaje: "Ya hay una sala abierta: cerrala antes de crear otra." };
   const modo = ["ofis", "amis", "trains", "gana", "sin"].includes(pedido.modo) ? pedido.modo : "sin";
   if (!datosClub) await traerProximos();
   const config = {
-    modo, nombre: String(pedido.nombre || "").trim().slice(0, 60) || "River Camp #5",
+    // ofis, amis y trains llevan siempre el mismo nombre (así se reconocen en la lista de salas)
+    modo, nombre: NOMBRE_FIJO[modo] || String(pedido.nombre || "").trim().slice(0, 60) || "River Camp #5",
     clave: String(pedido.clave || "").trim().slice(0, 30) || null, publica: !!pedido.publica,
     maxJugadores: Math.max(2, Math.min(30, parseInt(pedido.maxJugadores, 10) || 16)),
     riverEs: pedido.riverEs === "azul" ? "azul" : "rojo",

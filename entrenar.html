@@ -98,6 +98,7 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
 .btn:hover{filter:brightness(1.12)}
 .resultado{font-size:64px;text-align:center;line-height:1;margin:4px 0 0}
 .resultado small{display:block;font-size:18px;color:var(--gris);margin-top:6px}
+.resultado small.como-jugamos{font-size:14px;max-width:520px;margin:10px auto 0;line-height:1.35}
 </style>
 </head>
 <body>
@@ -158,6 +159,7 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
 <script src="vendor/dibujador-haxball.js"></script>
 <script src="ia/jugador_ia.js"></script>
 <script src="ia/consejos_ia.js"></script>
+<script src="ia/estilo.js"></script>
 <script>
 "use strict";
 const puente = window.entrenador;
@@ -340,7 +342,8 @@ function lineaChat(quien, texto, clase = "", detalle = "") {
 }
 // contesta alguien del equipo al que le hablaste, con la demora de alguien que escribe
 function contesta(texto, equipo, detalle) {
-  const ids = [...ias.keys()].filter((pid) => (equipo === "rivales" ? pid >= 100 : pid < 100));
+  let ids = [...ias.keys()].filter((pid) => (equipo === "rivales" ? pid >= 100 : pid < 100));
+  if (!ids.length) ids = [...ias.keys()]; // en un x1 no hay compañeros: contesta el rival
   const pid = ids[Math.floor(Math.random() * ids.length)];
   const nombre = pid != null ? nombres[pid] || "IA" : "IA";
   setTimeout(() => lineaChat(nombre, texto, "", detalle), 450 + Math.random() * 900 + texto.length * 25);
@@ -355,6 +358,10 @@ function decirleALaIA(texto) {
     return contesta("listo, volvemos a jugar como antes", "compañeros", "Se borraron los consejos: juegan como vienen de fábrica.");
   }
   lineaChat(nombres[YO] || "Vos", texto, "mia");
+  if (/c[oó]mo (jugamos|venimos|estamos jugando)|q(ue)? tal jugamos|stats\b|estad[ií]sticas/.test(t)) {
+    const como = comoJugamos();
+    return contesta(como ? como.replace(/^Comparado con las recs de River: /, "vs River: ") : "todavía no sé, juguemos un poco más", "compañeros", como || "");
+  }
   // primero lo que se dice en una sala: órdenes del momento («pasámela», «mostrate», «mom», «pared») y retos («era pared», «ego»)
   const o = ConsejosIA.orden(texto);
   if (o) {
@@ -365,7 +372,7 @@ function decirleALaIA(texto) {
     }
     const notas = leer("notasIA", []); notas.push({ t: Date.now(), texto, orden: o.orden || null, cambios: o.cambios || null, mapa: op.mapa, cuadro: sala ? cuadroIA() : null });
     guardar("notasIA", notas.slice(-200));
-    return contesta(o.respuesta, "compañeros");
+    return contesta(o.respuesta, o.quien || "compañeros");
   }
   const r = ConsejosIA.entender(texto);
   // queda anotado con la jugada en la que lo dijiste (para el entrenamiento)
@@ -451,7 +458,18 @@ function cerrarSala() {
   sala = null; dib = null; ias.clear();
 }
 
+let cuadrosEstilo = [], tickEstilo = 0;
+// en qué se diferenció este partido de cómo juega River en las recs (null si no hay con qué comparar)
+function comoJugamos() {
+  if (typeof EstiloIA === "undefined" || !recursos?.estilo) return null;
+  const e = EstiloIA.estiloDe(cuadrosEstilo, { cada: 2 });
+  const perfil = e && EstiloIA.perfilPara(recursos.estilo, e.porEquipo);
+  if (!perfil) return null;
+  const d = EstiloIA.diferencias(e, perfil, 3), lejos = EstiloIA.distancia(e, perfil);
+  return d.length ? `Comparado con las recs de River: ${d.join(", ")}.` : `Se jugó muy parecido a las recs de River (diferencia ${lejos.toFixed(1)}).`;
+}
 async function empezar() {
+  cuadrosEstilo = [];
   $("velo").hidden = true; terminado = false; pausa = false; estela.length = 0; ultimoToque = 0;
   try {
     if (!recursos) recursos = await puente.recursos();
@@ -471,9 +489,22 @@ async function empezar() {
         alCuadroHost();
         const c = cuadroIA();
         if (c) for (const [pid, ia] of ias) sala.playerInput(ia.decidir(c, pid), pid);
+        // para comparar el partido con cómo juega River (la vara de la IA que analiza recs)
+        if (c && c.s === 1 && (++tickEstilo & 1) === 0 && cuadrosEstilo.length < 30000) cuadrosEstilo.push(c);
       },
       onPlayerBallKick: (id) => { conPing(() => { ultimoToque = id; sonar("kick"); }); },
-      onCollisionDiscVsDisc: (d1, p1, d2, p2) => { if (d1 === 0 && p2 >= 0) ultimoToque = p2; else if (d2 === 0 && p1 >= 0) ultimoToque = p1; },
+      onCollisionDiscVsDisc: (d1, p1, d2, p2) => {
+        if (d1 === 0 && p2 >= 0) ultimoToque = p2; else if (d2 === 0 && p1 >= 0) ultimoToque = p1;
+        // pelota contra un palo (disco de la cancha, no un jugador) y fuerte: «clank»
+        else if ((d1 === 0 && p2 < 0) || (d2 === 0 && p1 < 0)) {
+          const b = sala.gameState?.physicsState?.discs?.[0], v = b ? Math.hypot(b.speed.x, b.speed.y) : 0;
+          if (v > 4.5 && Date.now() - (window.__clank || 0) > 4000 && Math.random() < 0.7) {
+            window.__clank = Date.now();
+            const de = ultimoToque != null && ultimoToque < 100 ? "rivales" : "compañeros"; // le contesta el otro equipo o el tuyo
+            conPing(() => contesta(["clank", "CLANK", "uhhh palo", "noo el palo", "clank jaja", "uff"][Math.floor(Math.random() * 6)], ultimoToque === YO ? "compañeros" : de));
+          }
+        }
+      },
       onTeamGoal: (...a) => { const quien = ultimoToque; conPing(() => { try { dib?.onTeamGoal?.(...a); } catch {} festejo(a[0], quien); sonar("goal"); sonar("crowd", 0.8); }); },
       onGameStart: (...a) => { try { dib?.onGameStart?.(...a); } catch {} },
       onTimeIsUp: (...a) => { try { dib?.onTimeIsUp?.(...a); } catch {} },
@@ -534,6 +565,8 @@ function alTerminar() {
   const r = sala?.gameState?.redScore ?? Number($("golR").textContent), a = sala?.gameState?.blueScore ?? Number($("golA").textContent);
   const res = document.createElement("p"); res.className = "resultado t";
   res.innerHTML = `${r} - ${a}<small>${r > a ? "Ganó River" : r < a ? "Ganó la IA" : "Empate"} · nivel ${op.nivel === "max" ? "Máximo" : op.nivel}</small>`;
+  const como = comoJugamos();
+  if (como) { const sm = document.createElement("small"); sm.className = "como-jugamos"; sm.textContent = como; res.appendChild(sm); }
   mostrarMenu(r > a ? "¡Ganaste!" : r < a ? "Perdiste" : "Empate", "Fin del partido.",
     [res, fila(boton("Volver a Haxball", false, salir), boton("Cambiar", false, () => mostrarMenu("Entrenar contra la IA", "Elegí y jugá otra.", menuInicial)), boton("Revancha", true, empezar))]);
 }

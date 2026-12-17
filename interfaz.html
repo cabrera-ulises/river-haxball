@@ -1145,7 +1145,11 @@ function elegirModo(m) {
   document.querySelectorAll("[data-modo]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.modo === m)));
   $("campoRiver").hidden = !(m === "ofis" || m === "amis");
   $("campoPorEquipo").hidden = m !== "trains" && m !== "gana";
-  if (!$("salaNombre").dataset.tocado) $("salaNombre").value = `River Camp #5 · ${NOMBRES_MODO[m]}`;
+  const fijo = { ofis: "River Plate vs ??? · Ofi", amis: "River Plate vs ??? x5", trains: "Train River interno" }[m];
+  $("salaNombre").readOnly = !!fijo;
+  $("salaNombre").title = fijo ? "Las salas de ofis, amis y trains llevan siempre este nombre" : "";
+  if (fijo) $("salaNombre").value = fijo;
+  else if (!$("salaNombre").dataset.tocado || /^River Plate vs|^Train River/.test($("salaNombre").value)) $("salaNombre").value = `River Camp #5 · ${NOMBRES_MODO[m]}`;
 }
 document.querySelectorAll("[data-modo]").forEach((b) => (b.onclick = () => elegirModo(b.dataset.modo)));
 $("salaNombre").oninput = () => ($("salaNombre").dataset.tocado = "1");

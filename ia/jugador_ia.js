@@ -137,6 +137,7 @@
     muestra: 1,       // cuánto se mueve para mostrarse libre para el pase (0 = se queda en su lugar)
     rota: 1,          // cuánto rotan los puestos (0 = cada uno fijo en el suyo, 1 = el que esté más cerca cubre)
     palo: 0,          // a qué palo tira: -1 primer palo (el del lado de la pelota), 1 segundo palo, 0 el que deja libre el arquero
+    separa: 1,        // cuánto se alejan de un compañero cercano para ocupar el espacio vacío (0 = nada, 2 = mucho)
   };
   // Formaciones: x de -1 (tu arco) a 1 (arco rival), y de -1 a 1. Los puestos: arq, def, med, del.
   const FORMACIONES = {
@@ -233,7 +234,7 @@
       const modoMedio = nuestro && frac < P.saqueMedio && conRol("med").length > 0 && conRol("del").length > 0;
       const sacador = nuestro ? (modoMedio ? conRol("med")[0] : conRol("del")[0] || conRol("med")[0] || mios.slice().sort((a, z) => Math.hypot(a.x - b[0], a.y - b[1]) - Math.hypot(z.x - b[0], z.y - b[1]))[0]) : null;
       const nueve = conRol("del")[0];
-      if (sacador && sacador.id === pid) {
+      if (sacador && sacador.id === pid && !(activa(ordenes.go) && ordenes.go.id !== pid)) {
         const listos = esperaSaque > P.saqueEspera;
         if (modoMedio && nueve) return conducir(yo, b, nueve.x + 170, nueve.y * 0.6, listos);  // se la tira adelante al 9
         const atras = mios.filter((q) => q.id !== pid).sort((a, z) => Math.hypot(a.x - b[0], a.y - b[1]) - Math.hypot(z.x - b[0], z.y - b[1]))[0];
@@ -310,6 +311,7 @@
       return mejor;
     }
 
+    const intenciones = new Map(); // pid -> {quiero} de la última patada que decidió
     function decidirCerebro(c, pid) {
       const crudo = c.p.find((q) => q[0] === pid);
       if (!crudo) return 0;
@@ -334,7 +336,11 @@
       const dB = dist(yo, b[0], b[1]);
       let mx = 0, my = 0, patea = false;
 
-      const vaALaPelota = miRango === 0 || (miRango <= Math.round(P.apoyo) && !tenemos && rol !== "arq")
+      // el segundo solo va a la pelota (doble marca) si amerita: cerca de nuestro arco o si se lo piden («andá»)
+      const ameritaDoble = fx < 0.4 || activa(ordenes.anda);
+      const yoPresiono = miRango === 0 && !(activa(ordenes.voy) && ordenes.voy.id !== pid && mios.some((q) => q.id === ordenes.voy.id));
+      const segundoVa = miRango >= 1 && miRango <= Math.round(P.apoyo) && !tenemos && rol !== "arq" && ameritaDoble;
+      const vaALaPelota = yoPresiono || segundoVa || (activa(ordenes.anda) && miRango === 1 && rol !== "arq")
         || (rol === "arq" && fx < P.sale && miRango <= 1);
       if (vaALaPelota) {
         // ¿hacia dónde la quiero mandar?
@@ -353,7 +359,7 @@
           ax = L + 20; quiero = "tirar";
         } else if (fx < P.despeje && presionado) {
           ax = b[0] + 400; ay = b[1] > 0 ? H * 0.9 : -H * 0.9; quiero = "despejar";
-        } else if (presionado || azar() < 0.02) {
+        } else if (presionado || azar() < 0.02 || activa(ordenes.toca)) {
           // pase: a un compañero más adelantado y sin rivales en el camino
           let mejor = null, valor = -Infinity;
           for (const q of mios) {
@@ -367,7 +373,7 @@
             const v = adelante * 0.6 - dist(q, b[0], b[1]) * 0.2 + (libre ? 200 : -400);
             if (v > valor) { valor = v; mejor = q; }
           }
-          if (mejor && valor > 120 * (1 - P.pase)) { ax = mejor.x + mejor.vx * 10; ay = mejor.y + mejor.vy * 10; quiero = "pasar"; }
+          if (mejor && (valor > 120 * (1 - P.pase) || (activa(ordenes.toca) && valor > -200))) { ax = mejor.x + mejor.vx * 10; ay = mejor.y + mejor.vy * 10; quiero = "pasar"; }
         }
         // órdenes del compañero: «pasámela» / «pared» → se la doy ya; «mom» → la aguanto
         if (activa(ordenes.tira) && miRango === 0) { ax = L + 20; ay = (Math.sign(pel[1]) || 1) * campo.arcoY * 0.5 * (P.palo > 0.25 ? -1 : 1); quiero = "tirar"; }
@@ -395,7 +401,9 @@
         const alineado = (((b[0] - yo.x) * ux + (b[1] - yo.y) * uy) / (dB || 1)) > P.alinear;
         if (dB < alcance + 2 && alineado && quiero !== "avanzar") patea = true;
         // si un rival está por sacármela y estoy más o menos alineado hacia adelante, la saco igual
-        if (dB < alcance + 1 && rivalMasCerca < 8 && ((b[0] - yo.x) / (dB || 1)) > 0.2) patea = true;
+        if (dB < alcance + 1 && rivalMasCerca < 8 && ((b[0] - yo.x) / (dB || 1)) > 0.2) { patea = true; if (quiero === "avanzar") quiero = "sacarla"; }
+        // lo que quiso hacer queda anotado: el analizador lo compara con lo que detecta en la rec (aprenden entre las dos)
+        if (patea) intenciones.set(pid, { quiero, pared: !!(quien && activa(ordenes.pared)) });
       } else if (rol === "arq") {
         const x = -L + 2 * L * P.arquero;
         const yb = clamp(b[1] * 0.5 + b[3] * 8, -campo.arcoY * 0.8, campo.arcoY * 0.8);
@@ -409,6 +417,17 @@
         const segundo = ordenMios.find((q) => q.id !== ordenMios[0]?.id && (puestos.get(q.id) || [])[0] !== "arq");
         if (activa(ordenes.mostrate) && segundo && segundo.id === pid) { const k = P.muestra; P.muestra = 2; [tx, ty] = mostrarse(tx, ty, b, suyos, rolLugar); P.muestra = k; }
         else if (tenemos && P.muestra > 0) [tx, ty] = mostrarse(tx, ty, b, suyos, rolLugar);
+        // ocupar el espacio vacío: si quedo pegado a un compañero (o vamos los dos al mismo lugar), me corro
+        if (P.separa > 0 && rolLugar !== "arq") {
+          const lejos = 110 * Math.min(1.6, P.separa);
+          let ex = 0, ey = 0;
+          for (const q of mios) {
+            if (q.id === pid) continue;
+            const qx = q.x + q.vx * 12, qy = q.y + q.vy * 12, d = Math.hypot(tx - qx, ty - qy);
+            if (d < lejos) { const k = (lejos - d) / lejos; ex += ((tx - qx) / (d || 1)) * k * lejos * 0.7; ey += ((ty - qy) / (d || 1)) * k * lejos * 0.7; }
+          }
+          tx += ex; ty += ey;
+        }
         [mx, my] = irA(yo, clamp(tx, -L + 20, L - 20), clamp(ty, -H + 15, H - 15), 30);
         if (dB < alcance && b[0] > yo.x) patea = true;
       }
@@ -418,6 +437,7 @@
     return {
       nivel: opciones.nivel || "max",
       params: P, // se puede cambiar en vivo (los consejos del chat de Entrenar)
+      intencion: (pid) => intenciones.get(pid) || null,
       decidir(cuadro, pid) {
         memoria.push(cuadro);
         if (memoria.length > cfg.demora + 1) memoria.shift();

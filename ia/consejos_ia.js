@@ -1,7 +1,7 @@
 // Entender lo que le decís a la IA en el chat de Entrenar ("pasala más", "no vayan todos a la pelota"...) y pasarlo a
 // cambios en sus números. Sin internet ni IA de texto: reglas con las palabras que se usan en el club.
 (function (raiz) {
-  const RANGO = { tiro: [120, 650], pase: [0, 1], presion: [20, 160], apoyo: [0, 2], adelanta: [0, 1], cierra: [0, 1], arquero: [0.01, 0.2],
+  const RANGO = { separa: [0, 2], tiro: [120, 650], pase: [0, 1], presion: [20, 160], apoyo: [0, 2], adelanta: [0, 1], cierra: [0, 1], arquero: [0.01, 0.2],
     sale: [0.05, 0.45], despeje: [0, 0.45], fondo: [40, 300], saqueMedio: [0, 1], saqueAtras: [0, 1], muestra: [0, 2], rota: [0, 1], alinear: [0.5, 0.98], palo: [-1, 1], angulo: [0.02, 0.4] };
   const sin = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const menos = /\b(menos|no tanto|dej[ae]n? de|nunca|no\b)/;
@@ -13,9 +13,10 @@
     [/saque|sacar|arranque/, null, null, null, (t) => /medio|volante|5\b|pique|picar/.test(t) ? [{ saqueMedio: 0.85 - 0.5, saqueAtras: 0 }, "En el saque va a sacar un volante para que pique el 9."]
       : /9|nueve|delantero|tener|atras|tranqui|chill/.test(t) ? [{ saqueMedio: -0.4, saqueAtras: 0.3 }, "En el saque va a sacar el 9 y tocarla para atrás para tenerla."] : null],
     [/todos a la pelota|amontonan|amontonen|van todos|vayan todos|todos encima|enjambre/, null, null, null, () => [{ apoyo: -0.6, rota: 0.15 }, "Va a ir uno solo a la pelota; los demás cubren su zona."]],
+    [/no se junten|separ|abr[aá]nse|amontonados|ocupen (el )?espacio|espacio vac|huecos/, { separa: 0.4 }, { separa: -0.4 }, ["Se van a separar más: cada uno ocupa un espacio libre.", "Van a jugar más juntos."]],
     [/muestr|desmarc|libre|ofrez|para recibir|pidan/, { muestra: 0.35 }, { muestra: -0.35 }, ["Se van a mostrar más para el pase.", "Se van a quedar más en su lugar."]],
     [/rot|cubr|intercamb|cambien de puesto|tapen el hueco/, { rota: 0.25 }, { rota: -0.35 }, ["Van a rotar más: el que esté cerca cubre el puesto que quedó libre.", "Cada uno va a quedarse más en su puesto."]],
-    [/pas[ae]|pasala|pasen|toc|asist|juego de pase/, { pase: 0.15 }, { pase: -0.15 }, ["Van a pasar más la pelota.", "Van a pasar menos y encarar más."]],
+    [/pas[ae]|pasala|pasen|toc|asist|juego de pase|simple|un toque|a uno|pases/, { pase: 0.15 }, { pase: -0.15 }, ["Van a pasar más la pelota.", "Van a pasar menos y encarar más."]],
     [/gambet|encar|lujo|regat/, { pase: -0.12 }, { pase: 0.12 }, ["Van a encarar más y pasar un poco menos.", "Van a gambetear menos y soltarla antes."]],
     [/de lejos|desde lejos|larga distancia/, { tiro: 70 }, { tiro: -70 }, ["Van a tirar desde más lejos.", "Van a tirar solo de cerca."]],
     [/de cerca|mas cerca|acerc.*tir|entrar al area/, { tiro: -70 }, { tiro: 70 }, ["Van a buscar tirar más de cerca.", "Van a tirar desde más lejos."]],
@@ -23,7 +24,7 @@
     [/centr/, { fondo: 40 }, { fondo: -40 }, ["Van a tirar el centro atrás antes, desde más lejos del fondo.", "Van a llegar más al fondo antes de centrar."]],
     [/despej|revent|sacala|sacarla|sin riesgo/, { despeje: 0.08 }, { despeje: -0.08 }, ["Atrás la van a sacar más rápido, sin riesgo.", "Atrás van a intentar salir jugando más."]],
     [/presion|apret|marc|vayan a buscar|recuper|encima/, { presion: 20, apoyo: 0.3 }, { presion: -20, apoyo: -0.3 }, ["Van a presionar más arriba.", "Van a presionar menos y esperar."]],
-    [/sub[ae]n|subir|adelant|ataqu|mas arriba|achiquen/, { adelanta: 0.12 }, { adelanta: -0.12 }, ["El equipo se va a adelantar más con la pelota.", "El equipo se va a quedar más atrás."]],
+    [/sub[ae]n|subir|subi[ae]?\b|adelant|ataqu|mas arriba|a?rr?iba|achiquen/, { adelanta: 0.12 }, { adelanta: -0.12 }, ["El equipo se va a adelantar más con la pelota.", "El equipo se va a quedar más atrás."]],
     [/baj[ae]n|bajar|atras|defend|cuid|replieg|cierr/, { cierra: 0.15, adelanta: -0.08 }, { cierra: -0.15 }, ["Van a bajar y cerrar más cuando no la tienen.", "Van a cerrar menos atrás."]],
   ];
   function entender(texto) {
@@ -49,10 +50,41 @@
   }
   // ---- órdenes del momento y retos (lo que se dice en una sala): «pasámela», «ahí mostrate», «mom», «pared», «era pared», «ego», «rf», «q» ----
   // devuelve { orden, segundos, cambios, respuesta } o null si no es nada de esto
+  // quien: quién contesta ("compañeros", o "rivales" si se lo dijiste al que te la hizo / al que le hiciste el ole)
   function orden(texto, azar = Math.random) {
-    const t = sin(texto || "").trim();
+    const t = sin(texto || "").trim().replace(/([a-z])\1+/g, "$1"); // «oleee», «zzzz», «toooca», «gooo»
     const r = (l) => uno(l, azar);
     if (/^(q+|que|\?+|ke)$/.test(t)) return { respuesta: r(["¿qué?", "q pasó?", "qué cosa", "?"]) };
+    // lo más dicho en el chat de las recs del club (q, 1, x, nt, z, lag, 9, mb, go, ez, ole, rf, «jueguen simple»…)
+    if (/^(acercate|vení|veni|acerca|aca cerca|ven)!*$/.test(t)) return { orden: "mostrate", segundos: 3, respuesta: r(["voy", "ahí voy", "dale"]) };
+    if (/no teng[oa]? pase|no tengo a quien|nadie se muestra|muestrense/.test(t)) return { orden: "mostrate", segundos: 4, cambios: { muestra: 0.2 }, respuesta: r(["ahí me muestro", "uh sí, voy", "mb, me abro"]) };
+    if (/q(ue)? es ese pase|q(ue)? pase|mal pase|pase horrible/.test(t)) return { cambios: { pase: -0.05 }, respuesta: r(["mb, mal pase", "uh se me fue", "perdón jaja", "la erré"]) };
+    if (/^q(ue)? (hace|haces|hac[eé]s|hiciste|onda)\b|^q(ue)? hace+s/.test(t)) return { respuesta: r(["perdón", "q hice?", "mb", "uh la erré", "jaja nada"]) };
+    if (/contra ?mano|estas al reves|para el otro lado/.test(t)) return { cambios: { rota: -0.1 }, respuesta: r(["uh sí, mb", "perdón, me ubico", "jaja me perdí"]) };
+    if (/^(gol|go?l+a+zo|golaso)!*$/.test(t)) return { respuesta: r(["gooool", "vamoos", "eso", "q golazo"]) };
+    if (/^(nt|nice try|buen intento)!*$/.test(t)) return { respuesta: r(["ty", "jaja casi", "gracias", "la próxima entra"]) };
+    if (/^(1|11+|2|22+)!*$/.test(t)) return { respuesta: r(["jaja gracias", "eso", "1", "ty", "vamos"]) };
+    if (/^(9|99+)!*$/.test(t)) return { respuesta: r(["jaja 9", "eso", "q definición", "ty"]) };
+    if (/^(lag|q lag|lageo|lagea|latea)\b/.test(t)) return { respuesta: r(["q lag", "a mí tmb me laguea", "jaja lag", "uh sí"]) };
+    if (/^(ez|e?z+ e?z+|facil)!*$/.test(t)) return { quien: "rivales", respuesta: r(["jaja ez", "bueno che", "q ez", "ya vas a ver"]) };
+    if (/^(g|g g|g wp|gwp|buen partido)!*$/.test(t)) return { respuesta: r(["gg", "gg wp", "gg jaja", "bien jugado"]) };
+    if (/^(casi|uf+|uh+|nooo?|ay+)!*$/.test(t)) return { respuesta: r(["uff casi", "por poco", "noo", "casi casi"]) };
+    if (/^(c|si|sisi|ok|oka|okey|oki|dale|dle|va|listo|bue|bueno)!*$/.test(t)) return { respuesta: r(["dale", "ok", "va", "listo"]) };
+    if (/^(e|eh|em|ey|eu|che)!*$/.test(t)) return { respuesta: r(["q", "?", "qué", "decime"]) };
+    if (/^(afk|nv|bb|chau|me voy)\b/.test(t)) return { respuesta: r(["nv", "dale", "chau", "bb"]) };
+    // reacciones de sala (no cambian nada, solo contestan como un jugador más)
+    if (/^(ole|oso)(\s+(ole|oso))*!*$|^q(ue)? (ole|oso)/.test(t)) return { quien: "rivales", respuesta: r(["jaja q ole", "uff me comí el ole", "bueno che", "oso", "ya te voy a agarrar", "jajaja", "no me hagas eso"]) };
+    if (/^(q(ue)? )?golaz+o|^q(ue)? (gol|golazo|tremendo)|^tom[aá]+!*$|^toma puto/.test(t)) return { respuesta: r(["q golazo", "uff", "jajaja q golazo", "tremendo", "golazo", "vamoos"]) };
+    if (/^clan+k|^c?lank|^palo+!*$|^uh+ palo|^el palo/.test(t)) return { respuesta: r(["uhhh palo", "noo el palo", "clank jaja", "casi", "uff por poco"]) };
+    if (/^(go+|gogo|voy a sacar|saco( yo)?|saco)!*$/.test(t)) return { orden: "go", segundos: 6, respuesta: r(["go", "dale", "ok, sacá vos", "voy"]) };
+    if (/^(nada|nd|naa|nah|olvidate|ya fue|nada nada|no nada|ninguna)!*$/.test(t)) return { respuesta: r(["ah ok", "jaja ok", "ok", "bueno"]) };
+    if (/^(z+|dormid[oa]s?|despert[aá]|se durmi)/.test(t)) return { cambios: { presion: 6 }, respuesta: r(["ya voy ya voy", "jaja perdón", "estoy, estoy", "uh sí", "voy"]) };
+    if (/^x+!*$|^(patea+|pate[aá]la|dale x)!*$/.test(t)) return { orden: "tira", segundos: 1.5, respuesta: r(["va", "le pego", "ahí"]) };
+    if (/^(and[aá]|and[aá] vos|and[aá] a buscar|and[aá] a la pelota|and[aá]la|ve|tuya)!*$/.test(t)) return { orden: "anda", segundos: 3, respuesta: r(["voy", "ahí voy", "dale", "voy voy"]) };
+    if (/^voy( yo)?!*$|^m[ií]a!*$|^dej[aá]+(la|mela)?!*$|^yo!*$/.test(t)) return { orden: "voy", segundos: 3, respuesta: r(["tuya", "dale", "ok", "va"]) };
+    if (/^toc+[aá]+(la)?!*$|^tocala|^largala|^soltala|^suelt[aá]la/.test(t)) return { orden: "toca", segundos: 2.5, respuesta: r(["va", "ahí la toco", "ok", "toma"]) };
+    if (/no se junten|separ[eé]n|abr[aá]nse|abranse|no (vayan|esten|estemos) (los )?(2|dos|todos) (en el mismo|juntos)|q(ue)? hacen (los )?(2|dos) (en el mismo|juntos|ahi)|est[aá]n (pegados|juntos|encimados)|ocupen (el )?espacio|(mismo|el mismo) (lado|jugador)|marcan al mismo/.test(t))
+      return { cambios: { separa: 0.5, apoyo: -0.3 }, respuesta: r(["uh sí, me abro", "perdón, me voy al otro lado", "ok ocupo el hueco", "dale, me separo", "mb, ahí me abro"]) };
     if (/\brf\b/.test(t) && !/hac[eé]|tira|meta/.test(t)) return { respuesta: r(["rf", "jajaja rf", "re rf", "q rf", "rfff"]) };
     if (/\bera pared\b|\btenias que (tirar|hacer) (la )?pared|\bpared!*$/.test(t) && /\bera\b|tenias/.test(t))
       return { cambios: { pase: 0.08, muestra: 0.15 }, respuesta: r(["uh sí, perdón", "tenés razón", "sí era pared, mb", "uh la vi tarde"]) };
@@ -93,6 +125,7 @@
     saqueMedio: [["saco yo y que pique el 9"], ["saca el 9 y la tenemos"]],
     despeje: [["la revoleo si hay riesgo"], ["salgo jugando"]],
     fondo: [["tiro el centro antes"], ["llego más al fondo"]],
+    separa: [["me abro, no nos juntamos", "ocupo el espacio libre"], ["me quedo más cerca tuyo"]],
   };
   function charlar(texto, r, azar = Math.random) {
     const t = sin(texto || "").trim();
@@ -103,7 +136,8 @@
     }
     if (/^(hola|buenas|wenas|que tal|q tal|hey|ey|holis)\b/.test(t)) return uno(["buenas", "hola jaja", "qué onda", "buenas buenas", "wenas"], azar);
     if (/(golazo|crack|bien ahi|buena|genio|grande|maquina|idolo|bien jugado|bien\b|vamos)/.test(t)) return uno(["jaja gracias", "vamos!!", "eso", "jajaja", "dale que la damos vuelta", "uff"], azar);
-    if (/(mal[oai]s?\b|malisim|manco|horrible|inutil|boludo|pelotudo|nabo|bot\b|muerto|tronco|patadura)/.test(t)) return uno(["perdón jaja", "uh bueno", "tranqui que ahora la meto", "ya fue, la próxima", "bueno che"], azar);
+    if (/(mal[oai]s?\b|malisim|manco|horrible|inutil|boludo|pelotudo|nabo|bot\b|muerto|tronco|patadura|burr[oa]|bobo|chancho|q paja|pajer|down|tont[oa]|queso|horrible|desastre|que hac[eé]s|q hac[eé]s|q haces)/.test(t)) return uno(["perdón jaja", "uh bueno", "tranqui que ahora la meto", "ya fue, la próxima", "bueno che"], azar);
+    if (/^(x+d+|j+[aeisj]+|ja(ja)+|jsj|ka+ka|lol|lmao)\b/.test(t)) return uno(["jajaja", "jaja", "xd", "jajajaj"], azar);
     if (/(perdon|sorry|mb\b|mala mia)/.test(t)) return uno(["tranqui", "no pasa nada", "todo bien"], azar);
     if (/\?\s*$/.test(t)) return uno(["¿qué?", "ni idea jaja", "no sé", "eh?", "qué cosa?"], azar);
     return uno(["¿qué?", "no te entendí", "q?", "eh?", "no entendí jaja, decime qué hago", "cómo?", "?"], azar);
