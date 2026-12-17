@@ -817,7 +817,7 @@ ipcMain.on("clip-datos", (e, clip) => {
 ipcMain.handle("abrir-clips", () => { fs.mkdirSync(carpetaClips(), { recursive: true }); return shell.openPath(carpetaClips()); });
 // ---------- el visor de clips: verlos sin abrir la carpeta ----------
 // La interfaz ocupa toda la ventana mientras el visor está abierto (como el cartel de versión nueva).
-ipcMain.handle("visor", (e, abierto) => { visorAbierto = !!abierto; acomodar(); if (!abierto) juego?.webContents.focus(); });
+ipcMain.handle("visor", (e, abierto) => { visorAbierto = !!abierto; acomodar(); if (!abierto && !panelAbierto) juego?.webContents.focus(); }); // con el Inicio abierto, el teclado sigue en el Inicio
 const clipDe = (nombre) => {
   const base = path.basename(String(nombre || ""));
   return /\.mp4$/i.test(base) ? path.join(carpetaClips(), base) : null;

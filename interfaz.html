@@ -5,6 +5,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src file: 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'">
 <title>River Haxball</title>
 <style>
+/* lo escondido se esconde siempre, aunque su clase le ponga display (pasaba con la fila del link de la sala) */
+[hidden]{display:none!important}
 @font-face{font-family:"Barlow Condensed";font-weight:800;src:url("recursos/BarlowCondensed-800.ttf")}
 @font-face{font-family:"Barlow Condensed";font-weight:600;src:url("recursos/BarlowCondensed-600.ttf")}
 @font-face{font-family:"River Camp";font-weight:100 900;size-adjust:84%;src:url("recursos/RiverCamp.ttf")}
@@ -873,6 +875,7 @@ function ponerGrande() {
 }
 $("maximizar").onclick = () => { aj.panelGrande = !aj.panelGrande; ponerGrande(); guardar({ panelGrande: aj.panelGrande }); };
 function abrir(nombre, lado) {
+  if (!$("visor").hidden) cerrarVisor(); // si no, el visor de clips tapaba el panel que abrías
   if (abierta === nombre) return cerrar();
   if (lado) ladoPanel = lado; else if (!abierta) ladoPanel = "izq";
   $("panel").classList.toggle("derecha", ladoPanel === "der");
@@ -907,6 +910,8 @@ function irCat(k) {
 document.querySelectorAll(".cats [data-ir]").forEach((b) => (b.onclick = () => irCat(b.dataset.ir)));
 document.querySelectorAll("[data-ir-panel]").forEach((b) => (b.onclick = () => abrir(b.dataset.irPanel)));
 function cerrar() {
+  try { hxEsperaTecla = null; } catch {} // si estaba esperando una tecla para Controles y cerraste, no se come la próxima
+  if (document.activeElement && document.activeElement !== document.body && $("panel").contains(document.activeElement)) document.activeElement.blur();
   abierta = null;
   document.querySelectorAll(".nav").forEach((b) => b.classList.remove("activo"));
   $("panel").hidden = true;

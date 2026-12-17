@@ -10,7 +10,7 @@
       ir: () => cerrarInicio(), extra: extraJugar },
     { id: "partido", t: "Partido del club", d: "El próximo oficial o amistoso de River Camp.", cta: "Ir al partido",
       ir: () => abrir("jugar"), extra: extraPartido },
-    { id: "entrenar", t: "Entrenar", d: "Un partido contra la IA de River, en tu PC y sin internet. Elegí formato y dificultad.", cta: "Entrar a la cancha",
+    { id: "entrenar", t: "Entrenar", d: "Un partido contra la IA de River, en tu PC y sin internet. Elegí mapa, cuántos juegan, formación y dificultad.", cta: "Entrar a la cancha",
       ir: () => { cerrarInicio(); river.entrenar(); }, extra: extraEntrenar },
     { id: "sala", t: "Crear sala", d: "Ofis, amis o trains con el script del club: goles anunciados, rec automática y equipos parejos.", cta: "Armar la sala",
       ir: () => abrir("sala") },
@@ -326,6 +326,7 @@
     if (abierto) return;
     abierto = true;
     if (abierta) cerrar();
+    if (!$("visor").hidden && window.cerrarVisor) cerrarVisor(); // si no, el Inicio se abría debajo del visor de clips
     ini.hidden = false; ini.classList.remove("entra"); void ini.offsetWidth; ini.classList.add("entra");
     document.querySelector(".escudo")?.classList.add("activo");
     river.panel(true);
@@ -356,7 +357,8 @@
   document.querySelector(".escudo").addEventListener("click", () => (abierto ? cerrarInicio() : abrirInicio()));
   // teclado: flechas para elegir, Enter para entrar, 1-8 directo, Esc a Haxball (si no hay un panel abierto encima)
   document.addEventListener("keydown", (e) => {
-    if (!abierto || abierta || !$("visor").hidden || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
+    const foco = document.activeElement; // escribir en un cuadro visible no mueve el menú (uno escondido de un panel cerrado, sí)
+    if (!abierto || abierta || !$("visor").hidden || (/^(INPUT|TEXTAREA|SELECT)$/.test(foco?.tagName) && foco.offsetParent !== null)) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); elegir(elegida + (e.key === "ArrowDown" ? 1 : -1)); }
     else if (e.key === "Enter") { e.preventDefault(); entrar(); }
     else if (/^[1-8]$/.test(e.key)) { elegir(Number(e.key) - 1); entrar(); }
