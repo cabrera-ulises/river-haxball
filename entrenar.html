@@ -40,6 +40,13 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .reloj.alargue{color:var(--ambar)}
 
 /* teclas apretadas (abajo a la izquierda) y fps */
+.ult-toque{position:fixed;z-index:4;display:flex;align-items:center;gap:8px;padding:6px 10px;background:rgba(0,0,0,.45);border-radius:6px;font-size:12px;color:#fff;pointer-events:none}
+.ult-toque span{width:16px;height:16px;border-radius:50%;background:#888;box-shadow:0 0 0 2px rgba(255,255,255,.7)}
+.ult-toque b{font-weight:500;opacity:.8}
+.ult-toque.l-si{top:14px;left:14px}.ult-toque.l-sc{top:14px;left:50%;transform:translateX(-50%)}.ult-toque.l-sd{top:14px;right:14px}
+.ult-toque.l-ii{bottom:14px;left:14px}.ult-toque.l-ic{bottom:14px;left:50%;transform:translateX(-50%)}.ult-toque.l-id{bottom:14px;right:14px}
+.aviso-falseo{position:fixed;inset:0;z-index:5;pointer-events:none;box-shadow:inset 0 0 0 6px #e30613;opacity:0;transition:opacity .35s}
+.aviso-falseo.ve{opacity:1;transition:none}
 .teclas{position:fixed;left:18px;bottom:18px;display:grid;grid-template-columns:repeat(3,30px);grid-template-rows:repeat(2,30px);gap:4px}
 .teclas span{display:grid;place-items:center;background:rgba(25,25,28,.85);border:1px solid var(--linea);border-radius:6px;
   font-size:13px;color:var(--gris2)}
@@ -109,6 +116,8 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
 </div>
 <div class="reloj" id="reloj" hidden>0:00</div>
 <div class="fps" id="fps"></div>
+<div class="ult-toque l-sc" id="ultToque" hidden><span></span><b>Último toque</b></div>
+<div class="aviso-falseo" id="avisoFalseo"></div>
 <div class="teclas" id="teclas" hidden>
   <span></span><span data-k="1">▲</span><span></span>
   <span data-k="4">◀</span><span data-k="2">▼</span><span data-k="8">▶</span>
@@ -146,8 +155,14 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
         <label><input type="checkbox" data-aj="fps"> FPS</label>
         <label><input type="checkbox" data-aj="nombres"> Nombres</label>
         <label title="Los demás se dibujan con su velocidad real y no con la última tecla que llegó: no saltan cuando cambian de dirección (extrapolación)"><input type="checkbox" data-aj="sinSaltos"> Rivales sin saltos</label>
-        <label title="Tu patada mueve la pelota en pantalla recién cuando el host la cuenta: no ves patadas que después no pasaron (extrapolación)"><input type="checkbox" data-aj="ocultarFalseo"> Ocultar falseo</label>
+        <label title="La pelota no se mueve en tu pantalla cuando la patada no le va a contar al host (extrapolación)"><input type="checkbox" data-aj="ocultarFalseo"> Ocultar falseo</label>
+        <label title="El borde de la pantalla se pone rojo cuando una patada tuya no le va a contar al host"><input type="checkbox" data-aj="avisarFalseo"> Avisar falseo</label>
+        <label title="El partido se calcula de nuevo en cada frame y no una vez por tick. Más fluido en equipos rápidos; en algunas PC puede dar tirones"><input type="checkbox" data-aj="cadaFrame"> Predicción en cada frame</label>
+        <label title="El color del equipo que tocó la pelota por última vez, para saber de quién es el lateral"><input type="checkbox" data-aj="ultimoToque"> Último toque</label>
       </div></div>
+      <div class="fila" id="filaToque"><label>Último toque en</label><div class="chips lugarToque" role="group" aria-label="Dónde se ve el último toque">
+        <button type="button" data-v="si">↖</button><button type="button" data-v="sc">↑</button><button type="button" data-v="sd">↗</button>
+        <button type="button" data-v="ii">↙</button><button type="button" data-v="ic">↓</button><button type="button" data-v="id">↘</button></div></div>
       <p class="ayuda"><span id="ayudaTeclas">Flechas o WASD para moverte, <kbd>X</kbd> o <kbd>Espacio</kbd> para patear</span> (las mismas que tenés en Haxball), <kbd>1</kbd>…<kbd>9</kbd> zoom (<kbd>0</kbd> la cancha entera), <kbd>F11</kbd> pantalla completa,
         <kbd>Esc</kbd> pausa, <kbd>Enter</kbd> para decirle a la IA qué tenía que hacer. La IA juega por puestos según la formación y se ajustó sola jugando miles de partidos contra sí misma: en «Máximo» usa todo lo que sabe.</p>
       <div class="botones"><button class="btn" id="salir">Volver a Haxball</button><button class="btn prim" id="jugar">Jugar</button></div>
@@ -201,7 +216,8 @@ function pintarEquipos() {
   $("filaForm").hidden = op.tuyos < 2; $("filaPuesto").hidden = op.tuyos < 2; $("filaFormRival").hidden = op.rivales < 2;
 }
 pintarEquipos();
-const aj = { estela: false, toque: false, teclas: true, mini: true, fps: false, nombres: true, sinSaltos: false, ocultarFalseo: false, ...leer("extras", {}) };
+const aj = { estela: false, toque: false, teclas: true, mini: true, fps: false, nombres: true, sinSaltos: false, ocultarFalseo: false,
+  avisarFalseo: false, cadaFrame: true, ultimoToque: false, lugarToque: "sc", ...leer("extras", {}) };
 document.querySelectorAll(".chips[data-op]").forEach((g) => {
   const k = g.dataset.op;
   const marcar = () => g.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(op[k]))));
@@ -213,7 +229,17 @@ document.querySelectorAll("[data-aj]").forEach((c) => {
   c.checked = !!aj[c.dataset.aj];
   c.addEventListener("change", () => { aj[c.dataset.aj] = c.checked; guardar("extras", aj); aplicarAjustes(); });
 });
-function aplicarAjustes() { $("teclas").hidden = !aj.teclas || !cancha; $("mini").hidden = !aj.mini || !cancha; $("fps").hidden = !aj.fps; }
+// dónde va el último toque: arriba/abajo × izquierda/centro/derecha
+document.querySelectorAll(".lugarToque").forEach((g) => {
+  const marcar = () => g.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === aj.lugarToque)));
+  g.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; aj.lugarToque = b.dataset.v; guardar("extras", aj); marcar(); aplicarAjustes(); });
+  marcar();
+});
+function aplicarAjustes() {
+  $("teclas").hidden = !aj.teclas || !cancha; $("mini").hidden = !aj.mini || !cancha; $("fps").hidden = !aj.fps;
+  $("filaToque").hidden = !aj.ultimoToque;
+  const t = $("ultToque"); t.hidden = !aj.ultimoToque || !cancha; t.className = "ult-toque l-" + aj.lugarToque;
+}
 
 // ---------- estado ----------
 // Entrenar corre Haxball de verdad adentro de esta página: el motor (física) y el dibujador de Haxball (los mismos que
@@ -280,22 +306,49 @@ function extrapolarComoCliente(ms) {
   const H = cuadroHost(performance.now());
   const confirmado = Math.max(0, H - mitad);              // lo último que te llegó del host
   pendientes = pendientes.filter((q) => q.f > confirmado - 16);
-  const destino = confirmado + Math.max(-12, Math.min(120, (ms || 0) * CPS));
+  let destino = confirmado + Math.max(-12, Math.min(120, (ms || 0) * CPS));
+  // sin «predicción en cada frame» se calcula una vez por tick del juego (como Haxball) y se repite hasta el siguiente
+  if (!aj.cadaFrame) { destino = Math.floor(destino); if (vista && vistaClave === destino) return vista; vistaClave = destino; }
   const base = fotoDelCuadro(Math.floor(Math.min(destino, confirmado)));
   if (!base) return sala.state;
   const e = base.s.copy(), q0 = e.players.find((x) => x.id === YO);
   // rivales sin saltos: en lo que se adelanta, los demás siguen con su velocidad (sin la última tecla que llegó)
   if (aj.sinSaltos && pasosSinSaltos(destino - base.f)) for (const q of e.players) if (q.id !== YO && q.disc) q.input = 0;
-  let f = base.f, i = 0;
+  let f = base.f, i = 0, kTecla = q0 ? q0.input : 0, sinConfirmar = false;
   while (i < pendientes.length && pendientes[i].f < base.f) i++;
+  falseoVisto = false;
   const pasos = Math.min(120, destino - f);
   for (let n = 0; n < pasos; ) {
     // ocultar falseo: tu patada todavía no confirmada no mueve la pelota en pantalla
-    while (i < pendientes.length && pendientes[i].f <= f) { if (q0) q0.input = aj.ocultarFalseo ? pendientes[i].k & ~16 : pendientes[i].k; i++; }
+    while (i < pendientes.length && pendientes[i].f <= f) { kTecla = pendientes[i].k; sinConfirmar = pendientes[i].f > confirmado; i++; }
+    // ocultar/avisar falseo: una patada que el host todavía no confirmó y que en tu pantalla mueve la pelota, pero que
+    // en el host no va a contar porque otro jugador está encima de la pelota (la toca antes o al mismo tiempo)
+    if (q0) {
+      q0.input = kTecla;
+      if ((kTecla & 16) && sinConfirmar && (aj.ocultarFalseo || aj.avisarFalseo) && !vaAContar(e, q0)) {
+        if (aj.ocultarFalseo) q0.input = kTecla & ~16;
+        if (aj.avisarFalseo) falseoVisto = true;
+      }
+    }
     const paso = Math.min(1, pasos - n); e.nM(paso); n += paso; f += paso;
   }
   vista = e;
+  if (falseoVisto) avisarFalseo();
   return e;
+}
+let vistaClave = null, falseoVisto = false, avisoHasta = 0;
+const RANGO_PATADA = 4; // kickingDistance de las canchas de Haxball
+function vaAContar(e, yo) {
+  const b = e.gameState?.physicsState?.discs?.[0], d = yo.disc;
+  if (!b || !d) return true;
+  const mio = Math.hypot(d.pos.x - b.pos.x, d.pos.y - b.pos.y) - d.radius - b.radius;
+  if (mio > RANGO_PATADA) return true; // fuera de rango no mueve la pelota ni acá ni en el host: no hay falseo
+  // otro jugador pegado a la pelota: puede tocarla antes en el host y la patada no cuenta como la ves
+  return !e.players.some((q) => q.id !== YO && q.disc && Math.hypot(q.disc.pos.x - b.pos.x, q.disc.pos.y - b.pos.y) - q.disc.radius - b.radius < Math.min(mio, 1) + 1.5);
+}
+function avisarFalseo() {
+  const ahora = performance.now(); if (ahora < avisoHasta) return; avisoHasta = ahora + 450;
+  const a = $("avisoFalseo"); a.classList.add("ve"); requestAnimationFrame(() => setTimeout(() => a.classList.remove("ve"), 120));
 }
 const pasosSinSaltos = (n) => n > 0.5; // solo hace falta cuando hay algo que adelantar
 function mandarTeclas() {
@@ -469,7 +522,7 @@ function comoJugamos() {
   return d.length ? `Comparado con las recs de River: ${d.join(", ")}.` : `Se jugó muy parecido a las recs de River (diferencia ${lejos.toFixed(1)}).`;
 }
 async function empezar() {
-  cuadrosEstilo = [];
+  cuadrosEstilo = []; vistaClave = null;
   $("velo").hidden = true; terminado = false; pausa = false; estela.length = 0; ultimoToque = 0;
   try {
     if (!recursos) recursos = await puente.recursos();
@@ -607,6 +660,11 @@ function extras() {
       const a = i / pts.length; cctx.strokeStyle = `rgba(255,255,255,${a * 0.3})`; cctx.lineWidth = 10 * a * r; cctx.lineCap = "round";
       cctx.beginPath(); cctx.moveTo(pts[i - 1][0], pts[i - 1][1]); cctx.lineTo(pts[i][0], pts[i][1]); cctx.stroke();
     }
+  }
+  if (aj.ultimoToque) {
+    const q = ultimoToque && (vista || sala.state).players.find((x) => x.id === ultimoToque), eq = q?.team?.id || 0;
+    const sp = $("ultToque").firstElementChild, c = eq === 1 ? "#e30613" : eq === 2 ? "#3b6fd8" : "#888";
+    if (sp.dataset.c !== c) { sp.dataset.c = c; sp.style.background = c; }
   }
   if (aj.toque && ultimoToque) {
     const q = (vista || sala.state).players.find((x) => x.id === ultimoToque);

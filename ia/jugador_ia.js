@@ -231,12 +231,22 @@
       const nuestro = c.saca === eq;
       const conRol = (r) => mios.filter((q) => (puestos.get(q.id) || [])[0] === r).sort((a, z) => Math.hypot(a.x, a.y) - Math.hypot(z.x, z.y));
       const frac = (((c.goles || 0) + 1) * 0.6180339) % 1; // el mismo sorteo para todo el equipo
-      const modoMedio = nuestro && frac < P.saqueMedio && conRol("med").length > 0 && conRol("del").length > 0;
-      const sacador = nuestro ? (modoMedio ? conRol("med")[0] : conRol("del")[0] || conRol("med")[0] || mios.slice().sort((a, z) => Math.hypot(a.x - b[0], a.y - b[1]) - Math.hypot(z.x - b[0], z.y - b[1]))[0]) : null;
+      // saca un volante para que pique el 9 solo si el 9 está cerca del medio (si el 9 sos vos y estás lejos, no)
+      const nueve0 = conRol("del")[0];
+      const modoMedio = nuestro && frac < P.saqueMedio && conRol("med").length > 0 && !!nueve0 && Math.hypot(nueve0.x - b[0], nueve0.y - b[1]) < 220;
+      let sacador = nuestro ? (modoMedio ? conRol("med")[0] : conRol("del")[0] || conRol("med")[0] || mios.slice().sort((a, z) => Math.hypot(a.x - b[0], a.y - b[1]) - Math.hypot(z.x - b[0], z.y - b[1]))[0]) : null;
+      // si al que le toca sacar no va (por ejemplo vos, que estás de arquero), a los 2 s saca el que esté más cerca
+      // (salvo que hayas dicho «go»: ahí te esperan)
+      let reemplazo = false;
+      if (sacador && esperaSaque > 120 && Math.hypot(sacador.x - b[0], sacador.y - b[1]) > 90 && !activa(ordenes.go)) {
+        sacador = mios.slice().sort((a, z) => Math.hypot(a.x - b[0], a.y - b[1]) - Math.hypot(z.x - b[0], z.y - b[1]))[0];
+        reemplazo = true;
+      }
       const nueve = conRol("del")[0];
       if (sacador && sacador.id === pid && !(activa(ordenes.go) && ordenes.go.id !== pid)) {
         const listos = esperaSaque > P.saqueEspera;
-        if (modoMedio && nueve) return conducir(yo, b, nueve.x + 170, nueve.y * 0.6, listos);  // se la tira adelante al 9
+        if (reemplazo) return listos ? conducir(yo, b, b[0] + 200, b[1], false) : [...irA(yo, b[0] - campo.rJug - campo.rPel - 6, b[1], 8), false]; // la lleva él
+        if (modoMedio && nueve) return conducir(yo, b, Math.max(nueve.x + 170, b[0] + 120), nueve.y * 0.6, listos);  // se la tira adelante al 9
         const atras = mios.filter((q) => q.id !== pid).sort((a, z) => Math.hypot(a.x - b[0], a.y - b[1]) - Math.hypot(z.x - b[0], z.y - b[1]))[0];
         if (!listos) return [...irA(yo, b[0] - campo.rJug - campo.rPel - 6, b[1], 8), false];
         const frac2 = (((c.goles || 0) + 1) * 0.7548776) % 1;
@@ -247,6 +257,7 @@
       let tx = Math.min(puesto[1] * L * 0.8, -campo.rJug - 8), ty = puesto[2] * H * 0.7;
       if (nuestro && modoMedio && nueve && nueve.id === pid) { tx = -campo.rJug - 10; ty = (puesto[2] || 0.35) * H * 0.45 || 90; }
       if (!nuestro) tx = Math.min(tx, -Math.max(90, L * 0.12));
+      else if (!(modoMedio && nueve && nueve.id === pid)) tx = Math.min(tx, -70); // que no tape al que saca
       return [...irA(yo, tx, ty, 25), false];
     }
 

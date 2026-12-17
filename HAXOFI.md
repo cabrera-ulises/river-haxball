@@ -39,12 +39,12 @@ dibuja lo suyo arriba o abajo de la cancha.
 | Invertir arriba / abajo | ⬜ | |
 | Halo propio, color del halo | ⬜ | |
 | Tamaño de las flechas (fuera de pantalla) | ⬜ | |
-| Último toque (+ posición) | 🟡 | en Entrenar |
+| Último toque (+ posición) | 🟡 | en Entrenar: cartel con el color del equipo que la tocó último, en 6 lugares (como HaxOfi); el aro es otra opción. En salas falta |
 | Mostrar indicadores de chat | ✅ | |
 | Colores de camiseta (árbitro de Real Futsal) | ⬜ | |
-| Ocultar falseo | 🟡 | en Entrenar: tu patada mueve la pelota recién cuando el host la cuenta; en salas falta |
+| Ocultar falseo | 🟡 | en Entrenar: la pelota no se mueve en tu pantalla cuando la patada no le va a contar al host (otro jugador encima de la pelota); en salas falta |
 | Rivales sin saltos | 🟡 | en Entrenar; en salas falta (parche de la extrapolación) |
-| Predicción en cada frame | 🟡 | en Entrenar ya es así; en salas falta (parche) |
+| Predicción en cada frame | 🟡 | en Entrenar es opción (prendida: cada frame; apagada: una vez por tick como Haxball); en salas falta (parche) |
 
 ## Cámara
 | Opción | | Notas |
@@ -68,7 +68,7 @@ dibuja lo suyo arriba o abajo de la cancha.
 | Color, aplicar a todas | ⬜ | |
 | Patrón (sin patrón, clásica, estrellas, imagen propia) | ⬜ | |
 | Borde de la pelota, pelota en 3D | ⬜ | |
-| Avisar falseo (borde rojo) | 🟡 | en Entrenar |
+| Avisar falseo (borde rojo) | 🟡 | en Entrenar: borde rojo cuando una patada tuya no va a contar; en salas falta |
 
 ## Minimapa
 | Mostrar, tamaño, zoom, seguir la pelota, rotación/espejo, minimalista, opacidad, refresco, posición | 🟡 | en Entrenar; en salas falta |
