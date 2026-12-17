@@ -1,7 +1,7 @@
 // Entender lo que le decís a la IA en el chat de Entrenar ("pasala más", "no vayan todos a la pelota"...) y pasarlo a
 // cambios en sus números. Sin internet ni IA de texto: reglas con las palabras que se usan en el club.
 (function (raiz) {
-  const RANGO = { separa: [0, 2], banda: [0, 1], cortina: [0, 1], escalona: [0, 1], pasaAtras: [0, 1], primera: [0, 1], marca: [0, 1], aguanta: [0, 1], achica: [0, 1], tiro: [120, 650], pase: [0, 1], presion: [20, 160], apoyo: [0, 2], adelanta: [0, 1], cierra: [0, 1], arquero: [0.01, 0.2],
+  const RANGO = { separa: [0, 2], seguro: [0, 1], fino: [0, 1], revienta: [0, 1], cerca: [0, 1], banda: [0, 1], cortina: [0, 1], escalona: [0, 1], pasaAtras: [0, 1], primera: [0, 1], marca: [0, 1], aguanta: [0, 1], achica: [0, 1], tiro: [120, 650], pase: [0, 1], presion: [20, 160], apoyo: [0, 2], adelanta: [0, 1], cierra: [0, 1], arquero: [0.01, 0.2],
     sale: [0.05, 0.45], despeje: [0, 0.45], fondo: [40, 300], saqueMedio: [0, 1], saqueAtras: [0, 1], muestra: [0, 2], rota: [0, 1], alinear: [0.5, 0.98], palo: [-1, 1], angulo: [0.02, 0.4] };
   const sin = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const menos = /\b(menos|no tanto|dej[ae]n? de|nunca|no\b)/;
@@ -28,7 +28,7 @@
     [/gambet|encar|lujo|regat/, { pase: -0.12 }, { pase: 0.12 }, ["Van a encarar más y pasar un poco menos.", "Van a gambetear menos y soltarla antes."]],
     [/de lejos|desde lejos|larga distancia/, { tiro: 70 }, { tiro: -70 }, ["Van a tirar desde más lejos.", "Van a tirar solo de cerca."]],
     [/de cerca|mas cerca|acerc.*tir|entrar al area/, { tiro: -70 }, { tiro: 70 }, ["Van a buscar tirar más de cerca.", "Van a tirar desde más lejos."]],
-    [/(?<!(?:se|te) )tir(?:[ae]n?|[aá])\b|pate|remat|defin|al arco/, { tiro: 50, alinear: -0.04 }, { tiro: -50 }, ["Van a tirar más al arco.", "Van a tirar menos y buscar mejor la jugada."]],
+    [/(?<!(?:se|te) )tir(?:[ae]n?|[aá]s?|ar)\b|pate|remat|defin|al arco/, { tiro: 50, alinear: -0.04 }, { tiro: -50 }, ["Van a tirar más al arco.", "Van a tirar menos y buscar mejor la jugada."]],
     [/centr/, { fondo: 40 }, { fondo: -40 }, ["Van a tirar el centro atrás antes, desde más lejos del fondo.", "Van a llegar más al fondo antes de centrar."]],
     [/despej|revent|sacala|sacarla|sin riesgo/, { despeje: 0.08 }, { despeje: -0.08 }, ["Atrás la van a sacar más rápido, sin riesgo.", "Atrás van a intentar salir jugando más."]],
     [/presion|apret|vayan a buscar|recuper|encima/, { presion: 20, apoyo: 0.3 }, { presion: -20, apoyo: -0.3 }, ["Van a presionar más arriba.", "Van a presionar menos y esperar."]],
@@ -36,7 +36,9 @@
     [/baj[ae]n|bajar|(?<!para )atr[aá]s|defend|cuid|replieg|cierr/, { cierra: 0.15, adelanta: -0.08 }, { cierra: -0.15 }, ["Van a bajar y cerrar más cuando no la tienen.", "Van a cerrar menos atrás."]],
   ];
   function entender(texto) {
-    const t = sin(texto || ""), cambios = {}, respuestas = [];
+    // «por qué no pasás» / «xq no tirás» pide hacerlo más: ese «no» no niega
+    const t = sin(texto || "").replace(/^(por ?que|porque|xq|pq|por q) no /, ""), cambios = {}, respuestas = [];
+    if (/no (tires|tiren|tirar|patees) de (lejos|tan lejos)/.test(t)) return { cambios: { tiro: -70 }, respuestas: ["Van a tirar solo de cerca."], quien: "compañeros", entendido: true };
     for (const [re, mas, men, frases, especial] of REGLAS) {
       const m = t.match(re);
       if (!m) continue;
@@ -60,9 +62,39 @@
   // devuelve { orden, segundos, cambios, respuesta } o null si no es nada de esto
   // quien: quién contesta ("compañeros", o "rivales" si se lo dijiste al que te la hizo / al que le hiciste el ole)
   function orden(texto, azar = Math.random) {
-    const t = sin(texto || "").trim().replace(/([a-z])\1+/g, "$1"); // «oleee», «zzzz», «toooca», «gooo»
+    const t = sin(texto || "").trim().replace(/([a-z])\1{2,}/g, "$1").replace(/^(ole|oso)e$/, "$1").replace(/^zz$/, "z"); // «oleee», «zzzz», «toooca», «gooo» (la «rr» y la «ll» quedan)
     const r = (l) => uno(l, azar);
     if (/^(q+|que|\?+|ke)$/.test(t)) return { respuesta: r(["¿qué?", "q pasó?", "qué cosa", "?"]) };
+    // ---- frases específicas primero (si no, las agarra una regla general y contesta cualquier cosa) ----
+    if (/^(hola|buenas|wenas|que onda|q onda|como andas|como va|todo bien|holis)\b/.test(t)) return { respuesta: r(["buenas", "todo bien, vos?", "qué onda", "bien bien", "wenas"]) };
+    if (/^(q|que) pasa\??$|^q pasó|^que paso/.test(t)) return { respuesta: r(["nada", "?", "todo bien", "nada jaja"]) };
+    if (/^(no pasa nada|tranqui+ (que )?no pasa nada|todo bien|ya fue|no importa)\b/.test(t)) return { respuesta: r(["gracias", "dale", "vamos que la damos vuelta", "ok"]) };
+    if (/^(error m[ií]o|fue mi culpa|culpa m[ií]a|mala m[ií]a|perdon|perdón)\b/.test(t)) return { respuesta: r(["tranqui", "todo bien", "no pasa nada", "ya fue"]) };
+    if (/^(vamos( river)?|dale que se puede|vamos que se puede|vamo)\b/.test(t)) return { respuesta: r(["vamoos", "dale que la damos vuelta", "vamos river", "aguante"]) };
+    if (/(sos un )?bot\b|parec[eé]s un bot/.test(t) && !/con/.test(t)) return { respuesta: r(["bot vos jaja", "jaja tranqui", "uh bueno", "ahora vas a ver"]) };
+    // devolución de la pared: «volvé con la pared», «devolvela», «volvela», «devolveme»
+    if (/devol(v[eé]|vela|veme|ve la)|^volvela|^volve(la)? con la pared|dame la pared|la pared!*$/.test(t)) return { orden: "pasame", segundos: 3, respuesta: r(["ahí te la devuelvo", "tomá", "va de vuelta", "tuya"]) };
+    // «volvé», «bajá», «cubrime»: el compañero baja a ayudar atrás
+    if (/^(volv[eé]+|vuelvan|baj[aá]+|bajen|baja a ayudar|ayud[aá] atr[aá]s|cubrime|marc[aá] atr[aá]s|volv[eé] a marcar)!*$|volv[eé] (a defender|atr[aá]s|que nos (la )?llegan)/.test(t)) return { orden: "volve", segundos: 4, respuesta: r(["vuelvo", "ahí bajo", "voy atrás", "ya vuelvo"]) };
+    if (/^(quedate|no (subas|te vayas|vayas)|quedate ah[ií]|quedate atr[aá]s)!*$/.test(t)) return { cambios: { adelanta: -0.06 }, respuesta: r(["me quedo", "ok, me quedo acá", "dale, no subo"]) };
+    // corré / buscala / hacete cargo: el que está más cerca va a la pelota
+    if (/^(corr[eé]+|corr[eé] la (bocha|pelota)|buscala|and[aá] a buscarla|and[aá] a buscar|hacete cargo|ganala|anda vos|presion[aá]la|apret[aá]lo)!*$/.test(t)) return { orden: "anda", segundos: 3, respuesta: r(["voy", "ahí voy", "voy voy", "la busco"]) };
+    // reproche de un pase: «a dónde la mandabas», «a dónde la tirás»
+    if (/a ?d[oó]nde (la )?(mandabas|mand[aá]s|mandaste|tiras|tiraste|tir[aá]s|pas[aá]s|pasaste|la tir)|q(ue)? pase (es ese|fue ese)|pase al pedo/.test(t)) return { cambios: { seguro: 0.08, fino: 0.08 }, respuesta: r(["mb, se me fue", "uh la mandé mal", "perdón, salió larga", "la erré, mb"]) };
+    if (/^(era|ten[ií]as que pasarla|era pase|pasala|era) (al|a) (9|nueve|10|diez|medio|del|delantero|de arriba|otro|costado)|estaba solo|estaba libre|no lo viste/.test(t)) return { cambios: { pase: 0.08 }, respuesta: r(["uh sí, no lo vi", "tenés razón", "mb, no lo vi", "la próxima se la doy"]) };
+    // marca: «guarda con la marca», «marquen bien»
+    if (/guarda con la marca|ojo con la marca|marquen bien|marc[aá] bien|tom[aá] la marca|tomen la marca|sueltan la marca|no lo sueltes/.test(t)) return { cambios: { marca: 0.25 }, respuesta: r(["ok, lo marco bien", "dale, no lo suelto", "uh sí, ahí lo tomo", "marco bien"]) };
+    // jugá atrás: tocarla para atrás (no replegarse)
+    if (/^(jug[aá]|jugala|toc[aá]|tocala|pas[aá]la|dala|largala) (para )?atr[aá]s|^atr[aá]s!*$|^para atr[aá]s/.test(t)) return { orden: "toca", segundos: 2, cambios: { pasaAtras: 0.15 }, respuesta: r(["ok, la toco atrás", "va para atrás", "ahí la juego atrás", "dale, atrás"]) };
+    // cuidar la pelota / revolearla
+    if (/no la pierdas|cuidala|cuiden la pelota|no la revientes|no la regales|tenela|tenganla|posesi[oó]n/.test(t)) return { cambios: { seguro: 0.12, revienta: -0.2 }, respuesta: r(["la cuido", "ok, no la regalo", "tranqui que la tengo", "dale, la tenemos"]) };
+    if (/^(revoleala|revole[aá]|revent[aá]la|sac[aá]la (lejos|de ah[ií])|rifala|a la tribuna)!*$/.test(t)) return { cambios: { revienta: 0.15, despeje: 0.06 }, respuesta: r(["la revoleo", "afuera", "ok, sin riesgo", "va lejos"]) };
+    if (/^(r[aá]pido|toc[aá] r[aá]pido|un toque|uno toque|a un toque|toquen)!*$/.test(t)) return { cambios: { primera: 0.2, pase: 0.06 }, respuesta: r(["la toco rápido", "de primera", "ok, un toque", "va rápido"]) };
+    if (/^(sal[ií]+|sal[ií] arquero|achic[aá]|sal[ií] a cerrar)!*$/.test(t)) return { cambios: { achica: 0.25, sale: 0.06 }, respuesta: r(["salgo", "achico", "ok, salgo a cerrar", "voy"]) };
+    if (/^(tirate|tir[aá]te|metele|entrale|and[aá] al piso)!*$/.test(t)) return { cambios: { aguanta: -0.25 }, respuesta: r(["voy", "me tiro", "ahí voy", "la voy a buscar"]) };
+    if (/^cerr[aá]+!*$|^cerr[aá] (atr[aá]s|el medio|abajo)/.test(t)) return { cambios: { cierra: 0.15 }, respuesta: r(["cierro", "ok, cierro atrás", "ahí cierro"]) };
+    if (/^(centro|tir[aá] el centro|cent[rr][aá]|metela al [aá]rea|al [aá]rea)!*$/.test(t)) return { cambios: { fondo: 40 }, respuesta: r(["tiro el centro", "va al área", "ok, centro", "la meto al área"]) };
+    if (/^(ah[ií]+|ahi ahi)!*$/.test(t)) return { orden: "pasame", segundos: 2, respuesta: r(["va", "ahí", "tomá"]) };
     // lo más dicho en el chat de las recs del club (q, 1, x, nt, z, lag, 9, mb, go, ez, ole, rf, «jueguen simple»…)
     if (/^(acercate|vení|veni|acerca|aca cerca|ven)!*$/.test(t)) return { orden: "mostrate", segundos: 3, respuesta: r(["voy", "ahí voy", "dale"]) };
     if (/no teng[oa]? pase|no tengo a quien|nadie se muestra|muestrense/.test(t)) return { orden: "mostrate", segundos: 4, cambios: { muestra: 0.2 }, respuesta: r(["ahí me muestro", "uh sí, voy", "mb, me abro"]) };
@@ -102,7 +134,7 @@
       return { cambios: { palo: 0.7 }, respuesta: r(["uh sí, segundo palo", "ok, cruzada", "la próxima al 2do"]) };
     if (/\bera al arco\b|era tiro|ten[ií]as que (tirar|patear)|por qu[eé] no (tiraste|pateaste)|era pa(ra)? (tirar|patear)/.test(t))
       return { cambios: { tiro: 60, angulo: -0.02 }, respuesta: r(["uh sí, era al arco", "tenés razón, tenía que patear", "mb, la próxima le pego"]) };
-    if (/^peg[aá]le|^pate[aá]|^tir[aá](la)?\b|^dale que es tuya|^al arco/.test(t))
+    if (/^(peg[aá]le|pate[aá](la)?|tir[aá](la)?|tira|dale que es tuya|al arco|met[eé]la|definí|defin[ií])!*$/.test(t))
       return { orden: "tira", segundos: 2, respuesta: r(["ahí va", "le pego", "va", "toma"]) };
     if (/\bego\b|egois|morf[oó]n|morf[aá]s|comil[oó]n|no la pas[aá]s|chup[aá]s/.test(t))
       return { cambios: { pase: 0.15 }, respuesta: r(["uh perdón jaja", "ok la largo antes", "mb, la suelto", "jaja bueno"]) };

@@ -141,6 +141,7 @@
     salir: 0.5,       // en el propio tercio y apurados: cuánto intentan salir jugando (con pase seguro) en vez de despejar
     apunta: 1,        // 1 = apunta a donde va a estar la pelota al patearla (pases más precisos)
     revienta: 0,      // apurado y sin pase: cuánto la sacan para adelante igual en vez de protegerla
+    cerca: 0.75,      // con la pelota nuestra, cuánto se acerca a mostrarse el compañero más cerca del que la lleva
     seguro: 0.6,      // cuánto margen piden para pasar (0 = se arriesgan, 1 = solo pases que llegan seguro) y cuánto apuntan
     pared: 0.5,       // después de pasarla, cuánto siguen corriendo al espacio para la devolución
     banda: 0.5,       // pegado a la banda y apurado: cada cuánto la tira contra la pared para pasar al defensor
@@ -331,6 +332,7 @@
     }
     // el que pasa sigue para la devolución (pared): pid -> cuántas decisiones le quedan
     const devolucion = new Map();
+    const traba = new Map(), ladoRodeo = new Map(); // 50/50 trabados y lado por el que rodea la pelota
     // ¿la pelota va derecho a nuestro arco? devuelve el punto del camino donde cada uno la puede cortar
     function caminoAlArco(b) {
       if (b[2] > -2.2) return null;                       // no viene rápido para nuestro lado
@@ -462,7 +464,12 @@
       }
       // el resto: de a pares jugador-lugar, primero los más cercanos (con preferencia por el propio)
       const pares = [];
-      jug.forEach((q) => libres.forEach((L2, i) => pares.push([Math.hypot(q.x - L2.pos[0], q.y - L2.pos[1]) * P.rota + (L2.dueño === q.id ? 0 : 60 + (1 - P.rota) * 2000), q.id, i])));
+      // rotar sí, pero entre líneas vecinas: un defensor no se va de 9 (un 9 puede bajar a volante, no a defensor)
+      const LINEA = { arq: 0, def: 1, med: 2, del: 3 };
+      const salto = (q, L2) => { const a = LINEA[(puestos.get(q.id) || ["med"])[0]] ?? 2, z = LINEA[L2.rol] ?? 2; return z - a; };
+      jug.forEach((q) => libres.forEach((L2, i) => { const j = salto(q, L2);
+        pares.push([Math.hypot(q.x - L2.pos[0], q.y - L2.pos[1]) * P.rota + (L2.dueño === q.id ? 0 : 60 + (1 - P.rota) * 2000)
+          + (Math.abs(j) >= 2 ? 6000 : j === 1 ? 90 : j === -1 ? 40 : 0), q.id, i]); }));
       pares.sort((a, z) => a[0] - z[0]);
       const usados = new Set();
       for (const [, id, i] of pares) { if (m.has(id) || usados.has(i)) continue; m.set(id, libres[i].pos); usados.add(i); }
@@ -596,6 +603,20 @@
             return codificar([mx, my, dB < alcance + 1], s);
           }
         }
+        // 50/50: pelota quieta entre yo y un rival. Si sigue trabada, la toco ya (si no sale para mi arco) en vez de
+        // temblar al lado esperando el ángulo perfecto
+        const trabada = dB < alcance + 3 && Math.hypot(b[2], b[3]) < 1.6 && suyos.some((q) => dist(q, b[0], b[1]) < alcance + 6);
+        const tr = (traba.get(pid) || 0) + (trabada ? 1 : -traba.get(pid) || 0);
+        traba.set(pid, trabada ? tr : 0);
+        if (trabada && tr > 12) {
+          const kx0 = (b[0] - yo.x) / (dB || 1);
+          // empujo hacia la pelota (y un poco hacia adelante) y pateo si no va para mi arco
+          [mx, my] = irA(yo, b[0] + 12, b[1], 2);
+          if (kx0 > -0.25 || tr > 40) { intenciones.set(pid, { quiero: "destrabar", x: b[0] * s, y: b[1] }); return codificar([mx, my, true], s); }
+          // si apunta a mi arco, me corro de costado para patear desde el otro lado
+          [mx, my] = irA(yo, b[0] - 25, b[1] + (yo.y > b[1] ? 20 : -20), 2);
+          return codificar([mx, my, false], s);
+        }
         // ponerse detrás de la pelota mirando hacia (ax, ay). Cerca de la pelota se apunta a donde va a estar cuando la
         // toque (no 20 cuadros después): si no, la patada sale torcida
         const pc = dB < 90 && P.apunta > 0 ? prever(b, Math.min(P.previsor, dB / 2.6)) : pel;
@@ -607,7 +628,10 @@
         let tx = px, ty = py;
         if (rel > -0.2 && dB < atras + 40) {
           // estoy adelante de la pelota: la rodeo por el costado
-          const lado = (yo.x - b[0]) * -uy + (yo.y - b[1]) * ux > 0 ? 1 : -1;
+          // el lado por el que la rodeo no cambia a cada cuadro (si no, tiembla al lado de la pelota)
+          let lado = (yo.x - b[0]) * -uy + (yo.y - b[1]) * ux > 0 ? 1 : -1;
+          const lp = ladoRodeo.get(pid);
+          if (lp && lp.lado !== lado && lp.cuenta < 20) { lado = lp.lado; lp.cuenta++; } else ladoRodeo.set(pid, { lado, cuenta: 0 });
           tx = b[0] - ux * atras * 0.6 + -uy * lado * (atras + 6);
           ty = b[1] - uy * atras * 0.6 + ux * lado * (atras + 6);
         } else if (dist(yo, px, py) < 14 || (rel < -0.6 && dB < atras + 12)) {
@@ -653,6 +677,31 @@
         // sin la pelota: los lugares de la formación se mueven con la pelota y se reparten entre los que no van a ella
         const [tx0, ty0, rolLugar] = miLugar(c, pid, eq, b, mios, suyos, tenemos, ordenMios);
         let tx = tx0, ty = ty0;
+        // «volvé»: los que quedaron adelante de la pelota bajan a ayudar (entre la pelota y nuestro arco)
+        const vuelve = activa(ordenes.volve) && rolLugar !== "arq" && yo.x > b[0] - 40;
+        if (vuelve) { tx = Math.min(tx, b[0] - 110); ty = ty * 0.5 + b[1] * 0.5; }
+        // apoyo cercano: con la pelota nuestra, el compañero más cerca del que la lleva (dos si somos 4 o más) se muestra
+        // cerca, con la línea de pase limpia, en vez de irse a su lugar lejos (aunque el que la lleva "ocupe" su puesto)
+        if (tenemos && P.cerca > 0 && rolLugar !== "arq" && !vuelve) {
+          const lleva = ordenMios[0];
+          const apoyos = mios.filter((q) => q.id !== lleva.id && (puestos.get(q.id) || [])[0] !== "arq")
+            .sort((a, z) => dist(a, lleva.x, lleva.y) - dist(z, lleva.x, lleva.y)).slice(0, mios.length >= 4 ? 2 : 1);
+          const k = apoyos.findIndex((q) => q.id === pid);
+          if (k >= 0 && dist(yo, lleva.x, lleva.y) < 320) {
+            let mejorP = null, vmax = -Infinity;
+            for (let a = -110; a <= 110; a += 22) {
+              for (const r of [95, 135]) {
+                const ang = (a * Math.PI) / 180, px = clamp(b[0] + Math.cos(ang) * r, -L + 40, L - 40), py = clamp(b[1] + Math.sin(ang) * r, -H + 20, H - 20);
+                const linea = margenCamino(b, px, py, suyos);
+                const solo = Math.min(...suyos.map((q) => dist(q, px, py)), 200);
+                const otro = apoyos.find((q) => q.id !== pid), choca = otro ? Math.max(0, 90 - dist(otro, px, py)) : 0;
+                const v = Math.min(linea, 20) * 4 + solo * 0.5 + (px - b[0]) * 0.25 - dist(yo, px, py) * 0.35 - choca * 2 - (k === 1 ? Math.abs(a) < 30 ? 30 : 0 : 0);
+                if (v > vmax) { vmax = v; mejorP = [px, py]; }
+              }
+            }
+            if (mejorP) { tx = tx * (1 - P.cerca) + mejorP[0] * P.cerca; ty = ty * (1 - P.cerca) + mejorP[1] * P.cerca; }
+          }
+        }
         // pared: acabo de pasarla → sigo corriendo al espacio adelante para que me la devuelvan
         const dv = devolucion.get(pid);
         if (dv && dv.quedan-- > 0 && tenemos && rolLugar !== "arq" && P.pared > 0) {
