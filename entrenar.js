@@ -10,7 +10,7 @@ const { crearPartido } = require("./entrenar_motor");
 
 const PASO = 1000 / 60;
 let vista = null, partido = null, reloj = null, teclas = 0, pausado = false;
-let ctx = { ventana: () => null, alCambiar: () => {}, perfil: () => ({}), haxball: async () => null };
+let ctx = { ventana: () => null, alCambiar: () => {}, perfil: () => ({}), haxball: async () => null, archivosHaxball: async () => null };
 let retraso = 0, entradas = []; // ping simulado: tus teclas llegan tarde, como en una sala de verdad
 let cosas = null; // el núcleo de Haxball, la IA, el modelo y la cancha (se cargan la primera vez)
 
@@ -144,6 +144,7 @@ function registrar(opciones) {
     const { modelo, canchaTexto } = cargar();
     return { modelo, cancha: canchaTexto, perfil: ctx.perfil() || {} };
   });
+  ipcMain.handle("entrenar-archivos-haxball", async (e) => (deLaVista(e) ? await ctx.archivosHaxball().catch(() => null) : null));
   // tus teclas y tu extrapolación de Haxball, para jugar igual que en las salas
   ipcMain.handle("entrenar-preferencias", async (e) => (deLaVista(e) ? (await ctx.haxball().catch(() => null)) : null));
   ipcMain.on("entrenar-pausa", (e, si) => { if (deLaVista(e)) { pausado = !!si; if (si) teclas = 0; } });

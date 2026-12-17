@@ -117,10 +117,10 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
         <button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></div></div>
       <div class="fila"><label>Ping simulado</label><div class="chips" data-op="ping">
         <button data-v="0">Sin lag</button><button data-v="50">50 ms</button><button data-v="100">100 ms</button><button data-v="150">150 ms</button></div></div>
-      <div class="fila"><label>Extrapolación</label><div class="rango"><input type="range" id="ext" min="-200" max="400" step="5" aria-label="Extrapolación"><b id="extVer">0 ms</b></div></div>
+      <div class="fila"><label title="Adelanta lo que ves para compensar el ping. Sin ping simulado, dejala en 0.">Extrapolación</label><div class="rango"><input type="range" id="ext" min="-200" max="400" step="5" aria-label="Extrapolación"><b id="extVer">0 ms</b></div></div>
       <div class="fila"><label>En la cancha</label><div class="opciones">
         <label><input type="checkbox" data-aj="estela"> Estela de la pelota</label>
-        <label><input type="checkbox" data-aj="toque"> Quién la tocó último</label>
+        <label><input type="checkbox" data-aj="toque"> Aro en el último que la tocó</label>
         <label><input type="checkbox" data-aj="teclas"> Teclas en pantalla</label>
         <label><input type="checkbox" data-aj="mini"> Minimapa</label>
         <label><input type="checkbox" data-aj="fps"> FPS</label>
@@ -145,8 +145,8 @@ const $ = (id) => document.getElementById(id);
 const leer = (k, d) => { try { const v = JSON.parse(localStorage.getItem("entrenar." + k)); return v == null ? d : v; } catch { return d; } };
 const guardar = (k, v) => { try { localStorage.setItem("entrenar." + k, JSON.stringify(v)); } catch {} };
 
-const op = { formato: leer("formato", 5), nivel: leer("nivel", 3), minutos: leer("minutos", 3), ping: leer("ping", 0), ext: leer("ext", null) };
-const aj = { estela: true, toque: true, teclas: true, mini: true, fps: false, nombres: true, ...leer("ajustes", {}) };
+const op = { formato: leer("formato", 5), nivel: leer("nivel", 3), minutos: leer("minutos", 3), ping: leer("ping", 0), ext: leer("ext2", 0) };
+const aj = { estela: false, toque: false, teclas: true, mini: true, fps: false, nombres: true, ...leer("extras", {}) };
 document.querySelectorAll(".chips").forEach((g) => {
   const k = g.dataset.op;
   const marcar = () => g.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(op[k]))));
@@ -156,7 +156,7 @@ document.querySelectorAll(".chips").forEach((g) => {
 });
 document.querySelectorAll("[data-aj]").forEach((c) => {
   c.checked = !!aj[c.dataset.aj];
-  c.addEventListener("change", () => { aj[c.dataset.aj] = c.checked; guardar("ajustes", aj); aplicarAjustes(); });
+  c.addEventListener("change", () => { aj[c.dataset.aj] = c.checked; guardar("extras", aj); aplicarAjustes(); });
 });
 function aplicarAjustes() { $("teclas").hidden = !aj.teclas || !cancha; $("mini").hidden = !aj.mini || !cancha; $("fps").hidden = !aj.fps; }
 
@@ -185,12 +185,11 @@ function ponerTeclas(mapa) {
 }
 ponerTeclas(null);
 function pintarExt() { $("ext").value = op.ext ?? 0; $("extVer").textContent = `${op.ext ?? 0} ms`; if (dib) dib.extrapolation = op.ext || 0; }
-$("ext").addEventListener("input", () => { op.ext = Number($("ext").value); guardar("ext", op.ext); pintarExt(); });
+$("ext").addEventListener("input", () => { op.ext = Number($("ext").value); guardar("ext2", op.ext); pintarExt(); });
 if (puente && puente.preferencias) puente.preferencias().then((p) => {
   if (!p) return;
   ponerTeclas(p.teclas);
-  if (op.ext == null) op.ext = Number(p.extrapolacion) || 0;
-  pintarExt();
+  if (p.sonido) sonidoHx = p.sonido;
 }).catch(() => {});
 pintarExt();
 let apretadas = 0;
@@ -221,6 +220,24 @@ const boton = (txt, prim, fn) => { const b = document.createElement("button"); b
 const fila = (...hijos) => { const d = document.createElement("div"); d.className = "botones"; d.append(...hijos); return d; };
 
 // ---------- Haxball adentro de la página ----------
+let archivosHx = null, sonidoHx = { volumen: 1, juego: true, hinchada: true }, audio = null, sonidos = {};
+async function prepararArchivos() {
+  if (archivosHx) return;
+  archivosHx = (await puente.archivosHaxball?.().catch(() => null)) || {};
+  try {
+    audio = new AudioContext();
+    for (const k of ["kick", "goal", "crowd"]) if (archivosHx[k]) sonidos[k] = await audio.decodeAudioData(archivosHx[k].slice().buffer).catch(() => null);
+  } catch { /* sin sonido */ }
+  for (const k of ["grass", "concrete", "concrete2", "typing"]) {
+    if (archivosHx[k]) archivosHx[k + "Img"] = await createImageBitmap(new Blob([archivosHx[k]])).catch(() => null);
+  }
+}
+function sonar(k, vol = 1) {
+  if (!audio || !sonidos[k] || !sonidoHx.juego || (k === "crowd" && !sonidoHx.hinchada)) return;
+  const f = audio.createBufferSource(), g = audio.createGain();
+  f.buffer = sonidos[k]; g.gain.value = (sonidoHx.volumen ?? 1) * vol;
+  f.connect(g).connect(audio.destination); f.start();
+}
 function texturas() {
   // el pasto y el cemento (Haxball los dibuja con una textura que se repite); acá se hacen en el momento
   const hacer = (base, ruido) => {
@@ -229,7 +246,9 @@ function texturas() {
     for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${ruido},${Math.random() * 0.06})`; g.fillRect(Math.random() * 128, Math.random() * 128, 2, 2); }
     return c;
   };
-  return { grass: hacer("#718c5a", "0,0,0"), concrete: hacer("#6f6f72", "255,255,255"), concrete2: hacer("#5d5d60", "0,0,0"), typing: null };
+  const real = (k) => archivosHx?.[k + "Img"] || null;  // las de Haxball; si no se pudieron bajar, unas parecidas
+  return { grass: real("grass") || hacer("#718c5a", "0,0,0"), concrete: real("concrete") || hacer("#6f6f72", "255,255,255"),
+    concrete2: real("concrete2") || hacer("#5d5d60", "0,0,0"), typing: real("typing") };
 }
 function apiHaxball() {
   if (API) return API;
@@ -255,6 +274,7 @@ async function empezar() {
   $("velo").hidden = true; terminado = false; pausa = false; estela.length = 0; ultimoToque = 0;
   try {
     if (!recursos) recursos = await puente.recursos();
+    await prepararArchivos();
     cerrarSala();
     const api = apiHaxball();
     const formato = op.formato, nivel = op.nivel;
@@ -268,9 +288,9 @@ async function empezar() {
         const c = cuadroIA();
         if (c) for (const [pid, ia] of ias) sala.playerInput(ia.decidir(c, pid), pid);
       },
-      onPlayerBallKick: (id) => { ultimoToque = id; },
+      onPlayerBallKick: (id) => { ultimoToque = id; sonar("kick"); },
       onCollisionDiscVsDisc: (d1, p1, d2, p2) => { if (d1 === 0 && p2 >= 0) ultimoToque = p2; else if (d2 === 0 && p1 >= 0) ultimoToque = p1; },
-      onTeamGoal: (...a) => { try { dib?.onTeamGoal?.(...a); } catch {} festejo(a[0], ultimoToque); },
+      onTeamGoal: (...a) => { try { dib?.onTeamGoal?.(...a); } catch {} festejo(a[0], ultimoToque); sonar("goal"); sonar("crowd", 0.8); },
       onGameStart: (...a) => { try { dib?.onGameStart?.(...a); } catch {} },
       onTimeIsUp: (...a) => { try { dib?.onTimeIsUp?.(...a); } catch {} },
       onGameEnd: (...a) => { try { dib?.onGameEnd?.(...a); } catch {} setTimeout(() => alTerminar(), 1600); },
@@ -296,8 +316,16 @@ async function empezar() {
     mostrarMenu("No pudo arrancar", "Pasó esto: " + String(err && err.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ""), menuInicial);
   }
 }
+function filaExtrapolacion() {
+  const d = document.createElement("div"); d.className = "fila";
+  d.innerHTML = `<label>Extrapolación</label><div class="rango"><input type="range" min="-200" max="400" step="5" value="${op.ext || 0}" aria-label="Extrapolación"><b>${op.ext || 0} ms</b></div>`;
+  const r = d.querySelector("input"), v = d.querySelector("b");
+  r.addEventListener("input", () => { op.ext = Number(r.value); guardar("ext2", op.ext); v.textContent = `${op.ext} ms`; pintarExt(); });
+  return d;
+}
 function pausar() { pausa = true; apretadas = 0; sala?.playerInput(0, YO); sala?.setSimulationSpeed(0);
-  mostrarMenu("Pausa", "El partido está frenado.", [fila(boton("Volver a Haxball", false, salir), boton("Reiniciar", false, volverAlMenu), boton("Seguir", true, seguir))]); }
+  mostrarMenu("Pausa", "El partido está frenado. Acá podés cambiar la extrapolación.", [filaExtrapolacion(),
+    fila(boton("Volver a Haxball", false, salir), boton("Reiniciar", false, volverAlMenu), boton("Seguir", true, seguir))]); }
 function seguir() { pausa = false; sala?.setSimulationSpeed(1); $("velo").hidden = true; }
 function volverAlMenu() { jugando = false; cerrarSala(); mostrarMenu("Entrenar contra la IA", "Elegí y jugá otra.", menuInicial); }
 function salir() { cerrarSala(); puente ? puente.salir() : window.close(); }

@@ -324,13 +324,15 @@ entrenar.registrar({
     const p = (ajustes.perfiles || []).find((x) => x.id === ajustes.perfilActivo);
     return p ? { nombre: p.nombre, avatar: p.avatar } : {};
   },
-  // las teclas y la extrapolación que tenés en Haxball (si Haxball no cargó todavía, las de siempre)
+  // las teclas, la extrapolación y los sonidos que tenés en Haxball (si Haxball no cargó todavía, los de siempre)
   haxball: async () => {
     const marco = marcosHaxball()[0];
-    const crudos = marco ? await marco.executeJavaScript(`({ player_keys: localStorage.getItem("player_keys"), extrapolation: localStorage.getItem("extrapolation") })`).catch(() => null) : null;
+    const crudos = marco ? await marco.executeJavaScript(`(() => { const o = {}; for (const k of ${JSON.stringify(ajustesHaxball.CLAVES)}) o[k] = localStorage.getItem(k); return o; })()`).catch(() => null) : null;
     const v = ajustesHaxball.leer(crudos || {});
-    return { teclas: v.player_keys, extrapolacion: v.extrapolation };
+    return { teclas: v.player_keys, extrapolacion: v.extrapolation, sonido: { volumen: v.sound_volume, juego: v.sound_main, hinchada: v.sound_crowd } };
   },
+  // las imágenes y los sonidos de Haxball, de la misma carpeta de haxball.com de donde los carga el juego
+  archivosHaxball: () => archivosHaxball(),
 });
 ipcMain.on("riel-ya", (e) => { e.returnValue = 0; });  // con la barra arriba, los menús de Haxball ya quedan al medio
 ipcMain.on("completa-ya", (e) => { e.returnValue = pantallaCompleta; });
@@ -999,6 +1001,31 @@ async function leerDeHaxball() {
 // Se leen y escriben en el localStorage de haxball.com con el formato exacto de Haxball (ajustes_haxball.js) y
 // Haxball los toma al volver a cargar (si estás en una sala, antes se pregunta).
 const ajustesHaxball = require("./ajustes_haxball");
+// ---------- las texturas y los sonidos de Haxball para Entrenar ----------
+// No vienen con la app: se bajan de haxball.com (como hace el juego) la primera vez y quedan en memoria.
+const ARCHIVOS_HAXBALL = { grass: "images/grass.png", concrete: "images/concrete.png", concrete2: "images/concrete2.png", typing: "images/typing.png",
+  kick: "sounds/kick.wav", goal: "sounds/goal.wav", crowd: "sounds/crowd.ogg" };
+let archivosHx = null;
+async function carpetaJuegoHaxball() {
+  const marco = marcosHaxball().find((f) => /__cache_static__\/g\/game\.html/.test(f.url));
+  if (marco) return marco.url.replace(/game\.html.*$/, "");
+  const r = await fetch(HAXBALL).catch(() => null);
+  const html = r && r.ok ? await r.text() : "";
+  const ruta = html.match(/src="(\/[^"]*__cache_static__\/g\/)game\.html/);
+  return ruta ? "https://www.haxball.com" + ruta[1] : null;
+}
+async function archivosHaxball() {
+  if (archivosHx) return archivosHx;
+  const carpeta = await carpetaJuegoHaxball();
+  if (!carpeta) return null;
+  const out = {};
+  await Promise.all(Object.entries(ARCHIVOS_HAXBALL).map(async ([k, ruta]) => {
+    try { const r = await fetch(carpeta + ruta); if (r.ok) out[k] = new Uint8Array(await r.arrayBuffer()); } catch { /* sin ese archivo */ }
+  }));
+  if (Object.keys(out).length) archivosHx = out;
+  return out;
+}
+
 // ---------- Inicio (el menú principal): fondo con la IA jugando en vivo ----------
 ipcMain.handle("inicio-fondo", (e, prendido) => {
   try { return entrenar.fondoInicio(prendido && interfaz ? interfaz.webContents : null); }
