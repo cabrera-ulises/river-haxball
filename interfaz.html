@@ -665,6 +665,8 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
           <span class="switch"><input type="checkbox" id="optArranque"><span></span></span></label>
         <label class="opcion"><span class="txt"><b>Abrir en el Inicio</b><small>Al abrir la app, el menú con la IA jugando de fondo. Apagado, arranca directo en las salas. El escudo de arriba siempre te lleva al Inicio.</small></span>
           <span class="switch"><input type="checkbox" id="optInicio"><span></span></span></label>
+        <label class="opcion"><span class="txt"><b>Salir de la sala sin confirmar</b><small>Al tocar Salir te vas de una, sin el cartel de «¿Salir de la sala?».</small></span>
+          <span class="switch"><input type="checkbox" id="optSalirDirecto"><span></span></span></label>
       </div>
         <h3>Versión</h3>
       <div class="tarjeta">
@@ -692,6 +694,10 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
           <span class="switch"><input type="checkbox" id="optFestejo"><span></span></span></label>
         <label class="opcion"><span class="txt"><b>Pirotecnia en el festejo</b><small>Fuegos artificiales junto con la banda del gol.</small></span>
           <span class="switch"><input type="checkbox" id="optPirotecnia"><span></span></span></label>
+        <label class="opcion"><span class="txt"><b>Repetición del gol</b><small>Con cada gol, una ventanita arriba a la derecha repite los últimos 5 segundos.</small></span>
+          <span class="switch"><input type="checkbox" id="optRepe"><span></span></span></label>
+        <label class="opcion"><span class="txt"><b>Barra de la sala</b><small>Arriba a la derecha adentro de la sala: menú, grabar, clip, entrenar, perfiles y ajustes. En el lobby, apretá Shift para dar admin, kickear o banear.</small></span>
+          <span class="switch"><input type="checkbox" id="optBarraSala"><span></span></span></label>
       </div>
       <div class="fila-btns" style="margin-top:14px">
         <button class="btn" data-festejo="bienvenida">Probar bienvenida</button>
@@ -938,7 +944,7 @@ function pintarAjustes() {
   if (typeof pintarYo === "function") { pintarYo(); pintarCuentaDiscord(); }
   document.body.dataset.tema = aj.tema || "noche";
   document.querySelectorAll(".tema").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tema === (aj.tema || "noche"))));
-  $("optAvisos").checked = aj.avisosPartido !== false; $("optClips").checked = aj.clips !== false; $("optArranque").checked = !!aj.arrancarConWindows; $("optInicio").checked = aj.abrirEnInicio !== false;
+  $("optAvisos").checked = aj.avisosPartido !== false; $("optClips").checked = aj.clips !== false; $("optArranque").checked = !!aj.arrancarConWindows; $("optInicio").checked = aj.abrirEnInicio !== false; $("optSalirDirecto").checked = !!aj.salirSinConfirmar; $("optRepe").checked = aj.repeticionGol !== false; $("optBarraSala").checked = aj.barraSala !== false;
   if (document.activeElement !== $("optAtajos")) $("optAtajos").value = (aj.atajosChat || []).map((a) => `${a.atajo} = ${a.texto}`).join("\n");
   $("silenciados").innerHTML = (aj.silenciados || []).length
     ? aj.silenciados.map((n) => `<li><span class="nom">${esc(n)}</span>
@@ -1006,6 +1012,9 @@ $("optClips").onchange = (e) => guardar({ clips: e.target.checked });
 $("verClips").onclick = () => abrirVisor();
 $("optArranque").onchange = (e) => guardar({ arrancarConWindows: e.target.checked });
 $("optInicio").onchange = (e) => guardar({ abrirEnInicio: e.target.checked });
+$("optSalirDirecto").onchange = (e) => guardar({ salirSinConfirmar: e.target.checked });
+$("optRepe").onchange = (e) => guardar({ repeticionGol: e.target.checked });
+$("optBarraSala").onchange = (e) => guardar({ barraSala: e.target.checked });
 document.querySelectorAll(".tema").forEach((b) => (b.onclick = () => guardar({ tema: b.dataset.tema })));
 $("optAtajos").onchange = (e) => {
   const atajosChat = e.target.value.split("\n").map((l) => {

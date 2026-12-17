@@ -799,13 +799,60 @@ html:not([data-rv-limites=tarjetas]) .room-view>.container>.settings .lbl{color:
 
 const TEXTOS_SALA = [
   ['.header-btns [data-hook="rec-btn"]', "Grabar"], ['.header-btns [data-hook="leave-btn"]', "Salir"],
-  ['.controls [data-hook="start-btn"]', "Empezar"], ['.controls [data-hook="stop-btn"]', "Parar"],
+  ['.controls [data-hook="start-btn"]', "Empezar"], ['.controls [data-hook="stop-btn"]', "Detener"],
   ['.t-red [data-hook="join-btn"]', "Rojo"], ['.t-spec [data-hook="join-btn"]', "Espectadores"], ['.t-blue [data-hook="join-btn"]', "Azul"],
 ];
 const ETIQUETAS_SALA = {  // [clásico, cuadros]
   tiempo: ["Tiempo", "Límite de tiempo"], goles: ["Goles", "Límite de goles"], estadio: ["Estadio", "Estadio"] };
 const QUE_ETIQUETA = { "time limit": "tiempo", "tiempo": "tiempo", "límite de tiempo": "tiempo", "score limit": "goles", "goles": "goles",
   "límite de goles": "goles", "stadium": "estadio", "estadio": "estadio" };
+
+
+const SALA_CSS_2 = `
+/* herramientas de admin arriba a la derecha (Auto, Aleatorio, Bloquear, Reiniciar), como botones de River */
+.room-view>.container{position:relative}
+.room-view>.container>.teams>.tools{position:absolute!important;top:66px;right:22px;display:flex!important;flex-direction:row!important;gap:6px;
+  width:auto!important;height:auto!important;margin:0!important;z-index:2}
+.room-view>.container>.teams>.tools button{height:30px;padding:0 12px!important;margin:0!important;font:700 12px var(--rv-letra)!important;letter-spacing:.4px}
+.room-view>.container>.teams>.tools [data-hook=lock-btn]{box-shadow:inset 0 0 0 1px var(--rv-ambar);color:var(--rv-ambar)!important}
+.room-view>.container>.teams>.spacer{display:none!important}
+.room-view>.container>.teams{margin-top:26px!important}
+.room-view>.container>.controls [data-hook=pause-btn]{background:var(--rv-rojo)!important;color:#fff!important;min-width:150px}
+/* Shift: dar admin, kick y ban al lado de cada jugador */
+.rv-acciones{display:none;gap:4px;margin-left:4px}
+html.rv-shift .room-view .player-list-item .rv-acciones{display:flex}
+html.rv-shift .room-view .player-list-item [data-hook=ping]{display:none!important}
+.rv-acciones button{width:26px;height:24px;padding:0!important;margin:0!important;border-radius:6px;display:grid;place-items:center;font-size:13px!important;line-height:1;
+  background:var(--rv-tarjeta2)!important;box-shadow:inset 0 0 0 1px var(--rv-linea);color:var(--rv-gris)!important;min-width:0!important}
+.rv-acciones button:hover{filter:brightness(1.3)}
+.rv-acciones .rv-admin{color:var(--rv-ambar)!important;box-shadow:inset 0 0 0 1px rgba(240,178,50,.5)}
+.rv-acciones .rv-kick,.rv-acciones .rv-ban{color:#ff5a63!important;box-shadow:inset 0 0 0 1px rgba(227,6,19,.5)}
+html.rv-auto [data-hook=popups]{opacity:0!important}
+/* salir: la casilla de no volver a preguntar */
+.rv-no-preguntar{display:flex;align-items:center;gap:8px;margin:10px 0 0;font:13px var(--rv-letra);color:var(--rv-gris);cursor:pointer}
+.rv-no-preguntar input{accent-color:var(--rv-rojo);width:15px;height:15px}
+/* la barra de la sala, arriba a la derecha */
+.rv-barra-sala{position:fixed;top:10px;right:12px;z-index:30;display:flex;gap:2px;padding:5px;border-radius:12px;background:rgba(18,18,20,.88);
+  box-shadow:0 6px 24px rgba(0,0,0,.45);border:1px solid var(--rv-linea)}
+.rv-barra-sala[hidden]{display:none}
+.rv-barra-sala button{position:relative;width:38px;height:34px;padding:0!important;margin:0!important;border-radius:8px;display:grid;place-items:center;
+  background:transparent!important;color:var(--rv-gris)!important;box-shadow:none!important;min-width:0!important}
+.rv-barra-sala button:hover,.rv-barra-sala button.on{background:var(--rv-tarjeta2)!important;color:var(--rv-blanco)!important}
+.rv-barra-sala button.grabando{color:#ff5a63!important}
+.rv-barra-sala svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rv-barra-sala button::after{content:attr(data-t);position:absolute;top:40px;right:0;white-space:nowrap;padding:4px 8px;border-radius:6px;
+  background:#0b0b0b;color:#f4f4f5;font:600 12px var(--rv-letra);opacity:0;pointer-events:none;transition:opacity .12s}
+.rv-barra-sala button:hover::after{opacity:1}
+/* repetición del gol */
+.rv-repe{position:fixed;top:58px;right:12px;z-index:29;width:400px;border-radius:10px;overflow:hidden;background:#000;
+  box-shadow:0 10px 30px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.12);animation:rv-repe-entra .25s ease-out}
+.rv-repe canvas{display:block;width:100%;height:auto}
+.rv-repe b{position:absolute;left:10px;top:8px;padding:3px 10px;background:var(--rv-rojo);color:#fff;font:800 13px var(--rv-titulo);letter-spacing:.5px;transform:skewX(-12deg)}
+.rv-repe i{position:absolute;left:0;bottom:0;height:3px;background:var(--rv-rojo)}
+.rv-repe.sale{animation:rv-repe-sale .3s ease-in forwards}
+@keyframes rv-repe-entra{from{opacity:0;transform:translateY(-8px)}}
+@keyframes rv-repe-sale{to{opacity:0;transform:translateY(-8px)}}
+`;
 
 function ponerTextoBoton(boton, texto) {
   // el texto de un botón de Haxball, sin tocar su ícono
@@ -1181,7 +1228,7 @@ function ponerTema() {
   if (cssTemprano || document.getElementById("river-hax-tema")) return;  // ya entró antes de que cargue la página
   const s = document.createElement("style");
   s.id = "river-hax-tema";
-  s.textContent = [cssFuentes(), TEMA_RIVER, SALAS_CSS, SALA_CSS].join("\n");
+  s.textContent = [cssFuentes(), TEMA_RIVER, SALAS_CSS, SALA_CSS, SALA_CSS_2].join("\n");
   document.head.appendChild(s);
 }
 
@@ -1340,8 +1387,166 @@ function revisarGoles() {
     if (m.azul === marcador.azul + 1 && m.rojo === marcador.rojo) avisar({ tipo: "gol", equipo: "azul", nuestro: miEquipo === "azul" });
     const deQuien = m.rojo > marcador.rojo ? "rojo" : m.azul > marcador.azul ? "azul" : null;
     if (deQuien && deQuien === miEquipo) festejar("gol");
+    if (deQuien) repeticionGol();
   }
   marcador = m;
+}
+
+
+// ---------- herramientas de la sala: controles en español, Shift para admin/kick/ban, salir, barra y repetición ----------
+// Todo usa los botones y diálogos de Haxball por detrás (los nombres salen de su código), así nada se rompe.
+const TEXTOS_HERRAMIENTAS = { auto: "Auto", rand: "Aleatorio", lock: "Bloquear", unlock: "Desbloquear", reset: "Reiniciar",
+  pause: "Pausar", resume: "Seguir", unpause: "Seguir", pick: "Elegir", "start game": "Empezar", "stop game": "Detener" };
+function traducirBoton(b) {
+  const t = [...b.childNodes].filter((n) => n.nodeType === 3).map((n) => n.nodeValue).join("").trim().toLowerCase();
+  if (TEXTOS_HERRAMIENTAS[t]) ponerTextoBoton(b, TEXTOS_HERRAMIENTAS[t]);
+}
+function mejorarHerramientas() {
+  for (const b of document.querySelectorAll('.room-view .tools button, .room-view .controls button, .room-view [data-hook="stadium-pick"]')) traducirBoton(b);
+  if (document.documentElement.classList.contains("rv-shift")) ponerAccionesJugadores();
+}
+
+// Shift en el lobby: al lado de cada jugador, dar/sacar admin, kick y ban (como en el menú de Haxball, sin abrirlo)
+const esperarA = (f, ms = 900) => new Promise((listo) => {
+  const t0 = performance.now();
+  const mirar = () => { const x = f(); if (x || performance.now() - t0 > ms) return listo(x || null); requestAnimationFrame(mirar); };
+  mirar();
+});
+async function accionJugador(item, accion) {
+  const raiz = document.documentElement;
+  raiz.classList.add("rv-auto");
+  try {
+    item.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    const menu = await esperarA(() => [...document.querySelectorAll(".dialog")].find((d) => d.querySelector('[data-hook="admin"]') && d.querySelector('[data-hook="kick"]')));
+    if (!menu) return notaEnElChat("Para eso tenés que ser admin de la sala.");
+    if (accion === "admin") { menu.querySelector('[data-hook="admin"]').click(); menu.querySelector('[data-hook="close"]')?.click(); return; }
+    menu.querySelector('[data-hook="kick"]').click();
+    const kick = await esperarA(() => document.querySelector(".kick-player-view"));
+    if (!kick) return;
+    if (accion === "ban" && !/yes|s[ií]/i.test(kick.querySelector('[data-hook="ban-text"]')?.textContent || "")) kick.querySelector('[data-hook="ban-btn"]').click();
+    kick.querySelector('[data-hook="kick"]').click();
+  } catch { /* que nunca rompa el juego */ }
+  finally { setTimeout(() => raiz.classList.remove("rv-auto"), 60); }
+}
+function ponerAccionesJugadores() {
+  for (const item of document.querySelectorAll(".room-view .player-list-item")) {
+    let caja = item.querySelector(":scope > .rv-acciones");
+    if (!caja) {
+      caja = document.createElement("span"); caja.className = "rv-acciones";
+      for (const [cual, simbolo, titulo] of [["admin", "★", "Dar o sacar admin"], ["kick", "🔨", "Kick"], ["ban", "⊘", "Ban"]]) {
+        const b = document.createElement("button"); b.className = "rv-" + cual; b.textContent = simbolo; b.title = titulo; b.tabIndex = -1;
+        b.addEventListener("click", (e) => { e.stopPropagation(); e.preventDefault(); accionJugador(item, cual); });
+        b.addEventListener("mousedown", (e) => e.stopPropagation());
+        caja.appendChild(b);
+      }
+      item.appendChild(caja);
+    }
+    const admin = caja.querySelector(".rv-admin"), estrella = item.classList.contains("admin") ? "★" : "☆";
+    if (admin.textContent !== estrella) admin.textContent = estrella;
+    const yo = item.classList.contains("river-yo");
+    caja.querySelector(".rv-kick").hidden = yo; caja.querySelector(".rv-ban").hidden = yo;
+  }
+}
+const sinShift = () => document.documentElement.classList.remove("rv-shift");
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Shift" || document.documentElement.classList.contains("rv-shift") || !document.querySelector(".room-view")) return;
+  document.documentElement.classList.add("rv-shift");
+  try { ponerAccionesJugadores(); } catch { /* nada */ }
+}, true);
+document.addEventListener("keyup", (e) => { if (e.key === "Shift") sinShift(); }, true);
+addEventListener("blur", sinShift);
+
+// Salir: el cartel de Haxball en español, con «No volver a preguntar»; con la opción prendida, sale directo
+function revisarSalir() {
+  const d = document.querySelector(".leave-room-view");
+  if (!d || d.dataset.rv) return;
+  d.dataset.rv = "1";
+  if (ajustes.salirSinConfirmar) { d.querySelector('[data-hook="leave"]')?.click(); return; }
+  const h1 = d.querySelector("h1"), p = d.querySelector("p");
+  if (h1) h1.textContent = "¿Salir de la sala?";
+  if (p) p.textContent = "Vas a salir de la sala en la que estás.";
+  const cancelar = d.querySelector('[data-hook="cancel"]'), salir = d.querySelector('[data-hook="leave"]');
+  if (cancelar) ponerTextoBoton(cancelar, "Cancelar");
+  if (salir) ponerTextoBoton(salir, "Salir");
+  const caja = document.createElement("label"); caja.className = "rv-no-preguntar";
+  caja.innerHTML = '<input type="checkbox"> No volver a preguntar (se cambia en Ajustes → General)';
+  caja.querySelector("input").addEventListener("change", (e) => guardarAjuste({ salirSinConfirmar: e.target.checked }));
+  (d.querySelector(".buttons") || d).before(caja);
+}
+
+// la barra de la sala, arriba a la derecha (sirve sobre todo en pantalla completa, donde la barra de River se esconde)
+const ICONOS_BARRA = {
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  rec: '<circle cx="12" cy="12" r="6"/>',
+  clip: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>',
+  entrenar: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v4l3.5 2.5M12 7.5 8.5 10l1.3 4h4.4l1.3-4"/>',
+  perfiles: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0115 0"/>',
+  ajustes: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',
+};
+function barraSala() {
+  const juego = document.querySelector(".game-view");
+  let barra = document.querySelector(".rv-barra-sala");
+  if (!juego) { if (barra) barra.hidden = true; return; }
+  if (!barra) {
+    barra = document.createElement("div"); barra.className = "rv-barra-sala";
+    const botones = [
+      ["menu", "Menú de la sala (Esc)", () => document.querySelector('.game-view [data-hook="menu"]')?.click()],
+      ["rec", "Grabar la rec", () => document.querySelector('.room-view [data-hook="rec-btn"]')?.click()],
+      ["clip", "Clip de los últimos 30 s (F9)", () => ipcRenderer.send("atajo", "F9")],
+      ["entrenar", "Entrenar contra la IA", () => ipcRenderer.invoke("entrenar").catch(() => {})],
+      ["perfiles", "Perfiles", () => ipcRenderer.send("abrir-panel-juego", "perfiles")],
+      ["ajustes", "Ajustes", () => ipcRenderer.send("abrir-panel-juego", "ajustes")],
+    ];
+    for (const [id, titulo, hacer] of botones) {
+      const b = document.createElement("button"); b.dataset.id = id; b.dataset.t = titulo; b.setAttribute("aria-label", titulo); b.tabIndex = -1;
+      b.innerHTML = `<svg viewBox="0 0 24 24">${ICONOS_BARRA[id]}</svg>`;
+      b.addEventListener("click", (e) => { e.preventDefault(); hacer(); b.blur(); });
+      barra.appendChild(b);
+    }
+    document.body.appendChild(barra);
+  }
+  barra.hidden = ajustes.barraSala === false;
+  const rec = document.querySelector('.room-view [data-hook="rec-btn"]');
+  barra.querySelector('[data-id="rec"]').classList.toggle("grabando", !!rec && /stop|parar|detener/i.test(rec.textContent || "") || !!rec?.classList.contains("active"));
+}
+
+// repetición del gol: se guardan los últimos 5 segundos de la cancha en chiquito (20 por segundo) y, con cada gol,
+// se pasan en una ventanita arriba a la derecha. Usa poca memoria (100 cuadros chicos que se reciclan).
+const REPE = { cuadros: [], prox: 0, lleno: 0, jugando: false, tomar: null };
+function tomarCuadroRepe() {
+  if (REPE.jugando || ajustes.repeticionGol === false) return;
+  const cancha = canchaDelJuego();
+  if (!cancha || !cancha.width || !document.querySelector(".game-view")) { REPE.lleno = 0; return; }
+  const w = 400, h = Math.round(400 * cancha.height / cancha.width) || 225;
+  let c = REPE.cuadros[REPE.prox];
+  if (!c) { c = document.createElement("canvas"); REPE.cuadros[REPE.prox] = c; }
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  try { c.getContext("2d").drawImage(cancha, 0, 0, w, h); } catch { return; }
+  REPE.prox = (REPE.prox + 1) % 100; REPE.lleno = Math.min(100, REPE.lleno + 1);
+}
+REPE.tomar = setInterval(tomarCuadroRepe, 50);
+function repeticionGol() {
+  if (ajustes.repeticionGol === false || REPE.jugando) return;
+  setTimeout(() => {  // un poquito después, para que entre la pelota adentro del arco
+    if (REPE.lleno < 20) return;
+    const orden = [];
+    for (let i = REPE.lleno; i > 0; i--) orden.push(REPE.cuadros[(REPE.prox - i + 100) % 100]);
+    REPE.jugando = true;
+    const caja = document.createElement("div"); caja.className = "rv-repe";
+    const lienzo = document.createElement("canvas"); lienzo.width = orden[0].width; lienzo.height = orden[0].height;
+    caja.append(lienzo); caja.insertAdjacentHTML("beforeend", "<b>REPETICIÓN</b><i></i>");
+    document.body.appendChild(caja);
+    const g = lienzo.getContext("2d"), barra = caja.querySelector("i");
+    let k = 0;
+    const paso = setInterval(() => {
+      if (k >= orden.length) {
+        clearInterval(paso); caja.classList.add("sale");
+        setTimeout(() => { caja.remove(); REPE.jugando = false; REPE.lleno = 0; }, 320);
+        return;
+      }
+      g.drawImage(orden[k], 0, 0); barra.style.width = `${((k + 1) / orden.length) * 100}%`; k++;
+    }, 50);
+  }, 600);
 }
 
 // ---------- vigilar la pantalla (Haxball la cambia todo el tiempo) ----------
@@ -1351,6 +1556,7 @@ function revisar() {
   try { ponerEstilos(); revisarSala(); marcarYo(); revisarGoles(); esconderSilenciados(); } catch { /* que nunca rompa el juego */ }
   try { mejorarSalas(); } catch { /* la lista de Haxball queda como viene */ }
   try { mejorarPartido(); } catch { /* la sala de Haxball queda como viene */ }
+  try { mejorarHerramientas(); revisarSalir(); barraSala(); } catch { /* quedan los de Haxball */ }
   try { if (document.querySelector(".game-view, .roomlist-view")) pedirFotos(); } catch { /* sin fotos */ }
   try { avisarCancha(); } catch { /* la barra queda como está */ }
 }
@@ -1474,7 +1680,7 @@ try {
     ? ":root{--rv-negro:#1a1b1f;--rv-fondo:#202126;--rv-tarjeta:#2a2b31;--rv-tarjeta2:#34353c;--rv-hover:#3d3e46;--rv-linea:#3b3c44}" : "";
   let rielInicial = 0;
   try { rielInicial = Number(ipcRenderer.sendSync("riel-ya")) || 0; } catch { /* sin barra */ }
-  webFrame.insertCSS([cssFuentes(), TEMA_RIVER, SALAS_CSS, SALA_CSS, carbon, `html{--rv-riel:${rielInicial}px}`].join("\n"),
+  webFrame.insertCSS([cssFuentes(), TEMA_RIVER, SALAS_CSS, SALA_CSS, SALA_CSS_2, carbon, `html{--rv-riel:${rielInicial}px}`].join("\n"),
     { cssOrigin: "author" });
   cssTemprano = true;
 } catch { /* queda el <style> de siempre (ponerTema) */ }

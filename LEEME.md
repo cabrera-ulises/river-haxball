@@ -35,6 +35,10 @@ igual que en Haxball normal.
 - **Temas Noche, Carbón, Rojo y Claro**: el Inicio es un partido de noche con las luces del estadio (o de día con Claro) y usa los mismos
   colores que el resto de la app. **Letra**: Condensada (estilo de la marca de River, Oswald, libre), River Camp (la propia de la app,
   `fuente/armar_fuente.py`), Barlow, la del sistema o **la tuya** («Cargar mi fuente…»), y elegís dónde usarla; el chat no se toca.
+- **En la sala**: controles de admin en español (Auto, Aleatorio, Bloquear, Reiniciar, Empezar, Pausar, Detener, Elegir estadio);
+  con **Shift** en el lobby aparecen ★ dar/sacar admin, 🔨 kick y ⊘ ban al lado de cada jugador; **barra arriba a la derecha**
+  (menú, grabar, clip, entrenar, perfiles, ajustes); el cartel de **Salir** en español con «No volver a preguntar» (o Ajustes →
+  General → «Salir de la sala sin confirmar»); y la **repetición del gol** en una ventanita (Ajustes → Cancha, se puede apagar).
 - **Entrenar con tus teclas y tu extrapolación de Haxball**, y con ping simulado (50/100/150 ms) para que se sienta como en una sala.
 - **Todos los ajustes de Haxball en el panel de River** (Ajustes → Juego, Sonido, Controles y Chat): modo de vista
   (Dinámica, Restringida o zoom 1x a 2.5x), extrapolación, indicadores de chat, colores de equipo, avatares, canvas de baja

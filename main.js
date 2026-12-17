@@ -254,6 +254,8 @@ function atajos(evento, tecla) {  // sólo en la barra y el panel de River (no e
   evento.preventDefault();
   if (!tecla.isAutoRepeat) atajo(tecla.key);
 }
+// la barra de la sala (adentro de Haxball) abre los paneles de River
+ipcMain.on("abrir-panel-juego", (e, nombre) => { if (["perfiles", "ajustes", "jugar", "sala"].includes(nombre)) interfaz?.webContents.send("abrir-panel", nombre); });
 ipcMain.on("atajo", (e, tecla) => { if (juego && e.sender === juego.webContents) atajo(String(tecla)); });
 
 function aLosMarcos(canal, dato) {
