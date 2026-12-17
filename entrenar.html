@@ -47,6 +47,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .ult-toque.l-ii{bottom:14px;left:14px}.ult-toque.l-ic{bottom:14px;left:50%;transform:translateX(-50%)}.ult-toque.l-id{bottom:14px;right:14px}
 .aviso-falseo{position:fixed;inset:0;z-index:5;pointer-events:none;box-shadow:inset 0 0 0 6px #e30613;opacity:0;transition:opacity .35s}
 .aviso-falseo.ve{opacity:1;transition:none}
+.ia-pc{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ia-pc span{color:var(--gris);font-size:12px;flex:1;min-width:200px;line-height:1.35}
+.chip-pc{background:transparent;border:1px solid rgba(255,255,255,.25);color:var(--blanco);padding:6px 12px;border-radius:4px;font:inherit;font-size:13px;cursor:pointer}
+.chip-pc[aria-pressed=true]{background:var(--rojo);border-color:var(--rojo)}
+.chip-pc.chico{font-size:12px;padding:4px 10px}
 .teclas{position:fixed;left:18px;bottom:18px;display:grid;grid-template-columns:repeat(3,30px);grid-template-rows:repeat(2,30px);gap:4px}
 .teclas span{display:grid;place-items:center;background:rgba(25,25,28,.85);border:1px solid var(--linea);border-radius:6px;
   font-size:13px;color:var(--gris2)}
@@ -144,6 +149,10 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
         <button data-v="5">5</button><button data-v="max">Máximo</button></div></div>
       <div class="fila"><label>Minutos</label><div class="chips" data-op="minutos">
         <button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></div></div>
+      <div class="fila" id="filaIaPC"><label>La IA aprende en tu PC</label><div class="ia-pc">
+        <button type="button" class="chip-pc" id="iaPC" aria-pressed="false">Apagado</button>
+        <span id="iaPCEstado">Juega partidos contra sí misma con prioridad baja mientras usás la PC. Usás lo que aprenda solo si le gana a la de la app.</span>
+        <button type="button" class="chip-pc chico" id="iaPCExportar" title="Guardar un archivo con lo que aprendió, para mandárselo a Claude y sumarlo a la app">Exportar</button></div></div>
       <div class="fila"><label>Ping simulado</label><div class="chips" data-op="ping">
         <button data-v="0">Sin lag</button><button data-v="50">50 ms</button><button data-v="100">100 ms</button><button data-v="150">150 ms</button></div></div>
       <div class="fila"><label title="Adelanta lo que ves para compensar el ping. Sin ping simulado, dejala en 0.">Extrapolación</label><div class="rango"><input type="range" id="ext" min="-200" max="400" step="5" aria-label="Extrapolación"><b id="extVer">0 ms</b></div></div>
@@ -450,6 +459,25 @@ function mostrarMenu(titulo, sub, cuerpo) {
   if (cuerpo) $("cuerpoMenu").replaceChildren(...cuerpo);
   $("velo").hidden = false;
 }
+// ---------- la IA que aprende en tu PC (entrenador_ia.js) ----------
+const NOMBRE_TANDA = { pocos: "x1 y x2", medio: "x3 y x4", params: "x5 a x7" };
+function pintarIaPC(e) {
+  if (!e) return;
+  const b = $("iaPC"); b.setAttribute("aria-pressed", String(!!e.activo)); b.textContent = e.activo ? "Prendido" : "Apagado";
+  const mej = Object.keys(NOMBRE_TANDA).filter((k) => e.mejorado?.[k] === true).map((k) => NOMBRE_TANDA[k]);
+  const partes = [];
+  if (e.activo) partes.push(`Aprendiendo ${NOMBRE_TANDA[e.tanda] || ""}${e.vuelta ? ` · vuelta ${e.vuelta}` : ""}.`);
+  partes.push(mej.length ? `Ya mejoró en ${mej.join(", ")} (lo usás en estos partidos).` : e.activo ? "Todavía no le ganó a la de la app." : "Juega partidos contra sí misma con prioridad baja mientras usás la PC. Usás lo que aprenda solo si le gana a la de la app.");
+  if (e.error) partes.push("Problema: " + String(e.error).slice(0, 120));
+  if (e.exportado) partes.push("Guardado en " + e.exportado);
+  $("iaPCEstado").textContent = partes.join(" ");
+}
+if (puente.iaPC) {
+  puente.iaPC("estado").then(pintarIaPC).catch(() => { $("filaIaPC").hidden = true; });
+  $("iaPC").onclick = async () => pintarIaPC(await puente.iaPC($("iaPC").getAttribute("aria-pressed") === "true" ? "apagar" : "prender"));
+  $("iaPCExportar").onclick = async () => pintarIaPC(await puente.iaPC("exportar"));
+  setInterval(() => { if (!$("filaIaPC").offsetParent) return; puente.iaPC("estado").then(pintarIaPC).catch(() => {}); }, 5000);
+} else $("filaIaPC").hidden = true;
 const menuInicial = [...$("cuerpoMenu").children];
 const boton = (txt, prim, fn) => { const b = document.createElement("button"); b.className = "btn" + (prim ? " prim" : ""); b.textContent = txt; b.onclick = fn; return b; };
 const fila = (...hijos) => { const d = document.createElement("div"); d.className = "botones"; d.append(...hijos); return d; };

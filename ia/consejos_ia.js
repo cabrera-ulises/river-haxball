@@ -1,15 +1,21 @@
 // Entender lo que le decís a la IA en el chat de Entrenar ("pasala más", "no vayan todos a la pelota"...) y pasarlo a
 // cambios en sus números. Sin internet ni IA de texto: reglas con las palabras que se usan en el club.
 (function (raiz) {
-  const RANGO = { separa: [0, 2], tiro: [120, 650], pase: [0, 1], presion: [20, 160], apoyo: [0, 2], adelanta: [0, 1], cierra: [0, 1], arquero: [0.01, 0.2],
+  const RANGO = { separa: [0, 2], escalona: [0, 1], pasaAtras: [0, 1], primera: [0, 1], marca: [0, 1], aguanta: [0, 1], achica: [0, 1], tiro: [120, 650], pase: [0, 1], presion: [20, 160], apoyo: [0, 2], adelanta: [0, 1], cierra: [0, 1], arquero: [0.01, 0.2],
     sale: [0.05, 0.45], despeje: [0, 0.45], fondo: [40, 300], saqueMedio: [0, 1], saqueAtras: [0, 1], muestra: [0, 2], rota: [0, 1], alinear: [0.5, 0.98], palo: [-1, 1], angulo: [0.02, 0.4] };
   const sin = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const menos = /\b(menos|no tanto|dej[ae]n? de|nunca|no\b)/;
   // [cómo lo reconoce, qué cambia si es "más", qué cambia si es "menos", qué contesta]
   const REGLAS = [
-    [/\barquero|\bgk\b|\barco\b/, null, null, null, (t) => /no salga|quede|se quede|no salir|en el arco|abajo del arco/.test(t)
-      ? [{ sale: -0.08, arquero: -0.02 }, "El arquero va a salir menos y quedarse más en el arco."]
-      : /salga|salir|achique|anticip/.test(t) ? [{ sale: 0.08, arquero: 0.02 }, "El arquero va a salir más a cortar."] : null],
+    [/\barquero|\bgk\b|\barco\b|achic/, null, null, null, (t) => /no salga|quede|se quede|no salir|en el arco|abajo del arco|no achique|achique menos/.test(t)
+      ? [{ sale: -0.08, arquero: -0.02, achica: -0.25 }, "El arquero va a salir menos y quedarse más en el arco."]
+      : /achic/.test(t) ? [{ achica: 0.3 }, "El arquero va a achicar más: sale a cerrar el ángulo cuando viene uno solo."]
+      : /salga|salir|anticip/.test(t) ? [{ sale: 0.08, arquero: 0.02, achica: 0.15 }, "El arquero va a salir más a cortar."] : null],
+    [/marqu|marc[aá] (al|a)|tom[aá] (al|a)|agarr[aá] (al|a)|no (lo|los) dejen solos?|dejaron solo|lo dejan solo|al hombre|hombre a hombre|tomen marca/, { marca: 0.3 }, { marca: -0.3 }, ["Van a marcar más: cada uno toma al rival de su zona y no lo deja solo.", "Van a marcar menos al hombre y cuidar más su lugar."]],
+    [/de primera|toque toque|toque-toque|a un toque|toquen r[aá]pido/, { primera: 0.3, pase: 0.08 }, { primera: -0.3 }, ["Van a tocar más de primera.", "Van a parar más la pelota antes de pasar."]],
+    [/(pase|pasala|tocala|toquen|juguen|jueguen) (para )?atr[aá]s|para atr[aá]s|no la regalen|salida/, { pasaAtras: 0.3 }, { pasaAtras: -0.3 }, ["Si los apuran la van a tocar para atrás en vez de regalarla.", "Van a pasar menos para atrás."]],
+    [/dej[aá]la|dejasela|la dejo|dej[aá] que (vaya|la agarre)|van los dos|fueron los dos|van dos|uno solo a la pelota/, { escalona: 0.3, apoyo: -0.2 }, { escalona: -0.3 }, ["Si llegan dos, va el de atrás y el otro se suma adelante.", "Va el que esté más cerca, siempre."]],
+    [/aguant|no se tiren|no te tires|no se regalen|esper[aá]|no entren de una|paciencia/, { aguanta: 0.3 }, { aguanta: -0.3 }, ["Cuando el rival la tenga dominada no se van a tirar: lo aguantan entre él y el arco.", "Van a ir más directo a quitársela."]],
     [/saque|sacar|arranque/, null, null, null, (t) => /medio|volante|5\b|pique|picar/.test(t) ? [{ saqueMedio: 0.85 - 0.5, saqueAtras: 0 }, "En el saque va a sacar un volante para que pique el 9."]
       : /9|nueve|delantero|tener|atras|tranqui|chill/.test(t) ? [{ saqueMedio: -0.4, saqueAtras: 0.3 }, "En el saque va a sacar el 9 y tocarla para atrás para tenerla."] : null],
     [/todos a la pelota|amontonan|amontonen|van todos|vayan todos|todos encima|enjambre/, null, null, null, () => [{ apoyo: -0.6, rota: 0.15 }, "Va a ir uno solo a la pelota; los demás cubren su zona."]],
@@ -20,12 +26,12 @@
     [/gambet|encar|lujo|regat/, { pase: -0.12 }, { pase: 0.12 }, ["Van a encarar más y pasar un poco menos.", "Van a gambetear menos y soltarla antes."]],
     [/de lejos|desde lejos|larga distancia/, { tiro: 70 }, { tiro: -70 }, ["Van a tirar desde más lejos.", "Van a tirar solo de cerca."]],
     [/de cerca|mas cerca|acerc.*tir|entrar al area/, { tiro: -70 }, { tiro: 70 }, ["Van a buscar tirar más de cerca.", "Van a tirar desde más lejos."]],
-    [/tir[ae]|tiren|pate|remat|defin|al arco/, { tiro: 50, alinear: -0.04 }, { tiro: -50 }, ["Van a tirar más al arco.", "Van a tirar menos y buscar mejor la jugada."]],
+    [/(?<!(?:se|te) )tir(?:[ae]n?|[aá])\b|pate|remat|defin|al arco/, { tiro: 50, alinear: -0.04 }, { tiro: -50 }, ["Van a tirar más al arco.", "Van a tirar menos y buscar mejor la jugada."]],
     [/centr/, { fondo: 40 }, { fondo: -40 }, ["Van a tirar el centro atrás antes, desde más lejos del fondo.", "Van a llegar más al fondo antes de centrar."]],
     [/despej|revent|sacala|sacarla|sin riesgo/, { despeje: 0.08 }, { despeje: -0.08 }, ["Atrás la van a sacar más rápido, sin riesgo.", "Atrás van a intentar salir jugando más."]],
-    [/presion|apret|marc|vayan a buscar|recuper|encima/, { presion: 20, apoyo: 0.3 }, { presion: -20, apoyo: -0.3 }, ["Van a presionar más arriba.", "Van a presionar menos y esperar."]],
+    [/presion|apret|vayan a buscar|recuper|encima/, { presion: 20, apoyo: 0.3 }, { presion: -20, apoyo: -0.3 }, ["Van a presionar más arriba.", "Van a presionar menos y esperar."]],
     [/sub[ae]n|subir|subi[ae]?\b|adelant|ataqu|mas arriba|a?rr?iba|achiquen/, { adelanta: 0.12 }, { adelanta: -0.12 }, ["El equipo se va a adelantar más con la pelota.", "El equipo se va a quedar más atrás."]],
-    [/baj[ae]n|bajar|atras|defend|cuid|replieg|cierr/, { cierra: 0.15, adelanta: -0.08 }, { cierra: -0.15 }, ["Van a bajar y cerrar más cuando no la tienen.", "Van a cerrar menos atrás."]],
+    [/baj[ae]n|bajar|(?<!para )atr[aá]s|defend|cuid|replieg|cierr/, { cierra: 0.15, adelanta: -0.08 }, { cierra: -0.15 }, ["Van a bajar y cerrar más cuando no la tienen.", "Van a cerrar menos atrás."]],
   ];
   function entender(texto) {
     const t = sin(texto || ""), cambios = {}, respuestas = [];
@@ -82,7 +88,7 @@
     if (/^x+!*$|^(patea+|pate[aá]la|dale x)!*$/.test(t)) return { orden: "tira", segundos: 1.5, respuesta: r(["va", "le pego", "ahí"]) };
     if (/^(and[aá]|and[aá] vos|and[aá] a buscar|and[aá] a la pelota|and[aá]la|ve|tuya)!*$/.test(t)) return { orden: "anda", segundos: 3, respuesta: r(["voy", "ahí voy", "dale", "voy voy"]) };
     if (/^voy( yo)?!*$|^m[ií]a!*$|^dej[aá]+(la|mela)?!*$|^yo!*$/.test(t)) return { orden: "voy", segundos: 3, respuesta: r(["tuya", "dale", "ok", "va"]) };
-    if (/^toc+[aá]+(la)?!*$|^tocala|^largala|^soltala|^suelt[aá]la/.test(t)) return { orden: "toca", segundos: 2.5, respuesta: r(["va", "ahí la toco", "ok", "toma"]) };
+    if (/^toc+[aá]+(la)?!*$|^tocala|^largala|^soltala|^suelt[aá]la/.test(t) && !/atr[aá]s|primera/.test(t)) return { orden: "toca", segundos: 2.5, respuesta: r(["va", "ahí la toco", "ok", "toma"]) };
     if (/no se junten|separ[eé]n|abr[aá]nse|abranse|no (vayan|esten|estemos) (los )?(2|dos|todos) (en el mismo|juntos)|q(ue)? hacen (los )?(2|dos) (en el mismo|juntos|ahi)|est[aá]n (pegados|juntos|encimados)|ocupen (el )?espacio|(mismo|el mismo) (lado|jugador)|marcan al mismo/.test(t))
       return { cambios: { separa: 0.5, apoyo: -0.3 }, respuesta: r(["uh sí, me abro", "perdón, me voy al otro lado", "ok ocupo el hueco", "dale, me separo", "mb, ahí me abro"]) };
     if (/\brf\b/.test(t) && !/hac[eé]|tira|meta/.test(t)) return { respuesta: r(["rf", "jajaja rf", "re rf", "q rf", "rfff"]) };
@@ -124,6 +130,12 @@
     sale: [["salgo más a cortar"], ["me quedo en el arco"]],
     saqueMedio: [["saco yo y que pique el 9"], ["saca el 9 y la tenemos"]],
     despeje: [["la revoleo si hay riesgo"], ["salgo jugando"]],
+    marca: [["marco al mío", "no lo dejo solo", "lo tomo yo"], ["cuido mi zona"]],
+    aguanta: [["lo aguanto, no me tiro", "espero que se equivoque"], ["voy a quitársela"]],
+    achica: [["achico", "salgo a cerrar el ángulo"], ["me quedo en la línea"]],
+    primera: [["la toco de primera"], ["la paro y después la paso"]],
+    pasaAtras: [["si me apuran la toco para atrás"], ["la juego para adelante"]],
+    escalona: [["si llegamos juntos te la dejo"], ["voy yo si estoy más cerca"]],
     fondo: [["tiro el centro antes"], ["llego más al fondo"]],
     separa: [["me abro, no nos juntamos", "ocupo el espacio libre"], ["me quedo más cerca tuyo"]],
   };

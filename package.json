@@ -1,7 +1,7 @@
 {
   "name": "river-haxball",
   "productName": "River Haxball",
-  "version": "1.18.3",
+  "version": "1.18.4",
   "description": "Haxball con la interfaz de River Camp #5: VOS, festejos, Discord y River Bot",
   "main": "main.js",
   "author": "River Camp #5",
@@ -40,7 +40,12 @@
       "pantallas.css",
       "inicio.js",
       "parches_juego.js",
+      "entrenador_ia.js",
       "ia/**"
+    ],
+    "asarUnpack": [
+      "ia/**",
+      "vendor/haxball-api.js"
     ],
     "win": {
       "icon": "recursos/icono.ico",

@@ -7,6 +7,7 @@ const path = require("path");
 const fs = require("fs");
 const { performance } = require("perf_hooks");
 const { crearPartido } = require("./entrenar_motor");
+const entrenador = require("./entrenador_ia"); // lo que la IA aprendió en esta PC
 
 const PASO = 1000 / 60;
 let vista = null, partido = null, reloj = null, teclas = 0, pausado = false;
@@ -154,7 +155,8 @@ function registrar(opciones) {
   ipcMain.handle("entrenar-recursos", (e) => {
     if (!deLaVista(e)) return null;
     const { modelo, cerebro, canchas, canchaTexto, estilo } = cargar();
-    return { modelo, cerebro, canchas, cancha: canchaTexto, estilo, perfil: ctx.perfil() || {} };
+    let combinado = cerebro; try { combinado = entrenador.cerebroCombinado(cerebro); } catch {}
+    return { modelo, cerebro: combinado, canchas, cancha: canchaTexto, estilo, perfil: ctx.perfil() || {} };
   });
   ipcMain.handle("entrenar-archivos-haxball", async (e) => (deLaVista(e) ? await ctx.archivosHaxball().catch(() => null) : null));
   // tus teclas y tu extrapolación de Haxball, para jugar igual que en las salas
@@ -162,6 +164,20 @@ function registrar(opciones) {
   ipcMain.on("entrenar-pausa", (e, si) => { if (deLaVista(e)) { pausado = !!si; if (si) teclas = 0; } });
   ipcMain.on("entrenar-parar", (e) => { if (deLaVista(e)) parar(); });
   ipcMain.on("entrenar-salir", (e) => { if (deLaVista(e)) cerrar(); });
+  // la IA que aprende en tu PC (entrenador_ia.js): prender, apagar, ver cómo va y exportar
+  ipcMain.handle("entrenar-ia-pc", async (e, accion) => {
+    if (!deLaVista(e)) return null;
+    if (accion === "prender") return entrenador.prender();
+    if (accion === "apagar") return entrenador.apagar();
+    if (accion === "exportar") {
+      const { dialog } = require("electron");
+      const r = await dialog.showSaveDialog(ctx.ventana(), { title: "Guardar lo que aprendió la IA", defaultPath: "ia_river_aprendido.json", filters: [{ name: "JSON", extensions: ["json"] }] });
+      if (r.canceled || !r.filePath) return entrenador.leerEstado();
+      try { fs.copyFileSync(path.join(app.getPath("userData"), "ia", "cerebro_local.json"), r.filePath); } catch (err) { return { ...entrenador.leerEstado(), error: "No hay nada aprendido todavía" }; }
+      return { ...entrenador.leerEstado(), exportado: r.filePath };
+    }
+    return entrenador.leerEstado();
+  });
   ipcMain.on("entrenar-atajo", (e, tecla) => { if (deLaVista(e) && tecla === "F11") ctx.atajo?.("F11"); });
 }
 
