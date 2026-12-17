@@ -87,7 +87,7 @@ function crearPartido({ API, ia, modelo, canchaTexto, formato = 5, nivel = 3, mi
       t: g.timeElapsed, lim: g.timeLimit, s: [g.redScore, g.blueScore],
       b: [b.pos.x, b.pos.y, b.radius, color(b.color) || "#ffffff", b.speed.x, b.speed.y],
       p: jugadores().map((q) => [q.id, q.team.id, q.disc.pos.x, q.disc.pos.y, q.disc.radius,
-        q.id === YO ? (misTeclas & 16 ? 1 : 0) : 0, q.avatar || ""]),
+        q.id === YO ? (misTeclas & 16 ? 1 : 0) : 0, q.avatar || "", q.disc.speed.x, q.disc.speed.y]),
       d: otros, ev, toque: ultimoToque, teclas: misTeclas,
       fin: terminado, ganador,
     };

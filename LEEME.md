@@ -32,6 +32,10 @@ igual que en Haxball normal.
   un clic, el próximo partido con cuenta regresiva, cómo entrenaste la última vez); a la derecha, resultados y novedades del
   club; abajo, tu perfil y un cartelito. Flechas + Enter, números 1-8, mouse, y Esc para ir a Haxball. Se puede apagar en
   Ajustes → General → «Abrir en el Inicio».
+- **Temas Noche, Carbón, Rojo y Claro**: el Inicio es un partido de noche con las luces del estadio (o de día con Claro) y usa los mismos
+  colores que el resto de la app. **Letra**: Condensada (estilo de la marca de River, Oswald, libre), River Camp (la propia de la app,
+  `fuente/armar_fuente.py`), Barlow, la del sistema o **la tuya** («Cargar mi fuente…»), y elegís dónde usarla; el chat no se toca.
+- **Entrenar con tus teclas y tu extrapolación de Haxball**, y con ping simulado (50/100/150 ms) para que se sienta como en una sala.
 - **Todos los ajustes de Haxball en el panel de River** (Ajustes → Juego, Sonido, Controles y Chat): modo de vista
   (Dinámica, Restringida o zoom 1x a 2.5x), extrapolación, indicadores de chat, colores de equipo, avatares, canvas de baja
   latencia, volumen y cada sonido, altura/opacidad/fondo del chat, y **cambiar las teclas** (agregar, sacar, volver a las de

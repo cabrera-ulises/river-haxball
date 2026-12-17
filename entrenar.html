@@ -7,7 +7,10 @@
 <style>
 @font-face{font-family:"Barlow Condensed";font-weight:800;src:url("recursos/BarlowCondensed-800.ttf")}
 @font-face{font-family:"Barlow Condensed";font-weight:600;src:url("recursos/BarlowCondensed-600.ttf")}
-:root{--negro:#0b0b0b;--fondo:#121214;--tarjeta:#19191c;--tarjeta2:#222226;--linea:#2a2a2f;--rojo:#e30613;--rojo2:#b8050f;
+@font-face{font-family:"River Camp";font-weight:100 900;size-adjust:84%;src:url("recursos/RiverCamp.ttf")}
+@font-face{font-family:"Oswald River";font-weight:200 700;src:url("recursos/oswald-latin-wght-normal.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Oswald River";font-weight:200 700;src:url("recursos/oswald-latin-ext-wght-normal.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+:root{--f-cancha:"Oswald River","Barlow Condensed",sans-serif;--negro:#0b0b0b;--fondo:#121214;--tarjeta:#19191c;--tarjeta2:#222226;--linea:#2a2a2f;--rojo:#e30613;--rojo2:#b8050f;
   --blanco:#f4f4f5;--gris:#9b9ea6;--gris2:#6b6e76;--verde:#23a559;--ambar:#f0b232;--azul:#3b6fd8}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -15,19 +18,19 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--negro);color:var
   font:14px/1.45 "Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;user-select:none}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 :focus-visible{outline:2px solid var(--rojo);outline-offset:2px}
-.t{font-family:"Barlow Condensed",sans-serif;font-weight:800}
+.t{font-family:var(--f-cancha);font-weight:800}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 
 /* marcador: escudo de River a la izquierda, rival a la derecha, reloj abajo */
 .marcador{position:fixed;top:14px;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;
-  font-family:"Barlow Condensed",sans-serif;font-weight:800;filter:drop-shadow(0 6px 18px rgba(0,0,0,.5))}
+  font-family:var(--f-cancha);font-weight:800;filter:drop-shadow(0 6px 18px rgba(0,0,0,.5))}
 .marcador .eq{display:flex;align-items:center;gap:8px;padding:0 14px;background:var(--tarjeta);font-size:17px;letter-spacing:.4px}
 .marcador .eq.river{border-left:6px solid var(--rojo)}
 .marcador .eq.rival{border-right:6px solid var(--azul)}
 .marcador .gol{min-width:44px;display:grid;place-items:center;font-size:30px;background:var(--negro);line-height:1}
 .marcador .gol.r{background:var(--rojo)}
 .reloj{position:fixed;top:56px;left:50%;transform:translateX(-50%);background:var(--negro);padding:1px 12px;
-  font-family:"Barlow Condensed",sans-serif;font-weight:600;font-size:15px;letter-spacing:1px;color:var(--gris)}
+  font-family:var(--f-cancha);font-weight:600;font-size:15px;letter-spacing:1px;color:var(--gris)}
 .reloj.alargue{color:var(--ambar)}
 
 /* teclas apretadas (abajo a la izquierda) y fps */
@@ -35,7 +38,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .teclas span{display:grid;place-items:center;background:rgba(25,25,28,.85);border:1px solid var(--linea);border-radius:6px;
   font-size:13px;color:var(--gris2)}
 .teclas span.on{background:var(--blanco);color:var(--negro);border-color:var(--blanco)}
-.teclas .x{grid-column:1/4;font-family:"Barlow Condensed",sans-serif;font-weight:800;letter-spacing:2px}
+.teclas .x{grid-column:1/4;font-family:var(--f-cancha);font-weight:800;letter-spacing:2px}
 .teclas .x.on{background:var(--rojo);border-color:var(--rojo);color:#fff}
 .fps{position:fixed;left:18px;top:14px;font:12px ui-monospace,Consolas,monospace;color:var(--gris2)}
 
@@ -66,16 +69,17 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
 .fila>label{color:var(--gris);font-size:13px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{padding:6px 12px;border-radius:8px;background:var(--tarjeta2);border:1px solid var(--linea);
-  font-family:"Barlow Condensed",sans-serif;font-weight:600;font-size:16px;letter-spacing:.4px;color:var(--gris)}
+  font-family:var(--f-cancha);font-weight:600;font-size:16px;letter-spacing:.4px;color:var(--gris)}
 .chips button[aria-pressed="true"]{background:var(--rojo);border-color:var(--rojo);color:#fff}
 .chips button:hover{color:var(--blanco)}
+.rango{display:flex;align-items:center;gap:12px}.rango input{flex:1;accent-color:var(--rojo)}.rango b{min-width:64px;font:600 15px var(--f-cancha);color:var(--blanco)}
 .opciones{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}
 .opciones label{display:flex;align-items:center;gap:8px;color:var(--blanco);font-size:13px;cursor:pointer}
 .opciones input{accent-color:var(--rojo);width:16px;height:16px}
 .ayuda{font-size:12px;color:var(--gris2);line-height:1.6}
 .ayuda kbd{font:11px ui-monospace,Consolas,monospace;background:var(--tarjeta2);border:1px solid var(--linea);border-radius:4px;padding:0 5px;color:var(--gris)}
 .botones{display:flex;gap:10px;justify-content:flex-end}
-.btn{padding:10px 22px;border-radius:9px;background:var(--tarjeta2);border:1px solid var(--linea);font-family:"Barlow Condensed",sans-serif;
+.btn{padding:10px 22px;border-radius:9px;background:var(--tarjeta2);border:1px solid var(--linea);font-family:var(--f-cancha);
   font-weight:800;font-size:18px;letter-spacing:.6px}
 .btn.prim{background:var(--rojo);border-color:var(--rojo);color:#fff;box-shadow:0 8px 24px rgba(227,6,19,.35)}
 .btn:hover{filter:brightness(1.12)}
@@ -110,6 +114,9 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
         <button data-v="5">5</button><button data-v="max">Máximo</button></div></div>
       <div class="fila"><label>Minutos</label><div class="chips" data-op="minutos">
         <button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></div></div>
+      <div class="fila"><label>Ping simulado</label><div class="chips" data-op="ping">
+        <button data-v="0">Sin lag</button><button data-v="50">50 ms</button><button data-v="100">100 ms</button><button data-v="150">150 ms</button></div></div>
+      <div class="fila"><label>Extrapolación</label><div class="rango"><input type="range" id="ext" min="-200" max="400" step="5" aria-label="Extrapolación"><b id="extVer">0 ms</b></div></div>
       <div class="fila"><label>En la cancha</label><div class="opciones">
         <label><input type="checkbox" data-aj="estela"> Estela de la pelota</label>
         <label><input type="checkbox" data-aj="toque"> Quién la tocó último</label>
@@ -118,7 +125,7 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
         <label><input type="checkbox" data-aj="fps"> FPS</label>
         <label><input type="checkbox" data-aj="nombres"> Nombres</label>
       </div></div>
-      <p class="ayuda">Flechas para moverte, <kbd>X</kbd> o <kbd>Espacio</kbd> para patear, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> zoom,
+      <p class="ayuda"><span id="ayudaTeclas">Flechas o WASD para moverte, <kbd>X</kbd> o <kbd>Espacio</kbd> para patear</span> (las mismas que tenés en Haxball), <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> zoom,
         <kbd>Esc</kbd> pausa. La IA aprendió mirando 32 partidos del club y todavía está aprendiendo: en «Máximo» usa todo lo que sabe.</p>
       <div class="botones"><button class="btn" id="salir">Volver a Haxball</button><button class="btn prim" id="jugar">Jugar</button></div>
     </div>
@@ -127,12 +134,14 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
 
 <script>
 "use strict";
-const puente = window.entrenador; // lo expone preload-entrenar.js (la app); sin él la página no hace nada
+const puente = window.entrenador;
+try { const f = JSON.parse(localStorage.getItem("app.fuentes")); if (f && f.cancha) document.documentElement.style.setProperty("--f-cancha", f.cancha); } catch { /* la de siempre */ }
+if (puente && puente.fuentePropia) puente.fuentePropia().then(async (d) => { if (d) { const f = new FontFace("Fuente propia", d); await f.load(); document.fonts.add(f); } }).catch(() => {}); // lo expone preload-entrenar.js (la app); sin él la página no hace nada
 const $ = (id) => document.getElementById(id);
 const leer = (k, d) => { try { const v = JSON.parse(localStorage.getItem("entrenar." + k)); return v == null ? d : v; } catch { return d; } };
 const guardar = (k, v) => { try { localStorage.setItem("entrenar." + k, JSON.stringify(v)); } catch {} };
 
-const op = { formato: leer("formato", 5), nivel: leer("nivel", 3), minutos: leer("minutos", 3) };
+const op = { formato: leer("formato", 5), nivel: leer("nivel", 3), minutos: leer("minutos", 3), ping: leer("ping", 0), ext: leer("ext", null) };
 const aj = { estela: true, toque: true, teclas: true, mini: true, fps: false, nombres: true, ...leer("ajustes", {}) };
 document.querySelectorAll(".chips").forEach((g) => {
   const k = g.dataset.op;
@@ -154,7 +163,30 @@ let zoom = leer("zoom", 2), cam = { x: 0, y: 0 };
 const ZOOMS = { 1: 0, 2: 1, 3: 1.35 }; // 1 = toda la cancha en pantalla
 
 // ---------- teclado ----------
-const TECLAS = { ArrowUp: 1, ArrowDown: 2, ArrowLeft: 4, ArrowRight: 8, KeyX: 16, Space: 16 };
+const BIT = { Up: 1, Down: 2, Left: 4, Right: 8, Kick: 16 };
+const DE_HAXBALL = { ArrowUp: "Up", KeyW: "Up", ArrowDown: "Down", KeyS: "Down", ArrowLeft: "Left", KeyA: "Left", ArrowRight: "Right", KeyD: "Right",
+  KeyX: "Kick", Space: "Kick", ControlLeft: "Kick", ControlRight: "Kick", ShiftLeft: "Kick", ShiftRight: "Kick", Numpad0: "Kick" };
+let TECLAS = {};
+const ayudaTeclas = $("ayudaTeclas");
+function ponerTeclas(mapa) {
+  TECLAS = {};
+  for (const [codigo, accion] of Object.entries(mapa || DE_HAXBALL)) if (BIT[accion]) TECLAS[codigo] = BIT[accion];
+  const nombre = (c) => ({ ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→", Space: "Espacio", ControlLeft: "Ctrl", ShiftLeft: "Shift" }[c] || c.replace(/^Key|^Digit/, ""));
+  const de = (a) => Object.entries(mapa || DE_HAXBALL).filter(([, x]) => x === a).map(([c]) => nombre(c));
+  const mover = [...new Set(["Up", "Left", "Down", "Right"].flatMap(de))].slice(0, 8).map((k) => `<kbd>${k}</kbd>`).join(" ");
+  ayudaTeclas.innerHTML = `${mover} para moverte, ${de("Kick").slice(0, 3).map((k) => `<kbd>${k}</kbd>`).join(" o ")} para patear`;
+}
+ponerTeclas(null);
+// la extrapolación: la que tenés en Haxball, salvo que la cambies acá
+function pintarExt() { $("ext").value = op.ext ?? 0; $("extVer").textContent = `${op.ext ?? 0} ms`; }
+$("ext").addEventListener("input", () => { op.ext = Number($("ext").value); guardar("ext", op.ext); pintarExt(); });
+if (puente && puente.preferencias) puente.preferencias().then((p) => {
+  if (!p) return;
+  ponerTeclas(p.teclas);
+  if (op.ext == null) op.ext = Number(p.extrapolacion) || 0;
+  pintarExt();
+}).catch(() => {});
+pintarExt();
 let apretadas = 0;
 function mandarTeclas() { if (puente && jugando && !pausa) puente.teclas(apretadas); }
 addEventListener("keydown", (e) => {
@@ -179,7 +211,7 @@ const fila = (...hijos) => { const d = document.createElement("div"); d.classNam
 async function empezar() {
   if (!puente) return;
   $("velo").hidden = true; terminado = false; pausa = false; estela.length = 0;
-  try { cancha = await puente.empezar({ formato: op.formato, nivel: op.nivel, minutos: op.minutos }); }
+  try { cancha = await puente.empezar({ formato: op.formato, nivel: op.nivel, minutos: op.minutos, ping: op.ping }); }
   catch (err) { // que nunca quede la pantalla negra: se vuelve al menú con lo que pasó
     cancha = null;
     mostrarMenu("No pudo arrancar", "Pasó esto: " + String(err && err.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ""), menuInicial);
@@ -214,7 +246,9 @@ function festejo(eq, id) {
 }
 
 // ---------- cuadros que manda el motor ----------
+const llegados = [];
 if (puente) puente.alCuadro((c) => {
+  llegados.push([performance.now(), c]); if (llegados.length > 40) llegados.shift();
   cuadro = c;
   if (c.fin) { if (!terminado) alTerminar(c); return; }
   for (const e of c.ev || []) if (e[0] === "g") festejo(e[1], e[2]);
@@ -320,6 +354,17 @@ function minimapa(c) {
   mctx.restore();
 }
 
+// Lo que ves: con ping simulado, el cuadro de hace medio ping (como en una sala), adelantado con la extrapolación
+// (posición + velocidad, igual que hace Haxball para compensar el lag).
+function cuadroVisto() {
+  const ping = op.ping || 0, ext = op.ext || 0;
+  let c = cuadro;
+  if (ping) { const t = performance.now() - ping / 2; for (const [cuando, x] of llegados) { if (cuando <= t) c = x; else break; } if (llegados.length && llegados[0][0] > t) c = llegados[0][1]; }
+  if (!ext) return c;
+  const k = ext / (1000 / 60);
+  return { ...c, b: [c.b[0] + c.b[4] * k, c.b[1] + c.b[5] * k, ...c.b.slice(2)],
+    p: c.p.map((q) => (q[7] == null ? q : [q[0], q[1], q[2] + q[7] * k, q[3] + q[8] * k, ...q.slice(4)])) };
+}
 function dibujar() {
   requestAnimationFrame(dibujar);
   fpsN++; const ahora = performance.now();
@@ -327,19 +372,20 @@ function dibujar() {
   const W = lienzo.width, H = lienzo.height;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#0b0b0b"; ctx.fillRect(0, 0, W, H);
   if (!cancha || !cuadro || !cuadro.p) return;
+  const visto = cuadroVisto();
   // cámara: sigue a tu jugador mirando un poco hacia la pelota, sin pasarse de la cancha
-  const yo = cuadro.p.find((q) => q[0] === cancha.yo);
+  const yo = visto.p.find((q) => q[0] === cancha.yo);
   const esc = ZOOMS[zoom] ? Math.min(W / 1280, H / 720) * ZOOMS[zoom]
     : Math.min(W / (2 * cancha.ancho + 60), H / (2 * cancha.alto + 60));
-  const objX = yo ? yo[2] * 0.6 + cuadro.b[0] * 0.4 : cuadro.b[0], objY = yo ? yo[3] * 0.6 + cuadro.b[1] * 0.4 : cuadro.b[1];
+  const objX = yo ? yo[2] * 0.6 + visto.b[0] * 0.4 : visto.b[0], objY = yo ? yo[3] * 0.6 + visto.b[1] * 0.4 : visto.b[1];
   const mx = Math.max(0, cancha.ancho - W / 2 / esc), my = Math.max(0, cancha.alto - H / 2 / esc);
   cam.x += (Math.max(-mx, Math.min(mx, objX)) - cam.x) * 0.12;
   cam.y += (Math.max(-my, Math.min(my, objY)) - cam.y) * 0.12;
   ctx.setTransform(esc, 0, 0, esc, W / 2 - cam.x * esc, H / 2 - cam.y * esc);
   fondo(); lineas();
-  for (const [x, y, r, col] of cuadro.d) disco(x, y, r, col || "#ffffff", "#000000", 2);
-  pelota(cuadro); jugadores(cuadro);
-  if (aj.mini) minimapa(cuadro);
+  for (const [x, y, r, col] of visto.d) disco(x, y, r, col || "#ffffff", "#000000", 2);
+  pelota(visto); jugadores(visto);
+  if (aj.mini) minimapa(visto);
 }
 requestAnimationFrame(dibujar);
 aplicarAjustes();

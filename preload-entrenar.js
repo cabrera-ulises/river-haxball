@@ -3,6 +3,8 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("entrenador", {
   empezar: (cfg) => ipcRenderer.invoke("entrenar-empezar", cfg),
+  preferencias: () => ipcRenderer.invoke("entrenar-preferencias"),
+  fuentePropia: () => ipcRenderer.invoke("fuente-propia", "leer"),
   teclas: (n) => ipcRenderer.send("entrenar-teclas", n),
   pausa: (si) => ipcRenderer.send("entrenar-pausa", si),
   parar: () => ipcRenderer.send("entrenar-parar"),

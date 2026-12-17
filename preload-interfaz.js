@@ -33,6 +33,8 @@ contextBridge.exposeInMainWorld("river", {
   abrirNoticia: (url) => ipcRenderer.invoke("abrir-noticia", url),
   inicioFondo: (prendido) => ipcRenderer.invoke("inicio-fondo", prendido),
   alFondo: (fn) => ipcRenderer.on("inicio-fondo", (e, c) => fn(c)),
+  alCerrarInicio: (fn) => ipcRenderer.on("cerrar-inicio", () => fn()),
+  fuentePropia: (accion) => ipcRenderer.invoke("fuente-propia", accion),
   cerrarSala: () => ipcRenderer.invoke("cerrar-sala"),
   salaActual: () => ipcRenderer.invoke("sala-actual"),
   alSala: (fn) => ipcRenderer.on("sala", (e, sala) => fn(sala)),

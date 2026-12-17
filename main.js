@@ -321,6 +321,13 @@ entrenar.registrar({
     const p = (ajustes.perfiles || []).find((x) => x.id === ajustes.perfilActivo);
     return p ? { nombre: p.nombre, avatar: p.avatar } : {};
   },
+  // las teclas y la extrapolación que tenés en Haxball (si Haxball no cargó todavía, las de siempre)
+  haxball: async () => {
+    const marco = marcosHaxball()[0];
+    const crudos = marco ? await marco.executeJavaScript(`({ player_keys: localStorage.getItem("player_keys"), extrapolation: localStorage.getItem("extrapolation") })`).catch(() => null) : null;
+    const v = ajustesHaxball.leer(crudos || {});
+    return { teclas: v.player_keys, extrapolacion: v.extrapolation };
+  },
 });
 ipcMain.on("riel-ya", (e) => { e.returnValue = 0; });  // con la barra arriba, los menús de Haxball ya quedan al medio
 ipcMain.on("completa-ya", (e) => { e.returnValue = pantallaCompleta; });
@@ -371,7 +378,7 @@ async function accionBot(orden) {
 ipcMain.handle("accion-bot", (e, orden) => accionBot(orden));
 ipcMain.handle("elegir-carpeta-bot", async () => (await elegirCarpetaBot()) || ajustes.carpetaBot || "");
 ipcMain.handle("carpeta-bot", () => buscarCarpetaBot() || "");
-ipcMain.handle("sala", (e, texto) => { entrenar.cerrar(); abrirSala(texto); juego.webContents.focus(); });
+ipcMain.handle("sala", (e, texto) => { entrenar.cerrar(); interfaz?.webContents.send("cerrar-inicio"); abrirSala(texto); juego.webContents.focus(); });
 ipcMain.handle("panel", (e, abierto) => { panelAbierto = !!abierto; acomodar();
   if (!abierto) entrenar.activo() ? entrenar.enfocar() : juego.webContents.focus(); });
 ipcMain.handle("enfocar-juego", () => juego.webContents.focus());
@@ -993,6 +1000,24 @@ const ajustesHaxball = require("./ajustes_haxball");
 ipcMain.handle("inicio-fondo", (e, prendido) => {
   try { return entrenar.fondoInicio(prendido && interfaz ? interfaz.webContents : null); }
   catch (err) { console.error("Fondo del Inicio:", err); return null; }
+});
+// ---------- la fuente que cargó cada uno (Ajustes → General → Fuente) ----------
+// Se copia a la carpeta de la app y se le pasa a la interfaz como bytes (no sale de la PC).
+ipcMain.handle("fuente-propia", async (e, accion) => {
+  const ruta = ajustes.fuentePropia ? path.join(app.getPath("userData"), ajustes.fuentePropia) : null;
+  if (accion === "leer") return ruta && fs.existsSync(ruta) ? new Uint8Array(fs.readFileSync(ruta)) : null;
+  if (accion === "elegir") {
+    const r = await dialog.showOpenDialog(ventana, { title: "Elegí tu fuente", properties: ["openFile"], filters: [{ name: "Fuentes", extensions: ["ttf", "otf", "woff", "woff2"] }] });
+    if (r.canceled || !r.filePaths[0]) return { ok: false };
+    const origen = r.filePaths[0], ext = path.extname(origen).toLowerCase();
+    if (fs.statSync(origen).size > 8 * 1024 * 1024) return { ok: false, mensaje: "Esa fuente pesa demasiado (más de 8 MB)." };
+    const nombre = "fuente-propia" + ext;
+    fs.copyFileSync(origen, path.join(app.getPath("userData"), nombre));
+    ajustes.fuentePropia = nombre; ajustes.fuentePropiaNombre = path.basename(origen);
+    guardarAjustes();
+    return { ok: true };
+  }
+  return null;
 });
 ipcMain.handle("haxball-ajustes", async (e, accion, cambios) => {
   const marco = marcosHaxball()[0];

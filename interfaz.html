@@ -7,7 +7,11 @@
 <style>
 @font-face{font-family:"Barlow Condensed";font-weight:800;src:url("recursos/BarlowCondensed-800.ttf")}
 @font-face{font-family:"Barlow Condensed";font-weight:600;src:url("recursos/BarlowCondensed-600.ttf")}
+@font-face{font-family:"River Camp";font-weight:100 900;size-adjust:84%;src:url("recursos/RiverCamp.ttf")}
+@font-face{font-family:"Oswald River";font-weight:200 700;src:url("recursos/oswald-latin-wght-normal.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Oswald River";font-weight:200 700;src:url("recursos/oswald-latin-ext-wght-normal.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 :root{
+  --f-titulos:"Oswald River","Barlow Condensed",sans-serif; --f-menu:"Oswald River","Barlow Condensed",sans-serif;
   --negro:#0b0b0b; --fondo:#121214; --tarjeta:#19191c; --tarjeta2:#222226; --linea:#2a2a2f;
   --rojo:#e30613; --rojo2:#b8050f; --blanco:#f4f4f5; --gris:#9b9ea6; --gris2:#6b6e76;
   --verde:#23a559; --ambar:#f0b232; --riel:0px; --barra:56px; --panel:400px; --r:12px;
@@ -18,7 +22,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden;color:var(
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:2px solid var(--rojo);outline-offset:2px}
-.titulo{font-family:"Barlow Condensed",sans-serif;font-weight:800;letter-spacing:.2px}
+.titulo{font-family:var(--f-titulos);font-weight:800;letter-spacing:.2px}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 svg.lleno{fill:currentColor;stroke:none}
 
@@ -28,10 +32,10 @@ svg.lleno{fill:currentColor;stroke:none}
 .escudo{display:flex;align-items:center;gap:10px;margin-right:14px;padding-right:18px;position:relative}
 .escudo::after{content:"";position:absolute;right:0;top:8px;bottom:8px;width:9px;background:var(--rojo);transform:skewX(-22deg)}
 .escudo img{width:34px;height:34px}
-.escudo b{font:800 22px/1 "Barlow Condensed",sans-serif;letter-spacing:.4px;white-space:nowrap}
+.escudo b{font:800 22px/1 var(--f-titulos);letter-spacing:.4px;white-space:nowrap}
 .version-riel{align-self:center;margin:0 14px 0 2px;font-size:10.5px;color:var(--gris2);letter-spacing:.2px;font-variant-numeric:tabular-nums}
 .nav{position:relative;height:var(--barra);padding:0 14px;border-radius:0;display:flex;align-items:center;gap:8px;color:var(--gris);
-  font:700 16px "Barlow Condensed",sans-serif;letter-spacing:.6px;text-transform:uppercase;transition:background .15s,color .15s}
+  font:700 16px var(--f-titulos);letter-spacing:.6px;text-transform:uppercase;transition:background .15s,color .15s}
 .nav svg{width:19px;height:19px}
 .nav:hover{background:var(--tarjeta);color:var(--blanco)}
 .nav.activo{color:var(--blanco);background:var(--tarjeta)}
@@ -51,7 +55,7 @@ svg.lleno{fill:currentColor;stroke:none}
 .panel[hidden]{display:none}
 .cabeza{position:relative;padding:26px 24px 16px;overflow:hidden;flex:none}
 .cabeza::after{content:"";position:absolute;top:-30px;right:28px;width:22px;height:140px;background:var(--rojo);transform:skewX(-33deg);opacity:.95}
-.cabeza h2{margin:0;font:800 38px/1 "Barlow Condensed",sans-serif}
+.cabeza h2{margin:0;font:800 38px/1 var(--f-titulos)}
 .cabeza p{margin:6px 0 0;color:var(--gris);max-width:30ch}
 .cerrar{position:absolute;top:18px;right:62px;width:34px;height:34px;border-radius:8px;color:var(--gris);display:grid;place-items:center;z-index:1}
 .cerrar:hover{background:var(--tarjeta);color:var(--blanco)}
@@ -64,7 +68,7 @@ svg.lleno{fill:currentColor;stroke:none}
 body.panel-der .aviso{left:auto;right:24px}
 .cuerpo{flex:1;overflow-y:auto;padding:6px 24px 28px;scrollbar-width:thin;scrollbar-color:var(--linea) transparent}
 .seccion{display:none}.seccion.activa{display:block}
-h3{margin:22px 0 10px;font:600 20px/1.1 "Barlow Condensed",sans-serif;display:flex;align-items:center;gap:8px}
+h3{margin:22px 0 10px;font:600 20px/1.1 var(--f-titulos);display:flex;align-items:center;gap:8px}
 h3 .cuenta{color:var(--gris2);font-size:16px}
 h3 .acc{margin-left:auto;font:600 13px "Segoe UI",system-ui,sans-serif}
 .tarjeta{background:var(--tarjeta);border-radius:var(--r);padding:16px}
@@ -102,7 +106,7 @@ input[type=range]{accent-color:var(--rojo);width:100%}
 .preset[aria-pressed=true]{border-color:var(--rojo);background:var(--tarjeta2)}
 .preset .marca{width:14px;height:14px;border-radius:50%;border:2px solid var(--gris2);flex:none}
 .preset[aria-pressed=true] .marca{border-color:var(--rojo);background:radial-gradient(circle,var(--rojo) 45%,transparent 50%)}
-.preset b{display:block;font:600 19px/1.1 "Barlow Condensed",sans-serif}
+.preset b{display:block;font:600 19px/1.1 var(--f-titulos)}
 .preset small{color:var(--gris);font-size:12.5px}
 .reiniciar{display:none;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(227,6,19,.12);border:1px solid rgba(227,6,19,.4);font-size:13px}
 .reiniciar.visible{display:flex}
@@ -112,9 +116,9 @@ input[type=range]{accent-color:var(--rojo);width:100%}
 .proximo{position:relative;overflow:hidden;border-radius:16px;padding:16px 18px;margin-bottom:18px;background:#0b0b0b;border:1px solid var(--linea)}
 .proximo::after{content:"";position:absolute;top:-20px;bottom:-20px;right:34px;width:26px;background:var(--rojo);transform:skewX(-33deg)}
 .proximo .que{position:relative;z-index:1;color:var(--gris);font-size:12.5px}
-.proximo .vs{position:relative;z-index:1;font:800 30px/1.05 "Barlow Condensed",sans-serif;margin:4px 0 6px;padding-right:60px}
+.proximo .vs{position:relative;z-index:1;font:800 30px/1.05 var(--f-titulos);margin:4px 0 6px;padding-right:60px}
 .proximo .cuando{position:relative;z-index:1;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
-.proximo .falta{font:600 18px "Barlow Condensed",sans-serif;color:#fff;background:var(--rojo);padding:1px 8px;border-radius:5px}
+.proximo .falta{font:600 18px var(--f-titulos);color:#fff;background:var(--rojo);padding:1px 8px;border-radius:5px}
 .estado-discord.bien{color:var(--verde)}.estado-discord.mal{color:#ff6b73}
 .lista{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .lista li{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 12px;border-radius:10px;background:var(--tarjeta);min-height:42px}
@@ -135,7 +139,7 @@ input[type=range]{accent-color:var(--rojo);width:100%}
 .estado-bot .grande.conectado{background:var(--verde);box-shadow:0 0 0 5px rgba(35,165,89,.18)}
 .estado-bot .grande.prendiendo,.estado-bot .grande.reconectando,.estado-bot .grande.viejo{background:var(--ambar);box-shadow:0 0 0 5px rgba(240,178,50,.15)}
 .estado-bot .grande.caido,.estado-bot .grande.error{background:var(--rojo);box-shadow:0 0 0 5px rgba(227,6,19,.18)}
-.estado-bot b{display:block;font:800 28px/1 "Barlow Condensed",sans-serif}
+.estado-bot b{display:block;font:800 28px/1 var(--f-titulos)}
 .estado-bot small{color:var(--gris)}
 .aviso-bot{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:rgba(227,6,19,.12);color:#ffb3b8;font-size:13px;line-height:1.4}
 .aviso-bot.esperando{background:rgba(240,178,50,.12);color:#ffe2a6}
@@ -210,7 +214,7 @@ select.entrada{appearance:none;background:var(--negro) url("data:image/svg+xml,%
 .bienvenida[hidden]{display:none}
 .caja-bien{position:relative;overflow:hidden;width:min(560px,calc(100vw - 40px));padding:30px 30px 24px;border-radius:18px;background:var(--fondo);border:1px solid var(--linea);box-shadow:0 30px 80px rgba(0,0,0,.6)}
 .caja-bien::after{content:"";position:absolute;top:-40px;right:46px;width:30px;height:190px;background:var(--rojo);transform:skewX(-33deg)}
-.caja-bien h2{position:relative;z-index:1;margin:0;font:800 40px/1 "Barlow Condensed",sans-serif}
+.caja-bien h2{position:relative;z-index:1;margin:0;font:800 40px/1 var(--f-titulos)}
 .caja-bien>p{position:relative;z-index:1;margin:8px 0 18px;color:var(--gris);max-width:36ch}
 .presets+.tarjeta{margin-top:12px}
 .pasos{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:10px}
@@ -252,10 +256,14 @@ textarea.entrada{display:block;width:100%;height:auto;padding:8px 12px;resize:ve
 .tema[aria-pressed=true]{border-color:var(--rojo)}
 .tema .muestra{height:34px;border-radius:7px;display:flex;overflow:hidden;border:1px solid #000}
 .tema .muestra i{display:block}
-.tema b{font:600 17px/1 "Barlow Condensed",sans-serif}
+.tema b{font:600 17px/1 var(--f-titulos)}
 
 /* temas de la interfaz */
 body[data-tema=carbon]{--negro:#1a1b1f;--fondo:#202126;--tarjeta:#2a2b31;--tarjeta2:#34353c;--linea:#3b3c44}
+/* Claro: el mismo diseño con fondo blanco (y el Inicio de día) */
+body[data-tema=claro]{--negro:#ffffff;--fondo:#f4f5f7;--tarjeta:#ffffff;--tarjeta2:#eceef1;--linea:#dfe0e4;--blanco:#141416;--gris:#4a4c53;--gris2:#8a8c93}
+body[data-tema=claro] .riel{border-bottom-color:#dfe0e4;box-shadow:0 2px 12px rgba(0,0,0,.06)}
+body[data-tema=claro] .panel{box-shadow:0 12px 40px rgba(0,0,0,.18)}
 body[data-tema=rojo] .riel{background:#c4050f;border-bottom-color:#7a030a}
 body[data-tema=rojo] .escudo::after{background:#fff}
 body[data-tema=rojo] .nav{color:rgba(255,255,255,.78)}
@@ -276,9 +284,9 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
 .caja-visor{width:min(1040px,94vw);height:min(880px,90vh);display:flex;flex-direction:column;background:var(--fondo);border:1px solid #000;
   border-top:3px solid var(--rojo);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.6);overflow:hidden}
 .cabeza-visor{display:flex;align-items:center;gap:16px;padding:16px 18px 0 22px;border-bottom:1px solid var(--linea);flex:none;flex-wrap:wrap}
-.cabeza-visor h2{margin:0 6px 10px 0;font:800 32px/1 "Barlow Condensed",sans-serif}
+.cabeza-visor h2{margin:0 6px 10px 0;font:800 32px/1 var(--f-titulos)}
 .pestanas-visor{display:flex;gap:4px;align-self:flex-end}
-.pestanas-visor button{padding:8px 12px 10px;font:600 17px "Barlow Condensed",sans-serif;letter-spacing:.3px;color:var(--gris);border-bottom:2px solid transparent;margin-bottom:-1px}
+.pestanas-visor button{padding:8px 12px 10px;font:600 17px var(--f-titulos);letter-spacing:.3px;color:var(--gris);border-bottom:2px solid transparent;margin-bottom:-1px}
 .pestanas-visor button:hover{color:var(--blanco)}
 .pestanas-visor button[aria-selected=true]{color:var(--blanco);border-bottom-color:var(--rojo)}
 .pestanas-visor b{font:600 12px "Segoe UI",sans-serif;color:var(--rojo);margin-left:6px}
@@ -291,18 +299,18 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
 .clip{background:var(--tarjeta);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
 .clip .arriba{display:flex;align-items:center;gap:10px}
 .clip .arriba svg{color:var(--rojo);flex:none}
-.clip .arriba b{display:block;font:800 19px/1 "Barlow Condensed",sans-serif}
+.clip .arriba b{display:block;font:800 19px/1 var(--f-titulos)}
 .clip .arriba small{display:block;color:var(--gris2);font-size:12px;margin-top:3px}
 .clip video{width:100%;aspect-ratio:16/9;border-radius:10px;background:#000;display:block}
 .clip .acciones{display:flex;gap:8px}
 .clip .acciones .btn.peligro{margin-left:auto}
 .visor-vacio{grid-column:1/-1;display:grid;place-items:center;text-align:center;padding:80px 20px;color:var(--gris)}
-.visor-vacio b{display:block;font:800 26px "Barlow Condensed",sans-serif;color:var(--blanco);margin-bottom:6px}
+.visor-vacio b{display:block;font:800 26px var(--f-titulos);color:var(--blanco);margin-bottom:6px}
 .cartel-act[hidden]{display:none}
 .caja-act{width:min(400px,calc(100vw - 40px));padding:28px 26px 22px;border-radius:16px;background:var(--fondo);
   border:1px solid var(--linea);box-shadow:0 24px 60px rgba(0,0,0,.6);text-align:center}
 .caja-act img{width:76px;height:76px;margin-bottom:12px}
-.caja-act h2{margin:0 0 6px;font:800 28px/1.05 "Barlow Condensed",sans-serif}
+.caja-act h2{margin:0 0 6px;font:800 28px/1.05 var(--f-titulos)}
 .caja-act p{margin:0 0 4px;font-size:14.5px;line-height:1.45}
 .caja-act small{display:block;color:var(--gris);font-size:12.5px;margin-bottom:18px}
 .caja-act .fila-btns{justify-content:center}
@@ -404,7 +412,6 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
     <button class="yo-ini" id="yoIni"><span class="disco-ini" id="discoIni">?</span><span><b id="nickIni">Tu perfil</b><small id="subYoIni"></small></span></button>
     <button class="sonido-ini" id="sonidoIni" aria-pressed="true" title="Sonidos del menú" aria-label="Sonidos del menú"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10H4z"/><path d="M16.5 9a4 4 0 010 6M19 6.5a7.5 7.5 0 010 11"/></svg></button>
     <span class="espacio-ini"></span>
-    <div class="cartel-ini" id="cartelIni" aria-hidden="true"></div>
   </div>
 </section>
 
@@ -630,7 +637,23 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
         <div class="temas" id="temas">
         <button class="tema" data-tema="noche"><span class="muestra"><i style="width:30%;background:#0b0b0b"></i><i style="flex:1;background:#121214"></i><i style="width:14%;background:#e30613"></i></span><b>Noche</b></button>
         <button class="tema" data-tema="carbon"><span class="muestra"><i style="width:30%;background:#1a1b1f"></i><i style="flex:1;background:#2a2b31"></i><i style="width:14%;background:#e30613"></i></span><b>Carbón</b></button>
+        <button class="tema" data-tema="claro"><span class="muestra"><i style="width:30%;background:#ffffff"></i><i style="flex:1;background:#eceef1"></i><i style="width:14%;background:#e30613"></i></span><b>Claro</b></button>
         <button class="tema" data-tema="rojo"><span class="muestra"><i style="width:30%;background:#c4050f"></i><i style="flex:1;background:#121214"></i><i style="width:14%;background:#f4f4f5"></i></span><b>Rojo</b></button>
+      </div>
+        <h3>Fuente</h3>
+      <div class="tarjeta" style="padding:0 16px">
+        <div class="opcion-col"><span class="txt"><b>Letra de la app</b><small>Condensada va con el estilo de la marca de River; River Camp es la que hicimos para la app. Si tenés otra fuente (.ttf, .otf, .woff2), cargala. El chat de las salas siempre queda con su letra de siempre.</small></span>
+          <div class="elegir" id="elegirFuente" role="group" aria-label="Letra de la app">
+            <button class="chip" data-fuente="condensada" style="font-family:'Oswald River';font-weight:600;font-size:16px">Condensada</button>
+            <button class="chip" data-fuente="rivercamp" style="font-family:'River Camp';font-size:16px">River Camp</button>
+            <button class="chip" data-fuente="barlow" style="font-family:'Barlow Condensed';font-weight:800;font-size:16px">Barlow</button>
+            <button class="chip" data-fuente="sistema" style="font-family:'Segoe UI',system-ui;font-weight:700">Sistema</button>
+            <button class="chip" data-fuente="propia" id="chipPropia" hidden style="font-family:'Fuente propia';font-size:16px">La mía</button></div>
+          <div class="fila-btns" style="margin-top:10px"><button class="btn chico" id="cargarFuente">Cargar mi fuente…</button>
+            <span class="nota" id="nombreFuente" style="align-self:center"></span></div></div>
+        <div class="opcion-col"><span class="txt"><b>Usarla en</b></span>
+          <div class="elegir" id="fuenteEn" role="group" aria-label="Dónde usar la letra">
+            <button class="chip" data-en="menu">Inicio</button><button class="chip" data-en="titulos">Títulos y botones</button><button class="chip" data-en="cancha">Cancha de Entrenar</button></div></div>
       </div>
         <h3>La app</h3>
       <div class="tarjeta" style="padding:4px 16px">
@@ -1561,6 +1584,43 @@ document.addEventListener("keydown", (e) => {
 document.querySelectorAll('.cats [data-ir="juego"], .cats [data-ir="sonido"], .cats [data-ir="controles"], .cats [data-ir="chat"]')
   .forEach((b) => b.addEventListener("click", () => { if (!hxValores || !Object.keys(hxCambios).length) leerHx(); }));
 pintarHx();
+
+/* ---------- la letra de la app: River Camp (la propia), Barlow o la del sistema; el chat de las salas no se toca ---------- */
+const PILAS_FUENTE = { condensada: '"Oswald River","Barlow Condensed",sans-serif', propia: '"Fuente propia","Oswald River","Barlow Condensed",sans-serif',
+  rivercamp: '"River Camp","Barlow Condensed",sans-serif', barlow: '"Barlow Condensed",sans-serif', sistema: '"Segoe UI",system-ui,sans-serif' };
+function aplicarFuentes(a) {
+  const cual = PILAS_FUENTE[a?.fuente] && (a.fuente !== "propia" || a.fuentePropia) ? a.fuente : "condensada";
+  $("chipPropia").hidden = !a?.fuentePropia;
+  $("nombreFuente").textContent = a?.fuentePropia ? "Cargada: " + a.fuentePropiaNombre : "";
+  if (a?.fuentePropia) cargarFuentePropia();
+  const en = { menu: true, titulos: true, cancha: true, ...(a?.fuenteEn || {}) };
+  const pila = (k) => (en[k] ? PILAS_FUENTE[cual] : PILAS_FUENTE.barlow);
+  document.documentElement.style.setProperty("--f-menu", pila("menu"));
+  document.documentElement.style.setProperty("--f-titulos", pila("titulos"));
+  try { localStorage.setItem("app.fuentes", JSON.stringify({ cancha: pila("cancha") })); } catch { /* sin almacenamiento */ }
+  document.querySelectorAll("#elegirFuente .chip").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.fuente === cual)));
+  document.querySelectorAll("#fuenteEn .chip").forEach((b) => b.setAttribute("aria-pressed", String(!!en[b.dataset.en])));
+}
+document.querySelectorAll("#elegirFuente .chip").forEach((b) => (b.onclick = async () => { aj = await river.guardarAjustes({ fuente: b.dataset.fuente }); aplicarFuentes(aj); }));
+document.querySelectorAll("#fuenteEn .chip").forEach((b) => (b.onclick = async () => {
+  const en = { menu: true, titulos: true, cancha: true, ...(aj.fuenteEn || {}) }; en[b.dataset.en] = !en[b.dataset.en];
+  aj = await river.guardarAjustes({ fuenteEn: en }); aplicarFuentes(aj); }));
+// la fuente que cargó cada uno: se lee del archivo (FontFace con los bytes), así no hace falta servirla de ningún lado
+let fuentePropiaLista = false;
+async function cargarFuentePropia() {
+  if (fuentePropiaLista) return;
+  const datos = await river.fuentePropia("leer").catch(() => null);
+  if (!datos) return;
+  try { const f = new FontFace("Fuente propia", datos); await f.load(); document.fonts.add(f); fuentePropiaLista = true; }
+  catch { avisar("No pude leer esa fuente: probá con otro archivo."); }
+}
+$("cargarFuente").onclick = async () => {
+  const r = await river.fuentePropia("elegir").catch(() => null);
+  if (!r || !r.ok) { if (r && r.mensaje) avisar(r.mensaje); return; }
+  fuentePropiaLista = false;
+  aj = await river.guardarAjustes({ fuente: "propia" }); aplicarFuentes(aj);
+};
+river.ajustes().then(aplicarFuentes).catch(() => aplicarFuentes({}));
 </script>
 <script src="inicio.js"></script>
 </body>
