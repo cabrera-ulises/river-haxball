@@ -13,8 +13,9 @@ let vista = null, partido = null, reloj = null, teclas = 0, pausado = false;
 let ctx = { ventana: () => null, alCambiar: () => {}, perfil: () => ({}) };
 let cosas = null; // el núcleo de Haxball, la IA, el modelo y la cancha (se cargan la primera vez)
 
-// la IA vive en analizador/ia del repo; en la app instalada viaja en resources/ia (extraResources del package.json)
-const carpetaIA = () => (app.isPackaged ? path.join(process.resourcesPath, "ia") : path.join(__dirname, "..", "analizador", "ia"));
+// la IA que juega viaja adentro de la app (app-haxball/ia): el instalador se arma desde el repo público, que sólo tiene
+// esta carpeta. Es una copia de analizador/ia (tests/test_ia_copia.py avisa si se desincronizan).
+const carpetaIA = () => path.join(__dirname, "ia");
 
 // Sólo el núcleo de node-haxball (vendor/haxball-api.js): física, canchas y sandbox. Lo de red (WebRTC, websockets)
 // no se usa en un partido local, así que no se carga (era lo que fallaba: necesita librerías nativas).

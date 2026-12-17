@@ -26,7 +26,7 @@ igual que en Haxball normal.
   - Para todos: `!ayuda`, `!poss` (posesión) y `!bb` (salir). El que entra primero es admin; si no, `!admin` con la clave
     que te muestra la app (sólo a vos).
   - Haxball deja hostear pocas salas por conexión: la app abre una a la vez.
-- **Inicio** (el menú principal, se abre al arrancar y con el escudo de arriba): menú grande a la izquierda donde la banda roja
+- **Inicio** (el menú principal, se abre al arrancar y con el escudo de arriba): el Monumental un día de partido (cielo, tribuna roja y blanca haciendo la ola, banderas y papelitos), con sonidos cortitos que se apagan con el parlante. Menú grande a la izquierda, sobre la camiseta blanca, donde la banda roja
   de River marca lo elegido (Jugar, Partido del club, Entrenar, Crear sala, Repeticiones, Clips, Perfil, Ajustes), y atrás la
   **IA del club jugando en vivo** un 3v3 en perspectiva. En el centro, lo útil de cada opción (tus últimas salas para volver con
   un clic, el próximo partido con cuenta regresiva, cómo entrenaste la última vez); a la derecha, resultados y novedades del

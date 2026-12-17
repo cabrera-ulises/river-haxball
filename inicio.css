@@ -1,127 +1,117 @@
-/* ============ INICIO: el menú principal de River Haxball ============
-   Idea: la banda roja de River es la que elige. Atrás, la IA del club juega en vivo un partido en perspectiva,
-   como si lo miraras desde la platea. Una sola entrada orquestada (la banda cruza y el menú cae); después, quieto. */
-.inicio{position:fixed;left:0;right:0;top:var(--barra);bottom:0;z-index:2;overflow:hidden;background:#07080a;color:var(--blanco);
-  display:grid;grid-template-columns:minmax(330px,34%) 1fr minmax(290px,24%);grid-template-rows:1fr auto;outline:none}
+/* ============ INICIO: el Monumental un día de partido ============
+   Cielo de tarde, la tribuna roja y blanca haciendo la ola, papelitos, y la IA del club jugando en el pasto.
+   El menú es la camiseta: blanco con la banda roja cruzada. */
+.inicio{position:fixed;left:0;right:0;top:var(--barra);bottom:0;z-index:2;overflow:hidden;color:#141416;outline:none;
+  background:linear-gradient(180deg,#2e86de 0%,#5fb0f0 22%,#a9dbff 40%,#d9f0ff 47%,#3e9e3f 47.2%,#2f8a33 100%);
+  display:grid;grid-template-columns:minmax(360px,35%) 1fr minmax(280px,23%);grid-template-rows:1fr auto}
 .inicio[hidden]{display:none}
+.inicio::before{content:"";position:absolute;right:8%;top:-120px;width:420px;height:420px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(255,244,200,.85) 0%,rgba(255,236,170,.35) 30%,transparent 65%)}
 
-/* --- el estadio: la cancha en perspectiva, con la IA jugando --- */
-.estadio{position:absolute;inset:0;perspective:1300px;perspective-origin:58% 0%;pointer-events:none}
-.estadio canvas{position:absolute;left:50%;top:50%;width:122%;height:auto;aspect-ratio:2.05;transform-origin:50% 50%;
-  transform:translate(-40%,-42%) rotateX(50deg) rotateZ(-4deg);filter:saturate(.9)}
-.estadio::before{content:"";position:absolute;inset:0;z-index:1;
-  background:
-    linear-gradient(180deg,#07080a 0%,rgba(7,8,10,.92) 18%,rgba(7,8,10,.25) 46%,rgba(7,8,10,.1) 70%,rgba(7,8,10,.8) 100%),
-    linear-gradient(90deg,rgba(7,8,10,.96) 0%,rgba(7,8,10,.82) 26%,rgba(7,8,10,.05) 52%,rgba(7,8,10,.2) 76%,rgba(7,8,10,.9) 100%)}
-/* reflectores: dos haces fríos desde arriba, quietos */
-.estadio::after{content:"";position:absolute;inset:0;z-index:1;mix-blend-mode:screen;opacity:.5;
-  background:
-    linear-gradient(200deg,rgba(255,255,255,.16) 0%,transparent 34%) 62% 0/38% 100% no-repeat,
-    linear-gradient(160deg,rgba(255,255,255,.12) 0%,transparent 30%) 96% 0/30% 100% no-repeat}
-.inicio>*:not(.estadio){position:relative;z-index:2}
+/* --- capas del estadio --- */
+.capa-ini{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.estadio{position:absolute;left:0;right:0;top:45%;bottom:0;perspective:900px;perspective-origin:62% -20%;pointer-events:none;overflow:hidden}
+.estadio canvas{position:absolute;left:50%;top:0;width:118%;height:auto;aspect-ratio:2.05;transform-origin:50% 0%;
+  transform:translateX(-40%) rotateX(58deg)}
+.inicio>*:not(.capa-ini):not(.estadio){position:relative;z-index:2}
 
-/* --- columna del menú --- */
-.menu-ini{grid-column:1;grid-row:1/3;display:flex;flex-direction:column;justify-content:center;padding:28px 0 96px 56px}
-.marca-ini{display:flex;align-items:baseline;gap:10px;margin:0 0 26px 4px;animation:ini-subir .6s .35s both cubic-bezier(.2,.8,.2,1)}
-.marca-ini b{font:800 15px "Barlow Condensed",sans-serif;letter-spacing:5px;color:var(--gris)}
-.marca-ini span{font:600 13px "Barlow Condensed",sans-serif;letter-spacing:2px;color:var(--rojo)}
+/* --- la camiseta: el panel del menú --- */
+.menu-ini{grid-column:1;grid-row:1/3;position:relative;display:flex;flex-direction:column;justify-content:center;padding:24px 70px 40px 54px;
+  background:repeating-linear-gradient(90deg,#fff 0 3px,#f7f7f8 3px 6px);clip-path:polygon(0 0,100% 0,86% 100%,0 100%);
+  animation:ini-camiseta .55s cubic-bezier(.2,.9,.25,1) both}
+.menu-ini::before{content:"";position:absolute;left:-10%;right:-10%;top:58%;height:120px;background:var(--rojo);opacity:.08;transform:skewY(-28deg);pointer-events:none}
+.saludo-ini{margin:0 0 18px 4px;font:600 16px "Segoe UI",sans-serif;color:#55575e;animation:ini-subir .5s .3s both}
+.saludo-ini b{color:#141416}
 .opciones-ini{position:relative;display:flex;flex-direction:column;list-style:none;margin:0;padding:0}
-/* la banda: un paralelogramo rojo que se desliza hasta la opción elegida */
-.banda-ini{position:absolute;left:-90px;right:-34px;top:0;height:58px;background:var(--rojo);transform:skewX(-24deg);
-  transition:transform .38s cubic-bezier(.2,.9,.25,1),height .38s;box-shadow:0 14px 40px rgba(227,6,19,.32);pointer-events:none}
-.banda-ini::after{content:"";position:absolute;right:16px;top:0;bottom:0;width:10px;background:var(--blanco);opacity:.92}
-.opcion-ini{position:relative;display:flex;align-items:center;gap:14px;height:58px;padding:0 18px 0 4px;cursor:pointer;
-  font:800 clamp(30px,3.1vw,44px)/1 "Barlow Condensed",sans-serif;letter-spacing:.3px;color:rgba(244,244,245,.42);
-  transition:color .2s,transform .3s cubic-bezier(.2,.9,.25,1);animation:ini-caer .5s both cubic-bezier(.2,.8,.2,1)}
-.opcion-ini:hover{color:rgba(244,244,245,.78)}
-.opcion-ini.elegida{color:#fff;transform:translateX(14px)}
-.opcion-ini kbd{font:600 11px ui-monospace,Consolas,monospace;min-width:0;padding:1px 5px;border:0;border-radius:4px;background:rgba(255,255,255,.08);
-  color:rgba(255,255,255,.4);opacity:0;transition:opacity .2s}
-.opcion-ini:hover kbd,.opcion-ini.elegida kbd{opacity:1}
-.opcion-ini.elegida kbd{background:rgba(0,0,0,.25);color:#fff}
-.opcion-ini .pronto{font:700 11px "Segoe UI",sans-serif;letter-spacing:.6px;text-transform:uppercase;padding:3px 7px;border-radius:5px;
-  background:rgba(240,178,50,.14);color:var(--ambar)}
-.opcion-ini.elegida .pronto{background:rgba(0,0,0,.28);color:#fff}
+.banda-ini{position:absolute;left:-80px;right:-30px;top:0;height:56px;background:var(--rojo);transform:skewX(-24deg);border-radius:4px;
+  transition:transform .42s cubic-bezier(.34,1.56,.64,1),height .3s;box-shadow:0 10px 24px rgba(227,6,19,.35);pointer-events:none}
+.opcion-ini{position:relative;display:flex;align-items:center;gap:12px;height:56px;padding:0 14px 0 4px;cursor:pointer;
+  font:800 clamp(30px,3vw,42px)/1 "Barlow Condensed",sans-serif;color:#1d1e22;transition:color .15s;animation:ini-caer .45s both cubic-bezier(.34,1.4,.64,1)}
+.opcion-ini span:first-child{display:inline-block;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+.opcion-ini:hover{color:var(--rojo)}
+.opcion-ini.elegida{color:#fff}
+.opcion-ini.elegida span:first-child{transform:translateX(14px) scale(1.04)}
+.opcion-ini .pronto{font:800 12px "Barlow Condensed",sans-serif;letter-spacing:.8px;padding:3px 8px;border-radius:6px;background:#ffe14d;color:#3a2b00;transform:rotate(-4deg)}
+.opcion-ini kbd{display:none}
 
-/* --- el centro: la tarjeta de lo elegido --- */
-.centro-ini{grid-column:2;grid-row:1;display:flex;align-items:flex-end;padding:0 32px 120px}
-.tarjeta-ini{width:min(520px,100%);padding:26px 28px 24px;border-radius:18px;background:rgba(14,15,18,.72);backdrop-filter:blur(14px) saturate(1.2);
-  border:1px solid rgba(255,255,255,.07);box-shadow:0 30px 80px rgba(0,0,0,.5)}
-.tarjeta-ini.cambia{animation:ini-tarjeta .32s cubic-bezier(.2,.8,.2,1)}
-.tarjeta-ini h2{margin:0;font:800 46px/1 "Barlow Condensed",sans-serif;letter-spacing:.2px}
-.tarjeta-ini>p{margin:10px 0 0;color:#c9cbd1;font-size:15px;line-height:1.5;max-width:46ch}
-.extra-ini{margin-top:18px}
+/* --- la tarjeta del centro --- */
+.centro-ini{grid-column:2;grid-row:1;display:flex;align-items:flex-end;padding:0 28px 118px}
+.tarjeta-ini{position:relative;width:min(500px,100%);padding:24px 26px 22px;border-radius:16px;background:#fff;color:#141416;
+  box-shadow:0 6px 0 #d6d7dc,0 24px 60px rgba(0,30,0,.35)}
+.tarjeta-ini::before{content:"";position:absolute;left:22px;top:-8px;width:64px;height:16px;background:var(--rojo);transform:skewX(-24deg);border-radius:3px}
+.tarjeta-ini.cambia{animation:ini-tarjeta .38s cubic-bezier(.34,1.4,.64,1)}
+.tarjeta-ini h2{margin:4px 0 0;font:800 44px/1 "Barlow Condensed",sans-serif}
+.tarjeta-ini>p{margin:8px 0 0;color:#4a4c53;font-size:15px;line-height:1.5;max-width:46ch}
+.extra-ini{margin-top:16px}
 .extra-ini:empty{display:none}
-.acciones-ini{display:flex;align-items:center;gap:12px;margin-top:22px}
-.cta-ini{display:inline-flex;align-items:center;gap:12px;padding:13px 26px;border-radius:11px;background:var(--rojo);color:#fff;
-  font:800 21px "Barlow Condensed",sans-serif;letter-spacing:.6px;white-space:nowrap;box-shadow:0 10px 30px rgba(227,6,19,.38);transition:transform .15s,filter .15s}
-.cta-ini:hover{filter:brightness(1.1);transform:translateY(-1px)}
-.cta-ini:active{transform:translateY(1px)}
-.cta-ini kbd{background:rgba(0,0,0,.25);border:0;color:#fff;font-size:11px;min-width:0}
+.acciones-ini{margin-top:20px}
+.cta-ini{display:inline-flex;align-items:center;gap:10px;padding:12px 26px 13px;border-radius:12px;background:var(--rojo);color:#fff;white-space:nowrap;
+  font:800 22px "Barlow Condensed",sans-serif;letter-spacing:.4px;box-shadow:0 5px 0 #8f0009;transition:transform .08s,box-shadow .08s,filter .15s}
+.cta-ini:hover{filter:brightness(1.08)}
+.cta-ini:active{transform:translateY(4px);box-shadow:0 1px 0 #8f0009}
 .cta-ini[hidden]{display:none}
-.sec-ini{color:var(--gris);font-size:13px}
-/* partido: el rival grande y la cuenta regresiva */
-.vs-ini{display:flex;align-items:center;gap:14px;font:800 30px/1 "Barlow Condensed",sans-serif}
-.vs-ini i{font-style:normal;font-size:16px;color:var(--gris2)}
-.cuando-ini{display:flex;gap:10px;align-items:center;margin-top:10px;color:#c9cbd1;font-size:14px}
-.cuenta-ini{font:800 15px "Barlow Condensed",sans-serif;letter-spacing:1px;padding:3px 9px;border-radius:6px;background:rgba(227,6,19,.18);color:#ff6b73}
-.salas-ini{display:flex;flex-wrap:wrap;gap:8px}
-.salas-ini button{max-width:230px;padding:7px 12px;border-radius:9px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);
-  font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .15s,border-color .15s}
-.salas-ini button:hover{background:rgba(227,6,19,.16);border-color:rgba(227,6,19,.5)}
+.cta-ini kbd{display:none}
+.sec-ini{color:#55575e;font-size:13.5px;margin:0}
+.vs-ini{display:flex;align-items:center;gap:12px;font:800 32px/1 "Barlow Condensed",sans-serif}
+.vs-ini i{font-style:normal;font-size:16px;color:#8a8c93}
+.cuando-ini{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px;color:#4a4c53;font-size:14px}
+.cuenta-ini{font:800 16px "Barlow Condensed",sans-serif;padding:4px 10px;border-radius:7px;background:#ffe14d;color:#3a2b00}
+.salas-ini{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.salas-ini button{max-width:220px;padding:7px 12px;border-radius:9px;background:#f1f2f4;color:#1d1e22;font-size:13px;font-weight:600;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 3px 0 #d6d7dc;transition:transform .08s,box-shadow .08s,background .15s}
+.salas-ini button:hover{background:#ffe9ea}
+.salas-ini button:active{transform:translateY(3px);box-shadow:none}
 
-/* --- columna derecha: el club --- */
-.club-ini{grid-column:3;grid-row:1;padding:26px 30px 0 0;display:flex;flex-direction:column;gap:14px;animation:ini-entrar-der .6s .45s both cubic-bezier(.2,.8,.2,1)}
-.bloque-ini{background:rgba(14,15,18,.7);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:14px 16px}
-.bloque-ini h3{margin:0 0 10px;font:800 17px "Barlow Condensed",sans-serif;letter-spacing:.6px;display:flex;justify-content:space-between;align-items:baseline}
-.bloque-ini h3 small{font:600 12px "Segoe UI",sans-serif;letter-spacing:0;color:var(--gris2)}
+/* --- el club, a la derecha --- */
+.club-ini{grid-column:3;grid-row:1;padding:22px 26px 0 0;display:flex;flex-direction:column;gap:12px;animation:ini-entrar-der .55s .35s both cubic-bezier(.34,1.3,.64,1)}
+.bloque-ini{background:#fff;color:#141416;border-radius:14px;padding:14px 16px;box-shadow:0 5px 0 #d6d7dc,0 16px 40px rgba(0,30,60,.25)}
+.bloque-ini h3{margin:0 0 10px;font:800 19px "Barlow Condensed",sans-serif;display:flex;justify-content:space-between;align-items:baseline}
+.bloque-ini h3 small{font:600 12px "Segoe UI",sans-serif;color:#8a8c93}
 .resultados-ini{display:flex;flex-direction:column;gap:6px}
-.res-ini{display:grid;grid-template-columns:22px 44px 1fr;align-items:center;gap:8px;font-size:13px}
-.res-ini b{display:grid;place-items:center;height:22px;border-radius:5px;font:800 13px "Barlow Condensed",sans-serif}
-.res-ini b.g{background:var(--verde);color:#04170c}.res-ini b.e{background:#3a3b42}.res-ini b.p{background:var(--rojo)}
-.res-ini span{font:800 16px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
-.res-ini em{font-style:normal;color:#c9cbd1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res-ini{display:grid;grid-template-columns:24px 46px 1fr;align-items:center;gap:8px;font-size:13px}
+.res-ini b{display:grid;place-items:center;height:24px;border-radius:6px;font:800 14px "Barlow Condensed",sans-serif;color:#fff}
+.res-ini b.g{background:#1f9d4c}.res-ini b.e{background:#8a8c93}.res-ini b.p{background:var(--rojo)}
+.res-ini span{font:800 18px "Barlow Condensed",sans-serif}
+.res-ini em{font-style:normal;color:#4a4c53;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .noticias-ini{display:flex;flex-direction:column}
-.noticias-ini button{display:block;text-align:left;padding:9px 0;border-top:1px solid rgba(255,255,255,.06);font-size:13px;line-height:1.4;color:#d7d9de}
+.noticias-ini button{display:block;text-align:left;padding:9px 0;border-top:1px solid #ececef;font-size:13px;line-height:1.4;color:#1d1e22}
 .noticias-ini button:first-child{border-top:0;padding-top:0}
-.noticias-ini button:hover{color:#fff}
-.noticias-ini small{display:block;margin-top:2px;color:var(--gris2);font-size:11.5px}
-.vacio-ini{color:var(--gris2);font-size:13px}
+.noticias-ini button:hover{color:var(--rojo)}
+.noticias-ini small{display:block;margin-top:2px;color:#8a8c93;font-size:11.5px}
+.vacio-ini{color:#8a8c93;font-size:13px;margin:0}
 
-/* --- abajo: tu jugador, las teclas y el cartelito --- */
-.pie-ini{grid-column:2/4;grid-row:2;display:flex;align-items:center;gap:22px;padding:0 30px 22px 32px}
-.yo-ini{display:flex;align-items:center;gap:12px;padding:8px 16px 8px 8px;border-radius:999px;background:rgba(14,15,18,.75);
-  border:1px solid rgba(255,255,255,.07);cursor:pointer;transition:border-color .15s}
-.yo-ini:hover{border-color:rgba(227,6,19,.55)}
+/* --- abajo --- */
+.pie-ini{grid-column:2/4;grid-row:2;display:flex;align-items:center;gap:14px;padding:0 26px 22px 28px}
+.yo-ini{display:flex;align-items:center;gap:12px;padding:7px 18px 7px 7px;border-radius:999px;background:#fff;color:#141416;
+  box-shadow:0 4px 0 #d6d7dc,0 12px 30px rgba(0,30,0,.3);cursor:pointer;transition:transform .08s,box-shadow .08s}
+.yo-ini:active{transform:translateY(3px);box-shadow:0 1px 0 #d6d7dc}
 .disco-ini{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font:800 18px "Barlow Condensed",sans-serif;
-  background:linear-gradient(135deg,#f4f4f5 0 40%,var(--rojo) 40% 60%,#f4f4f5 60%);color:#121214;border:2px solid #000;
-  text-shadow:0 0 3px #fff,0 0 3px #fff}
+  background:linear-gradient(135deg,#fff 0 38%,var(--rojo) 38% 62%,#fff 62%);color:#141416;border:2px solid #141416;text-shadow:0 0 3px #fff,0 0 3px #fff}
 .yo-ini b{display:block;font:800 18px/1.1 "Barlow Condensed",sans-serif}
-.yo-ini small{color:var(--gris2);font-size:12px}
-.teclas-ini{flex:1;display:flex;gap:16px;justify-content:center;color:var(--gris2);font-size:12px}
-.teclas-ini kbd{margin-right:5px}
-.cartel-ini{font:800 20px "Barlow Condensed",sans-serif;color:#ffe14d;transform:rotate(-12deg);text-shadow:2px 2px 0 #3a2b00;
-  white-space:nowrap;animation:ini-latir 1.6s ease-in-out infinite;transform-origin:center}
+.yo-ini small{color:#6b6d74;font-size:12px}
+.sonido-ini{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#141416;box-shadow:0 4px 0 #d6d7dc;
+  transition:transform .08s,box-shadow .08s}
+.sonido-ini:active{transform:translateY(3px);box-shadow:0 1px 0 #d6d7dc}
+.sonido-ini svg{width:20px;height:20px}
+.sonido-ini[aria-pressed=false]{color:#a3a5ab}
+.espacio-ini{flex:1}
+.cartel-ini{font:800 22px "Barlow Condensed",sans-serif;color:#ffe14d;transform:rotate(-10deg);white-space:nowrap;
+  text-shadow:2px 2px 0 #7a5a00,-1px -1px 0 #7a5a00,1px -1px 0 #7a5a00,-1px 1px 0 #7a5a00;animation:ini-latir 1.4s ease-in-out infinite}
 
-@keyframes ini-caer{from{opacity:0;transform:translateY(-14px)}}
-@keyframes ini-subir{from{opacity:0;transform:translateY(10px)}}
-@keyframes ini-entrar-der{from{opacity:0;transform:translateX(24px)}}
-@keyframes ini-tarjeta{from{opacity:0;transform:translateY(10px)}}
-@keyframes ini-latir{50%{transform:rotate(-12deg) scale(1.08)}}
-/* la entrada: la banda cruza toda la pantalla una vez y queda en la opción elegida */
-.inicio.entra .banda-ini{animation:ini-cruza .7s cubic-bezier(.7,0,.2,1)}
-@keyframes ini-cruza{0%{transform:translateX(-120%) skewX(-24deg)}100%{}}
-.inicio.entra .centro-ini{animation:ini-subir .6s .3s both cubic-bezier(.2,.8,.2,1)}
-.inicio.entra .pie-ini{animation:ini-subir .6s .5s both cubic-bezier(.2,.8,.2,1)}
+@keyframes ini-caer{from{opacity:0;transform:translateX(-30px)}}
+@keyframes ini-subir{from{opacity:0;transform:translateY(12px)}}
+@keyframes ini-entrar-der{from{opacity:0;transform:translateX(30px)}}
+@keyframes ini-tarjeta{from{opacity:0;transform:translateY(14px) scale(.97)}}
+@keyframes ini-latir{50%{transform:rotate(-10deg) scale(1.1)}}
+@keyframes ini-camiseta{from{transform:translateX(-100%)}}
+.inicio.entra .centro-ini{animation:ini-subir .5s .25s both cubic-bezier(.34,1.3,.64,1)}
+.inicio.entra .pie-ini{animation:ini-subir .5s .4s both cubic-bezier(.34,1.3,.64,1)}
 
-@media (max-width:1180px){.inicio{grid-template-columns:minmax(300px,40%) 1fr}.club-ini{display:none}.pie-ini{grid-column:2}}
-@media (max-height:700px){.opcion-ini{height:48px;font-size:32px}.banda-ini{height:48px}}
-@media (prefers-reduced-motion:reduce){.estadio canvas{display:none}.cartel-ini{animation:none}}
+@media (max-width:1180px){.inicio{grid-template-columns:minmax(330px,42%) 1fr}.club-ini{display:none}.pie-ini{grid-column:2}}
+@media (max-height:700px){.opcion-ini{height:46px;font-size:30px}.banda-ini{height:46px}}
+@media (prefers-reduced-motion:reduce){.cartel-ini{animation:none}}
 
-/* --- la barra de arriba, renovada: el escudo lleva al Inicio y lo activo se marca con la banda --- */
+/* --- la barra de arriba: el escudo lleva al Inicio y lo activo se marca con la banda --- */
 .escudo{cursor:pointer;border:0;background:none;color:inherit;transition:filter .15s}
 .escudo:hover{filter:brightness(1.15)}
-.escudo.activo b{color:#fff}
 .nav.activo::before{left:12px;right:12px;height:4px;border-radius:0;transform:skewX(-30deg);animation:subrayar .25s cubic-bezier(.2,.9,.25,1)}
-.nav:hover::after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:2px;background:rgba(255,255,255,.18);transform:skewX(-30deg)}
-.nav.activo:hover::after{display:none}

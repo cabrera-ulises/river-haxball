@@ -381,9 +381,11 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
 </nav>
 <!-- INICIO: el menú principal (inicio.css / inicio.js) -->
 <section class="inicio" id="inicio" hidden tabindex="-1" role="listbox" aria-label="Menú principal">
+  <canvas class="capa-ini" id="tribunaIni" aria-hidden="true"></canvas>
   <div class="estadio" aria-hidden="true"><canvas id="estadioIni"></canvas></div>
+  <canvas class="capa-ini" id="papelitosIni" aria-hidden="true" style="z-index:1"></canvas>
   <div class="menu-ini">
-    <div class="marca-ini"><b>RIVER CAMP</b><span>#5</span></div>
+    <p class="saludo-ini" id="saludoIni">¿Qué jugamos hoy?</p>
     <ul class="opciones-ini" id="opcionesIni"><div class="banda-ini" id="bandaIni"></div></ul>
   </div>
   <div class="centro-ini">
@@ -400,7 +402,8 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
   </aside>
   <div class="pie-ini">
     <button class="yo-ini" id="yoIni"><span class="disco-ini" id="discoIni">?</span><span><b id="nickIni">Tu perfil</b><small id="subYoIni"></small></span></button>
-    <div class="teclas-ini"><span><kbd>↑</kbd><kbd>↓</kbd>elegir</span><span><kbd>Enter</kbd>entrar</span><span><kbd>1</kbd>–<kbd>8</kbd>directo</span><span><kbd>Esc</kbd>ir a Haxball</span></div>
+    <button class="sonido-ini" id="sonidoIni" aria-pressed="true" title="Sonidos del menú" aria-label="Sonidos del menú"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10H4z"/><path d="M16.5 9a4 4 0 010 6M19 6.5a7.5 7.5 0 010 11"/></svg></button>
+    <span class="espacio-ini"></span>
     <div class="cartel-ini" id="cartelIni" aria-hidden="true"></div>
   </div>
 </section>
