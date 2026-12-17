@@ -117,7 +117,7 @@
   // Juega por puestos según la formación, lee el tamaño de cualquier cancha y decide tirar, pasar, gambetear o
   // despejar. Sus números (PARAMS) los ajusta él solo jugando contra sí mismo (ajustar_ia.js).
   const PARAMS_BASE = {
-    tiro: 0.62,       // desde qué fracción de la cancha (0 = tu arco, 1 = el rival) tira al arco
+    tiro: 380,        // desde qué distancia al arco rival tira (px; una patada llega a ~500 px como mucho)
     alinear: 0.80,    // qué tan alineado tiene que estar para patear (coseno)
     detras: 9,        // cuánto se pone detrás de la pelota antes de empujarla
     presion: 70,      // a qué distancia siente que lo apuran (para pasar o tirar antes)
@@ -173,6 +173,7 @@
   function paramsPara(modelo, n) {
     if (!modelo) return undefined;
     if (n <= 2 && modelo.pocos) return modelo.pocos;
+    if (n <= 4 && modelo.medio) return modelo.medio;
     return modelo.params || undefined;
   }
 
@@ -230,7 +231,7 @@
         if (pel[0] > L - P.fondo && Math.abs(pel[1]) > campo.arcoY * 1.1 && ang < P.angulo * 2.5) {
           // en el fondo, sin ángulo: centro atrás
           ax = L - 260; ay = -Math.sign(pel[1]) * 40; quiero = "centro";
-        } else if (fx >= P.tiro && ang >= P.angulo) {
+        } else if (Math.hypot(L - pel[0], pel[1]) <= P.tiro && ang >= P.angulo) {
           // tiro: al palo más lejos del rival más cerca del arco
           const guarda = suyos.slice().sort((a, z) => dist(a, L, 0) - dist(z, L, 0))[0];
           const palo = campo.arcoY * 0.6;
@@ -244,7 +245,7 @@
           for (const q of mios) {
             if (q.id === pid) continue;
             const adelante = q.x - b[0];
-            if (adelante < -60) continue;
+            if (adelante < -60 || dist(q, b[0], b[1]) > 480) continue;
             const libre = suyos.every((r) => {
               const tx = q.x - b[0], ty = q.y - b[1], t = clamp(((r.x - b[0]) * tx + (r.y - b[1]) * ty) / (tx * tx + ty * ty || 1), 0, 1);
               return Math.hypot(b[0] + tx * t - r.x, b[1] + ty * t - r.y) > 28;
