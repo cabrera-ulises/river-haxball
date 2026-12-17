@@ -120,7 +120,7 @@ function cerrar() {
   try { ctx.ventana()?.contentView.removeChildView(vista); } catch { /* la ventana ya se cerró */ }
   try { vista.webContents.close(); } catch { /* ya estaba cerrada */ }
   vista = null;
-  ctx.alCambiar(false);
+  try { ctx.alCambiar(false); } catch { /* la ventana se está cerrando */ }
 }
 
 const activo = () => !!vista;

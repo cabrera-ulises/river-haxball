@@ -199,6 +199,7 @@ async function abrirRiverBot(verVentana) {
 
 // ---------- ventana ----------
 function acomodar() {
+  if (!ventana || ventana.isDestroyed?.() || !interfaz || !juego) return;  // cerrando la app: ya no hay nada que acomodar
   const [ancho, alto] = ventana.getContentSize();
   // en pantalla completa la barra se va sólo dentro de una sala (para ver la cancha entera); en la lista de salas
   // y los demás menús sigue, porque ahí sobra lugar
