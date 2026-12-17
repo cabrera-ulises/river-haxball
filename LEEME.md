@@ -39,7 +39,7 @@ igual que en Haxball normal.
   con **Shift** en el lobby aparecen ★ dar/sacar admin, 🔨 kick y ⊘ ban al lado de cada jugador; **barra arriba a la derecha**
   (menú, grabar, clip, entrenar, perfiles, ajustes); el cartel de **Salir** en español con «No volver a preguntar» (o Ajustes →
   General → «Salir de la sala sin confirmar»); y la **repetición del gol** en una ventanita (Ajustes → Cancha, se puede apagar).
-- **Entrenar con tus teclas y tu extrapolación de Haxball**, y con ping simulado (50/100/150 ms) para que se sienta como en una sala.
+- **Entrenar es Haxball de verdad**: corre el motor y el dibujador de Haxball (los de haxball.com, vía node-haxball) adentro de la app, así la pelota, los rebotes y la extrapolación son iguales a una sala. Con tus teclas y tu extrapolación de Haxball, y ping simulado (50/100/150 ms).
 - **Todos los ajustes de Haxball en el panel de River** (Ajustes → Juego, Sonido, Controles y Chat): modo de vista
   (Dinámica, Restringida o zoom 1x a 2.5x), extrapolación, indicadores de chat, colores de equipo, avatares, canvas de baja
   latencia, volumen y cada sonido, altura/opacidad/fondo del chat, y **cambiar las teclas** (agregar, sacar, volver a las de

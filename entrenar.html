@@ -89,6 +89,7 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
 </head>
 <body>
 <canvas id="lienzo"></canvas>
+<canvas id="capa" style="pointer-events:none"></canvas>
 <div class="marcador t" id="marcador" hidden>
   <div class="eq river">River</div><div class="gol r" id="golR">0</div><div class="gol" id="golA">0</div><div class="eq rival">IA</div>
 </div>
@@ -132,6 +133,9 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
   </section>
 </div>
 
+<script src="vendor/haxball-api.js"></script>
+<script src="vendor/dibujador-haxball.js"></script>
+<script src="ia/jugador_ia.js"></script>
 <script>
 "use strict";
 const puente = window.entrenador;
@@ -157,10 +161,13 @@ document.querySelectorAll("[data-aj]").forEach((c) => {
 function aplicarAjustes() { $("teclas").hidden = !aj.teclas || !cancha; $("mini").hidden = !aj.mini || !cancha; $("fps").hidden = !aj.fps; }
 
 // ---------- estado ----------
-let cancha = null, cuadro = null, jugando = false, pausa = false, terminado = false;
-const estela = [];
-let zoom = leer("zoom", 2), cam = { x: 0, y: 0 };
-const ZOOMS = { 1: 0, 2: 1, 3: 1.35 }; // 1 = toda la cancha en pantalla
+// Entrenar corre Haxball de verdad adentro de esta página: el motor (física) y el dibujador de Haxball (los mismos que
+// usa haxball.com, sacados de node-haxball), así la pelota, los rebotes y la extrapolación son iguales a una sala.
+// La IA le manda sus teclas en cada cuadro de la física. Arriba se dibujan los extras (estela, último toque, minimapa).
+let cancha = null, sala = null, dib = null, API = null, recursos = null, jugando = false, pausa = false, terminado = false, ultimoToque = 0;
+const YO = 1, estela = [], ias = new Map(), nombres = {};
+let zoom = leer("zoom", 2);
+const ZOOMS = { 1: 0.62, 2: 1, 3: 1.4 };
 
 // ---------- teclado ----------
 const BIT = { Up: 1, Down: 2, Left: 4, Right: 8, Kick: 16 };
@@ -177,8 +184,7 @@ function ponerTeclas(mapa) {
   ayudaTeclas.innerHTML = `${mover} para moverte, ${de("Kick").slice(0, 3).map((k) => `<kbd>${k}</kbd>`).join(" o ")} para patear`;
 }
 ponerTeclas(null);
-// la extrapolación: la que tenés en Haxball, salvo que la cambies acá
-function pintarExt() { $("ext").value = op.ext ?? 0; $("extVer").textContent = `${op.ext ?? 0} ms`; }
+function pintarExt() { $("ext").value = op.ext ?? 0; $("extVer").textContent = `${op.ext ?? 0} ms`; if (dib) dib.extrapolation = op.ext || 0; }
 $("ext").addEventListener("input", () => { op.ext = Number($("ext").value); guardar("ext", op.ext); pintarExt(); });
 if (puente && puente.preferencias) puente.preferencias().then((p) => {
   if (!p) return;
@@ -188,10 +194,16 @@ if (puente && puente.preferencias) puente.preferencias().then((p) => {
 }).catch(() => {});
 pintarExt();
 let apretadas = 0;
-function mandarTeclas() { if (puente && jugando && !pausa) puente.teclas(apretadas); }
+// tus teclas le llegan a Haxball con el ping simulado (la mitad de ida), como en una sala
+function mandarTeclas() {
+  if (!sala || !jugando || pausa) return;
+  const k = apretadas, espera = (op.ping || 0) / 2;
+  if (espera) setTimeout(() => sala && sala.playerInput(k, YO), espera); else sala.playerInput(k, YO);
+  if (aj.teclas) document.querySelectorAll("#teclas [data-k]").forEach((s) => s.classList.toggle("on", !!(k & Number(s.dataset.k))));
+}
 addEventListener("keydown", (e) => {
   if (e.code === "Escape" && jugando && !terminado) { e.preventDefault(); pausa ? seguir() : pausar(); return; }
-  if (jugando && !pausa && ["Digit1", "Digit2", "Digit3"].includes(e.code)) { zoom = Number(e.code.slice(5)); guardar("zoom", zoom); return; }
+  if (jugando && !pausa && ["Digit1", "Digit2", "Digit3"].includes(e.code)) { zoom = Number(e.code.slice(5)); guardar("zoom", zoom); ponerZoom(); return; }
   const k = TECLAS[e.code]; if (!k || !jugando || pausa) return;
   e.preventDefault(); if (!(apretadas & k)) { apretadas |= k; mandarTeclas(); }
 });
@@ -208,30 +220,94 @@ const menuInicial = [...$("cuerpoMenu").children];
 const boton = (txt, prim, fn) => { const b = document.createElement("button"); b.className = "btn" + (prim ? " prim" : ""); b.textContent = txt; b.onclick = fn; return b; };
 const fila = (...hijos) => { const d = document.createElement("div"); d.className = "botones"; d.append(...hijos); return d; };
 
-async function empezar() {
-  if (!puente) return;
-  $("velo").hidden = true; terminado = false; pausa = false; estela.length = 0;
-  try { cancha = await puente.empezar({ formato: op.formato, nivel: op.nivel, minutos: op.minutos, ping: op.ping }); }
-  catch (err) { // que nunca quede la pantalla negra: se vuelve al menú con lo que pasó
-    cancha = null;
-    mostrarMenu("No pudo arrancar", "Pasó esto: " + String(err && err.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ""), menuInicial);
-    return;
-  }
-  cam = { x: 0, y: 0 }; jugando = true;
-  $("marcador").hidden = false; $("reloj").hidden = false; aplicarAjustes();
-  $("lienzo").focus?.();
+// ---------- Haxball adentro de la página ----------
+function texturas() {
+  // el pasto y el cemento (Haxball los dibuja con una textura que se repite); acá se hacen en el momento
+  const hacer = (base, ruido) => {
+    const c = document.createElement("canvas"); c.width = c.height = 128;
+    const g = c.getContext("2d"); g.fillStyle = base; g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${ruido},${Math.random() * 0.06})`; g.fillRect(Math.random() * 128, Math.random() * 128, 2, 2); }
+    return c;
+  };
+  return { grass: hacer("#718c5a", "0,0,0"), concrete: hacer("#6f6f72", "255,255,255"), concrete2: hacer("#5d5d60", "0,0,0"), typing: null };
 }
-function pausar() { pausa = true; puente.pausa(true); apretadas = 0;
+function apiHaxball() {
+  if (API) return API;
+  API = window.abcHaxballAPI({ setTimeout, clearTimeout, setInterval, clearInterval, console,
+    requestAnimationFrame: requestAnimationFrame.bind(window), cancelAnimationFrame: cancelAnimationFrame.bind(window),
+    performance, JSON5: { parse: JSON.parse, stringify: JSON.stringify }, pako: null, crypto,
+    fetch: () => Promise.reject(new Error("sin red")), WebSocket: null, RTCPeerConnection: null, RTCIceCandidate: null, RTCSessionDescription: null },
+    { proxy: { WebSocketChangeOriginAllowed: true } });
+  return API;
+}
+function ponerZoom() { if (dib) dib.zoomCoeff = ZOOMS[zoom] || 1; }
+function cuadroIA() {
+  // lo que necesita la IA: la pelota y los jugadores (igual que cuadroDe de jugador_ia.js)
+  return JugadorIA.cuadroDe(sala);
+}
+function cerrarSala() {
+  try { dib?.finalize?.(); } catch {}
+  try { sala?.destroy?.(); } catch {}
+  sala = null; dib = null; ias.clear();
+}
+
+async function empezar() {
+  $("velo").hidden = true; terminado = false; pausa = false; estela.length = 0; ultimoToque = 0;
+  try {
+    if (!recursos) recursos = await puente.recursos();
+    cerrarSala();
+    const api = apiHaxball();
+    const formato = op.formato, nivel = op.nivel;
+    const lienzo = $("lienzo");
+    lienzo.width = innerWidth * (devicePixelRatio || 1); lienzo.height = innerHeight * (devicePixelRatio || 1);
+    const Dibujador = window.__dibujadorHaxball.exports;
+    dib = new Dibujador(api, { canvas: lienzo, images: texturas(), paintGame: true });
+    sala = api.Room.sandbox({
+      onGameTick: () => {
+        if (!sala || !sala.gameState) return;
+        const c = cuadroIA();
+        if (c) for (const [pid, ia] of ias) sala.playerInput(ia.decidir(c, pid), pid);
+      },
+      onPlayerBallKick: (id) => { ultimoToque = id; },
+      onCollisionDiscVsDisc: (d1, p1, d2, p2) => { if (d1 === 0 && p2 >= 0) ultimoToque = p2; else if (d2 === 0 && p1 >= 0) ultimoToque = p1; },
+      onTeamGoal: (...a) => { try { dib?.onTeamGoal?.(...a); } catch {} festejo(a[0], ultimoToque); },
+      onGameStart: (...a) => { try { dib?.onGameStart?.(...a); } catch {} },
+      onTimeIsUp: (...a) => { try { dib?.onTimeIsUp?.(...a); } catch {} },
+      onGameEnd: (...a) => { try { dib?.onGameEnd?.(...a); } catch {} setTimeout(() => alTerminar(), 1600); },
+      render: () => { try { dib?.render(); } catch {} extras(); },
+    }, { controlledPlayerId: YO, requestAnimationFrame: requestAnimationFrame.bind(window), cancelAnimationFrame: cancelAnimationFrame.bind(window) });
+    sala.setCurrentStadium(api.Utils.parseStadium(recursos.cancha), 0);
+    sala.setScoreLimit(0, 0); sala.setTimeLimit(op.minutos, 0);
+    const perfil = recursos.perfil || {};
+    const sumar = (id, eq, nom, av, conIA) => {
+      sala.playerJoin(id, nom, "ar", av, "", ""); sala.setPlayerTeam(id, eq, 0); nombres[id] = nom;
+      if (conIA) ias.set(id, JugadorIA.crearJugadorIA(recursos.modelo, { nivel }));
+    };
+    sumar(YO, 1, perfil.nombre || "Vos", perfil.avatar || "", false);
+    for (let k = 1; k < formato; k++) sumar(YO + k, 1, `IA ${k + 1}`, String(k + 1), true);
+    for (let k = 0; k < formato; k++) sumar(100 + k, 2, `IA ${k + 1}`, String(k + 1), true);
+    dib.room = sala; dib.initialize(); dib.followPlayerId = YO;
+    dib.extrapolation = op.ext || 0; ponerZoom();
+    sala.startGame(0);
+    cancha = true; jugando = true;
+    $("marcador").hidden = false; $("reloj").hidden = false; aplicarAjustes();
+  } catch (err) { // que nunca quede la pantalla negra: se vuelve al menú con lo que pasó
+    cerrarSala(); cancha = null; jugando = false;
+    mostrarMenu("No pudo arrancar", "Pasó esto: " + String(err && err.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ""), menuInicial);
+  }
+}
+function pausar() { pausa = true; apretadas = 0; sala?.playerInput(0, YO); sala?.setSimulationSpeed(0);
   mostrarMenu("Pausa", "El partido está frenado.", [fila(boton("Volver a Haxball", false, salir), boton("Reiniciar", false, volverAlMenu), boton("Seguir", true, seguir))]); }
-function seguir() { pausa = false; puente.pausa(false); $("velo").hidden = true; }
-function volverAlMenu() { jugando = false; puente.parar(); mostrarMenu("Entrenar contra la IA", "Elegí y jugá otra.", menuInicial); }
-function salir() { puente ? puente.salir() : window.close(); }
+function seguir() { pausa = false; sala?.setSimulationSpeed(1); $("velo").hidden = true; }
+function volverAlMenu() { jugando = false; cerrarSala(); mostrarMenu("Entrenar contra la IA", "Elegí y jugá otra.", menuInicial); }
+function salir() { cerrarSala(); puente ? puente.salir() : window.close(); }
 $("jugar").onclick = empezar;
 $("salir").onclick = salir;
 
-function alTerminar(c) {
+function alTerminar() {
+  if (terminado) return;
   terminado = true; jugando = false; apretadas = 0;
-  const [r, a] = c.s || [0, 0];
+  const r = sala?.gameState?.redScore ?? Number($("golR").textContent), a = sala?.gameState?.blueScore ?? Number($("golA").textContent);
   const res = document.createElement("p"); res.className = "resultado t";
   res.innerHTML = `${r} - ${a}<small>${r > a ? "Ganó River" : r < a ? "Ganó la IA" : "Empate"} · nivel ${op.nivel === "max" ? "Máximo" : op.nivel}</small>`;
   mostrarMenu(r > a ? "¡Ganaste!" : r < a ? "Perdiste" : "Empate", "Fin del partido.",
@@ -241,153 +317,66 @@ function alTerminar(c) {
 function festejo(eq, id) {
   const f = $("festejo");
   f.classList.toggle("rival", eq !== 1);
-  $("autor").textContent = (cancha.nombres[id] || "") + (eq === 1 ? "" : " · IA");
+  $("autor").textContent = (nombres[id] || "") + (eq === 1 ? "" : " · IA");
   f.classList.remove("ve"); void f.offsetWidth; f.classList.add("ve");
 }
 
-// ---------- cuadros que manda el motor ----------
-const llegados = [];
-if (puente) puente.alCuadro((c) => {
-  llegados.push([performance.now(), c]); if (llegados.length > 40) llegados.shift();
-  cuadro = c;
-  if (c.fin) { if (!terminado) alTerminar(c); return; }
-  for (const e of c.ev || []) if (e[0] === "g") festejo(e[1], e[2]);
-  if (aj.estela) { estela.push([c.b[0], c.b[1]]); if (estela.length > 22) estela.shift(); }
-  $("golR").textContent = c.s[0]; $("golA").textContent = c.s[1];
-  const seg = Math.floor(c.t), lim = (c.lim || 0) * 60;
+// ---------- los extras encima de Haxball: marcador, estela, último toque, minimapa ----------
+const capa = $("capa"), cctx = capa.getContext("2d");
+const mini = $("mini"), mctx = mini.getContext("2d");
+let fpsN = 0, fpsT = performance.now();
+function aPantalla(x, y) {
+  // la misma cuenta que usa el dibujador de Haxball para pasar de la cancha a la pantalla
+  const p = dib?.transformMapCoordToPixelCoord?.(x, y);
+  return p ? [p.x, p.y] : null;
+}
+function extras() {
+  if (!sala || !sala.gameState) return;
+  fpsN++; const ahora = performance.now();
+  if (ahora - fpsT > 500) { $("fps").textContent = `${Math.round((fpsN * 1000) / (ahora - fpsT))} fps`; fpsN = 0; fpsT = ahora; }
+  const g = sala.gameState, r = devicePixelRatio || 1;
+  $("golR").textContent = g.redScore; $("golA").textContent = g.blueScore;
+  const seg = Math.floor(g.timeElapsed), lim = (g.timeLimit || 0) * 60;
   const mm = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   $("reloj").textContent = lim && seg > lim ? `+${mm(seg - lim)}` : mm(seg);
   $("reloj").classList.toggle("alargue", !!(lim && seg > lim));
-  if (aj.teclas) document.querySelectorAll("#teclas [data-k]").forEach((s) => s.classList.toggle("on", !!(c.teclas & Number(s.dataset.k))));
-});
-
-// ---------- dibujo ----------
-const lienzo = $("lienzo"), ctx = lienzo.getContext("2d");
-const mini = $("mini"), mctx = mini.getContext("2d");
-let fpsN = 0, fpsT = performance.now();
-function tam() { const r = devicePixelRatio || 1; lienzo.width = innerWidth * r; lienzo.height = innerHeight * r; }
-addEventListener("resize", tam); tam();
-
-function rectRedondo(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
-
-function fondo() {
-  const f = cancha.fondo;
-  ctx.fillStyle = "#0e1410"; ctx.fillRect(-5000, -5000, 10000, 10000);
-  // pasto con franjas (las de una cancha cortada), en el verde de la cancha
-  const base = f.color || "#718c5a";
-  rectRedondo(-f.ancho, -f.alto, 2 * f.ancho, 2 * f.alto, f.esquina || 0);
-  ctx.fillStyle = base; ctx.fill();
-  ctx.save(); ctx.clip();
-  const franja = (2 * f.ancho) / 12;
-  ctx.fillStyle = "rgba(0,0,0,.07)";
-  for (let i = 0; i < 12; i += 2) ctx.fillRect(-f.ancho + i * franja, -f.alto, franja, 2 * f.alto);
-  // la banda roja de River cruzando la cancha, muy suave
-  ctx.fillStyle = "rgba(227,6,19,.08)";
-  ctx.beginPath(); ctx.moveTo(-f.ancho * 0.25, -f.alto); ctx.lineTo(f.ancho * 0.05, -f.alto);
-  ctx.lineTo(f.ancho * 0.25, f.alto); ctx.lineTo(-f.ancho * 0.05, f.alto); ctx.fill();
-  ctx.restore();
-}
-
-function lineas() {
-  ctx.lineWidth = 3; ctx.lineCap = "round";
-  for (const [x0, y0, x1, y1, cx, cy, col] of cancha.lineas) {
-    ctx.strokeStyle = col; ctx.beginPath();
-    if (cx == null) { ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); }
-    else ctx.arc(cx, cy, Math.hypot(x0 - cx, y0 - cy), Math.atan2(y0 - cy, x0 - cx), Math.atan2(y1 - cy, x1 - cx));
-    ctx.stroke();
-  }
-  // red del arco, con el color de cada equipo
-  for (const [x0, y0, x1, y1, eq] of cancha.arcos) {
-    const fuera = Math.sign(x0) * 32;
-    ctx.fillStyle = eq === 1 ? "rgba(227,6,19,.18)" : "rgba(59,111,216,.18)";
-    ctx.fillRect(Math.min(x0, x0 + fuera), Math.min(y0, y1), Math.abs(fuera), Math.abs(y1 - y0));
-  }
-}
-
-function disco(x, y, r, relleno, borde, ancho) {
-  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
-  if (relleno) { ctx.fillStyle = relleno; ctx.fill(); }
-  if (borde) { ctx.lineWidth = ancho || 2; ctx.strokeStyle = borde; ctx.stroke(); }
-}
-
-function jugadores(c) {
-  for (const [id, eq, x, y, r, pateando, av] of c.p) {
-    const yo = id === cancha.yo;
-    if (yo) { disco(x, y, r + 9, null, "rgba(255,255,255,.35)", 2); } // halo propio
-    if (aj.toque && id === c.toque) disco(x, y, r + 5, null, "#f0b232", 3);
-    // River: blanco con la banda roja; la IA: azul
-    ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.clip();
-    if (eq === 1) {
-      ctx.fillStyle = "#f4f4f5"; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
-      ctx.strokeStyle = "#e30613"; ctx.lineWidth = r * 0.55;
-      ctx.beginPath(); ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r); ctx.stroke();
-    } else { ctx.fillStyle = "#3b6fd8"; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); }
-    ctx.restore();
-    disco(x, y, r, null, pateando ? "#ffffff" : "#000000", pateando ? 3.5 : 2);
-    if (av) { ctx.font = `800 ${r * 1.05}px "Barlow Condensed"`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.lineWidth = 3; ctx.strokeStyle = "#121214"; ctx.strokeText(av, x, y + 1); ctx.fillStyle = "#ffffff"; ctx.fillText(av, x, y + 1); }
-    if (aj.nombres) { ctx.font = `600 15px "Barlow Condensed"`; ctx.textAlign = "center"; ctx.textBaseline = "top";
-      ctx.fillStyle = yo ? "#ffffff" : "rgba(255,255,255,.75)"; ctx.fillText(cancha.nombres[id] || "", x, y + r + 6); }
-  }
-}
-
-function pelota(c) {
-  const [x, y, r, col] = c.b;
-  if (aj.estela && estela.length > 1) {
-    for (let i = 1; i < estela.length; i++) {
-      const a = i / estela.length;
-      ctx.strokeStyle = `rgba(255,255,255,${a * 0.35})`; ctx.lineWidth = r * 2 * a; ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(estela[i - 1][0], estela[i - 1][1]); ctx.lineTo(estela[i][0], estela[i][1]); ctx.stroke();
+  if (capa.width !== innerWidth * r || capa.height !== innerHeight * r) { capa.width = innerWidth * r; capa.height = innerHeight * r; }
+  cctx.setTransform(1, 0, 0, 1, 0, 0); cctx.clearRect(0, 0, capa.width, capa.height);
+  const b = g.physicsState.discs[0];
+  if (aj.estela) {
+    estela.push([b.pos.x, b.pos.y]); if (estela.length > 18) estela.shift();
+    const pts = estela.map(([x, y]) => aPantalla(x, y)).filter(Boolean);
+    for (let i = 1; i < pts.length; i++) {
+      const a = i / pts.length; cctx.strokeStyle = `rgba(255,255,255,${a * 0.3})`; cctx.lineWidth = 10 * a * r; cctx.lineCap = "round";
+      cctx.beginPath(); cctx.moveTo(pts[i - 1][0], pts[i - 1][1]); cctx.lineTo(pts[i][0], pts[i][1]); cctx.stroke();
     }
   }
-  disco(x, y, r, col, "#000000", 2);
+  if (aj.toque && ultimoToque) {
+    const q = sala.state.players.find((x) => x.id === ultimoToque);
+    const p = q?.disc && aPantalla(q.disc.pos.x, q.disc.pos.y), p2 = q?.disc && aPantalla(q.disc.pos.x + q.disc.radius, q.disc.pos.y);
+    if (p && p2) { cctx.strokeStyle = "#f0b232"; cctx.lineWidth = 3 * r; cctx.beginPath(); cctx.arc(p[0], p[1], Math.abs(p2[0] - p[0]) + 6 * r, 0, Math.PI * 2); cctx.stroke(); }
+  }
+  if (aj.mini) minimapa(g);
 }
-
-function minimapa(c) {
-  const f = cancha.fondo, W = mini.width, H = mini.height, k = Math.min((W - 20) / (2 * cancha.ancho), (H - 20) / (2 * cancha.alto));
+function minimapa(g) {
+  const st = sala.state.stadium, W = mini.width, H = mini.height, k = Math.min((W - 20) / (2 * st.width), (H - 20) / (2 * st.height));
   mctx.clearRect(0, 0, W, H); mctx.save(); mctx.translate(W / 2, H / 2); mctx.scale(k, k);
-  mctx.strokeStyle = "rgba(255,255,255,.35)"; mctx.lineWidth = 2 / k; mctx.strokeRect(-f.ancho, -f.alto, 2 * f.ancho, 2 * f.alto);
-  mctx.beginPath(); mctx.moveTo(0, -f.alto); mctx.lineTo(0, f.alto); mctx.stroke();
-  for (const [id, eq, x, y] of c.p) { mctx.fillStyle = id === cancha.yo ? "#ffffff" : eq === 1 ? "#e30613" : "#3b6fd8";
-    mctx.beginPath(); mctx.arc(x, y, (id === cancha.yo ? 4.5 : 3.5) / k, 0, Math.PI * 2); mctx.fill(); }
-  mctx.fillStyle = "#f0b232"; mctx.beginPath(); mctx.arc(c.b[0], c.b[1], 3 / k, 0, Math.PI * 2); mctx.fill();
+  mctx.strokeStyle = "rgba(255,255,255,.35)"; mctx.lineWidth = 2 / k;
+  const bw = st.bgWidth || st.width, bh = st.bgHeight || st.height;
+  mctx.strokeRect(-bw, -bh, 2 * bw, 2 * bh); mctx.beginPath(); mctx.moveTo(0, -bh); mctx.lineTo(0, bh); mctx.stroke();
+  for (const q of sala.state.players) {
+    if (!q.disc || !q.team || !q.team.id) continue;
+    mctx.fillStyle = q.id === YO ? "#ffffff" : q.team.id === 1 ? "#e30613" : "#3b6fd8";
+    mctx.beginPath(); mctx.arc(q.disc.pos.x, q.disc.pos.y, (q.id === YO ? 4.5 : 3.5) / k, 0, Math.PI * 2); mctx.fill();
+  }
+  const b = g.physicsState.discs[0];
+  mctx.fillStyle = "#f0b232"; mctx.beginPath(); mctx.arc(b.pos.x, b.pos.y, 3 / k, 0, Math.PI * 2); mctx.fill();
   mctx.restore();
 }
-
-// Lo que ves: con ping simulado, el cuadro de hace medio ping (como en una sala), adelantado con la extrapolación
-// (posición + velocidad, igual que hace Haxball para compensar el lag).
-function cuadroVisto() {
-  const ping = op.ping || 0, ext = op.ext || 0;
-  let c = cuadro;
-  if (ping) { const t = performance.now() - ping / 2; for (const [cuando, x] of llegados) { if (cuando <= t) c = x; else break; } if (llegados.length && llegados[0][0] > t) c = llegados[0][1]; }
-  if (!ext) return c;
-  const k = ext / (1000 / 60);
-  return { ...c, b: [c.b[0] + c.b[4] * k, c.b[1] + c.b[5] * k, ...c.b.slice(2)],
-    p: c.p.map((q) => (q[7] == null ? q : [q[0], q[1], q[2] + q[7] * k, q[3] + q[8] * k, ...q.slice(4)])) };
-}
-function dibujar() {
-  requestAnimationFrame(dibujar);
-  fpsN++; const ahora = performance.now();
-  if (ahora - fpsT > 500) { $("fps").textContent = `${Math.round((fpsN * 1000) / (ahora - fpsT))} fps`; fpsN = 0; fpsT = ahora; }
-  const W = lienzo.width, H = lienzo.height;
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#0b0b0b"; ctx.fillRect(0, 0, W, H);
-  if (!cancha || !cuadro || !cuadro.p) return;
-  const visto = cuadroVisto();
-  // cámara: sigue a tu jugador mirando un poco hacia la pelota, sin pasarse de la cancha
-  const yo = visto.p.find((q) => q[0] === cancha.yo);
-  const esc = ZOOMS[zoom] ? Math.min(W / 1280, H / 720) * ZOOMS[zoom]
-    : Math.min(W / (2 * cancha.ancho + 60), H / (2 * cancha.alto + 60));
-  const objX = yo ? yo[2] * 0.6 + visto.b[0] * 0.4 : visto.b[0], objY = yo ? yo[3] * 0.6 + visto.b[1] * 0.4 : visto.b[1];
-  const mx = Math.max(0, cancha.ancho - W / 2 / esc), my = Math.max(0, cancha.alto - H / 2 / esc);
-  cam.x += (Math.max(-mx, Math.min(mx, objX)) - cam.x) * 0.12;
-  cam.y += (Math.max(-my, Math.min(my, objY)) - cam.y) * 0.12;
-  ctx.setTransform(esc, 0, 0, esc, W / 2 - cam.x * esc, H / 2 - cam.y * esc);
-  fondo(); lineas();
-  for (const [x, y, r, col] of visto.d) disco(x, y, r, col || "#ffffff", "#000000", 2);
-  pelota(visto); jugadores(visto);
-  if (aj.mini) minimapa(visto);
-}
-requestAnimationFrame(dibujar);
+addEventListener("resize", () => {
+  const r = devicePixelRatio || 1, l = $("lienzo");
+  if (dib) { l.width = innerWidth * r; l.height = innerHeight * r; }
+});
 aplicarAjustes();
 if (!puente) $("subMenu").textContent = "Abrí esta pantalla desde River Haxball.";
 </script>

@@ -138,6 +138,12 @@ function registrar(opciones) {
     catch (err) { console.error("Entrenar no pudo arrancar:", err); throw new Error(String(err && err.message || err)); }
   });
   ipcMain.on("entrenar-teclas", (e, n) => { if (deLaVista(e)) teclas = n & 31; });
+  // lo que necesita la página para jugar: el modelo de la IA, la cancha y tu nick/avatar (Haxball corre en la página)
+  ipcMain.handle("entrenar-recursos", (e) => {
+    if (!deLaVista(e)) return null;
+    const { modelo, canchaTexto } = cargar();
+    return { modelo, cancha: canchaTexto, perfil: ctx.perfil() || {} };
+  });
   // tus teclas y tu extrapolación de Haxball, para jugar igual que en las salas
   ipcMain.handle("entrenar-preferencias", async (e) => (deLaVista(e) ? (await ctx.haxball().catch(() => null)) : null));
   ipcMain.on("entrenar-pausa", (e, si) => { if (deLaVista(e)) { pausado = !!si; if (si) teclas = 0; } });
