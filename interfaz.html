@@ -354,10 +354,11 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
 @keyframes abrir-caja{from{opacity:0;transform:translateY(10px) scale(.98)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
+<link rel="stylesheet" href="inicio.css">
 </head>
 <body>
 <nav class="riel" aria-label="River Haxball">
-  <div class="escudo"><img src="recursos/logo.png" alt=""><b>River Haxball</b></div>
+  <button class="escudo" title="Inicio" aria-label="Ir al Inicio"><img src="recursos/logo.png" alt=""><b>River Haxball</b></button>
   <div class="version-riel" id="versionRiel" title="Versión de River Haxball"></div>
   <button class="nav" data-panel="jugar" title="Jugar" aria-label="Jugar">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5l3.6 2.6-1.4 4.2H9.8L8.4 10.1z"/><path d="M12 3v4.5M20.5 9.5l-4.9.6M17.3 19.3l-3.1-5M6.7 19.3l3.1-5M3.5 9.5l4.9.6"/></svg><span class="txt">Jugar</span></button>
@@ -378,6 +379,31 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
   <button class="nav solo-icono" data-panel="ajustes" title="Ajustes" aria-label="Ajustes">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
 </nav>
+<!-- INICIO: el menú principal (inicio.css / inicio.js) -->
+<section class="inicio" id="inicio" hidden tabindex="-1" role="listbox" aria-label="Menú principal">
+  <div class="estadio" aria-hidden="true"><canvas id="estadioIni"></canvas></div>
+  <div class="menu-ini">
+    <div class="marca-ini"><b>RIVER CAMP</b><span>#5</span></div>
+    <ul class="opciones-ini" id="opcionesIni"><div class="banda-ini" id="bandaIni"></div></ul>
+  </div>
+  <div class="centro-ini">
+    <div class="tarjeta-ini" id="tarjetaIni">
+      <h2 id="tituloIni">Jugar</h2>
+      <p id="descIni"></p>
+      <div class="extra-ini" id="extraIni"></div>
+      <div class="acciones-ini"><button class="cta-ini" id="ctaIni"><span id="ctaTxt">Entrar</span><kbd>Enter</kbd></button></div>
+    </div>
+  </div>
+  <aside class="club-ini" aria-label="River Camp">
+    <div class="bloque-ini"><h3>Últimos resultados <small id="recordIni"></small></h3><div class="resultados-ini" id="resultadosIni"></div></div>
+    <div class="bloque-ini"><h3>Novedades</h3><div class="noticias-ini" id="noticiasIni"></div></div>
+  </aside>
+  <div class="pie-ini">
+    <button class="yo-ini" id="yoIni"><span class="disco-ini" id="discoIni">?</span><span><b id="nickIni">Tu perfil</b><small id="subYoIni"></small></span></button>
+    <div class="teclas-ini"><span><kbd>↑</kbd><kbd>↓</kbd>elegir</span><span><kbd>Enter</kbd>entrar</span><span><kbd>1</kbd>–<kbd>8</kbd>directo</span><span><kbd>Esc</kbd>ir a Haxball</span></div>
+    <div class="cartel-ini" id="cartelIni" aria-hidden="true"></div>
+  </div>
+</section>
 
 <div class="visor" id="visor" hidden>
   <div class="caja-visor" role="dialog" aria-modal="true" aria-labelledby="visorTitulo">
@@ -611,6 +637,8 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
           <span class="switch"><input type="checkbox" id="optAvisos"><span></span></span></label>
         <label class="opcion"><span class="txt"><b>Arrancar con Windows</b><small>Queda en la bandeja, al lado del reloj, y te avisa de los partidos aunque cierres la ventana. Para salir del todo: clic derecho en el escudo → Salir.</small></span>
           <span class="switch"><input type="checkbox" id="optArranque"><span></span></span></label>
+        <label class="opcion"><span class="txt"><b>Abrir en el Inicio</b><small>Al abrir la app, el menú con la IA jugando de fondo. Apagado, arranca directo en las salas. El escudo de arriba siempre te lleva al Inicio.</small></span>
+          <span class="switch"><input type="checkbox" id="optInicio"><span></span></span></label>
       </div>
         <h3>Versión</h3>
       <div class="tarjeta">
@@ -851,7 +879,7 @@ function cerrar() {
   document.querySelectorAll(".nav").forEach((b) => b.classList.remove("activo"));
   $("panel").hidden = true;
   $("fondoPanel").hidden = true;
-  river.panel(false);
+  river.panel(!!(window.inicioAbierto && window.inicioAbierto()));
 }
 document.querySelectorAll(".nav[data-panel]").forEach((b) => (b.onclick = () => abrir(b.dataset.panel, ladoDe(b))));
 $("cerrar").onclick = cerrar;
@@ -884,7 +912,7 @@ function pintarAjustes() {
   if (typeof pintarYo === "function") { pintarYo(); pintarCuentaDiscord(); }
   document.body.dataset.tema = aj.tema || "noche";
   document.querySelectorAll(".tema").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tema === (aj.tema || "noche"))));
-  $("optAvisos").checked = aj.avisosPartido !== false; $("optClips").checked = aj.clips !== false; $("optArranque").checked = !!aj.arrancarConWindows;
+  $("optAvisos").checked = aj.avisosPartido !== false; $("optClips").checked = aj.clips !== false; $("optArranque").checked = !!aj.arrancarConWindows; $("optInicio").checked = aj.abrirEnInicio !== false;
   if (document.activeElement !== $("optAtajos")) $("optAtajos").value = (aj.atajosChat || []).map((a) => `${a.atajo} = ${a.texto}`).join("\n");
   $("silenciados").innerHTML = (aj.silenciados || []).length
     ? aj.silenciados.map((n) => `<li><span class="nom">${esc(n)}</span>
@@ -951,6 +979,7 @@ $("optAvisos").onchange = (e) => guardar({ avisosPartido: e.target.checked });
 $("optClips").onchange = (e) => guardar({ clips: e.target.checked });
 $("verClips").onclick = () => abrirVisor();
 $("optArranque").onchange = (e) => guardar({ arrancarConWindows: e.target.checked });
+$("optInicio").onchange = (e) => guardar({ abrirEnInicio: e.target.checked });
 document.querySelectorAll(".tema").forEach((b) => (b.onclick = () => guardar({ tema: b.dataset.tema })));
 $("optAtajos").onchange = (e) => {
   const atajosChat = e.target.value.split("\n").map((l) => {
@@ -1416,7 +1445,7 @@ function mostrarBienvenida() {
 function cerrarBienvenida(despues) {
   $("bienvenida").hidden = true;
   guardar({ bienvenidaVista: true });
-  if (despues) abrir(despues); else river.panel(false);
+  if (despues) abrir(despues); else river.panel(!!(window.inicioAbierto && window.inicioAbierto()));
 }
 $("bienPerfil").onclick = () => cerrarBienvenida("perfiles");
 $("bienJugar").onclick = () => cerrarBienvenida(null);
@@ -1530,5 +1559,6 @@ document.querySelectorAll('.cats [data-ir="juego"], .cats [data-ir="sonido"], .c
   .forEach((b) => b.addEventListener("click", () => { if (!hxValores || !Object.keys(hxCambios).length) leerHx(); }));
 pintarHx();
 </script>
+<script src="inicio.js"></script>
 </body>
 </html>

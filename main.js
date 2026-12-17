@@ -989,6 +989,11 @@ async function leerDeHaxball() {
 // Se leen y escriben en el localStorage de haxball.com con el formato exacto de Haxball (ajustes_haxball.js) y
 // Haxball los toma al volver a cargar (si estás en una sala, antes se pregunta).
 const ajustesHaxball = require("./ajustes_haxball");
+// ---------- Inicio (el menú principal): fondo con la IA jugando en vivo ----------
+ipcMain.handle("inicio-fondo", (e, prendido) => {
+  try { return entrenar.fondoInicio(prendido && interfaz ? interfaz.webContents : null); }
+  catch (err) { console.error("Fondo del Inicio:", err); return null; }
+});
 ipcMain.handle("haxball-ajustes", async (e, accion, cambios) => {
   const marco = marcosHaxball()[0];
   if (!marco) return { ok: false, mensaje: "Esperá a que cargue Haxball y probá de nuevo." };

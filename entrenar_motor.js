@@ -9,7 +9,7 @@
 const YO = 1;
 const color = (n) => (n == null || n < 0 ? null : "#" + (n >>> 0).toString(16).padStart(6, "0").slice(-6));
 
-function crearPartido({ API, ia, modelo, canchaTexto, formato = 5, nivel = 3, minutos = 3, nombre = "Vos", avatar = "" }) {
+function crearPartido({ API, ia, modelo, canchaTexto, formato = 5, nivel = 3, minutos = 3, nombre = "Vos", avatar = "", humano = true }) {
   const eventos = [];
   let terminado = false, ganador = 0, ultimoToque = 0;
   const sala = API.Room.sandbox({
@@ -34,7 +34,7 @@ function crearPartido({ API, ia, modelo, canchaTexto, formato = 5, nivel = 3, mi
     nombres[id] = nom;
     if (conIA) ias.set(id, ia.crearJugadorIA(modelo, { nivel }));
   };
-  sumar(YO, 1, nombre, avatar, false);
+  sumar(YO, 1, humano ? nombre : "IA 1", humano ? avatar : "1", !humano); // sin humano (fondo del Inicio): IA contra IA
   for (let k = 1; k < formato; k++) sumar(YO + k, 1, `IA ${k + 1}`, String(k + 1), true);
   for (let k = 0; k < formato; k++) sumar(100 + k, 2, `IA ${k + 1}`, String(k + 1), true);
   sala.startGame(0);
@@ -55,7 +55,7 @@ function crearPartido({ API, ia, modelo, canchaTexto, formato = 5, nivel = 3, mi
     }),
     arcos: estadio.goals.map((g) => [g.p0.x, g.p0.y, g.p1.x, g.p1.y, g.team.id]),
     nombres,
-    yo: YO,
+    yo: humano ? YO : null,
     formato, nivel, minutos,
   };
 
@@ -64,7 +64,7 @@ function crearPartido({ API, ia, modelo, canchaTexto, formato = 5, nivel = 3, mi
     misTeclas = teclas | 0;
     const c = ia.cuadroDe(sala);
     if (c && !terminado) {
-      sala.playerInput(misTeclas, YO);
+      if (humano) sala.playerInput(misTeclas, YO);
       for (const [pid, j] of ias) sala.playerInput(j.decidir(c, pid), pid);
       sala.runSteps(1);
     }

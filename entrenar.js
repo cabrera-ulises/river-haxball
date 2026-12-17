@@ -73,6 +73,24 @@ function empezar(cfg) {
   return partido.cancha;
 }
 
+// Fondo del Inicio: la IA jugando contra sí misma (3 vs 3), en vivo, mientras el menú está abierto. Se manda un cuadro
+// de cada dos (30 por segundo) y se reinicia solo cuando termina. Apagado cuando el menú no se ve.
+let fondo = null;
+function fondoInicio(destino) {
+  if (fondo) { clearInterval(fondo.reloj); fondo.partido.cerrar(); fondo = null; }
+  if (!destino) return null;
+  const { API, ia, modelo, canchaTexto } = cargar();
+  const nuevo = () => crearPartido({ API, ia, modelo, canchaTexto, formato: 3, nivel: "max", minutos: 2, humano: false });
+  fondo = { partido: nuevo(), n: 0 };
+  fondo.reloj = setInterval(() => {
+    if (destino.isDestroyed()) return fondoInicio(null);
+    const c = fondo.partido.paso(0);
+    if (c.fin) { fondo.partido.cerrar(); fondo.partido = nuevo(); return; }
+    if (++fondo.n % 2 === 0) destino.send("inicio-fondo", c);
+  }, PASO);
+  return fondo.partido.cancha;
+}
+
 // abre la cancha dentro de la ventana principal, entre Haxball y la barra de River (los paneles se abren encima)
 function abrir() {
   const v = ctx.ventana();
@@ -117,4 +135,4 @@ function registrar(opciones) {
   ipcMain.on("entrenar-salir", (e) => { if (deLaVista(e)) cerrar(); });
 }
 
-module.exports = { registrar, abrir, cerrar, activo, acomodar, enfocar, nucleoHaxball };
+module.exports = { registrar, abrir, cerrar, activo, acomodar, enfocar, nucleoHaxball, fondoInicio };

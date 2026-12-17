@@ -26,6 +26,12 @@ igual que en Haxball normal.
   - Para todos: `!ayuda`, `!poss` (posesión) y `!bb` (salir). El que entra primero es admin; si no, `!admin` con la clave
     que te muestra la app (sólo a vos).
   - Haxball deja hostear pocas salas por conexión: la app abre una a la vez.
+- **Inicio** (el menú principal, se abre al arrancar y con el escudo de arriba): menú grande a la izquierda donde la banda roja
+  de River marca lo elegido (Jugar, Partido del club, Entrenar, Crear sala, Repeticiones, Clips, Perfil, Ajustes), y atrás la
+  **IA del club jugando en vivo** un 3v3 en perspectiva. En el centro, lo útil de cada opción (tus últimas salas para volver con
+  un clic, el próximo partido con cuenta regresiva, cómo entrenaste la última vez); a la derecha, resultados y novedades del
+  club; abajo, tu perfil y un cartelito. Flechas + Enter, números 1-8, mouse, y Esc para ir a Haxball. Se puede apagar en
+  Ajustes → General → «Abrir en el Inicio».
 - **Todos los ajustes de Haxball en el panel de River** (Ajustes → Juego, Sonido, Controles y Chat): modo de vista
   (Dinámica, Restringida o zoom 1x a 2.5x), extrapolación, indicadores de chat, colores de equipo, avatares, canvas de baja
   latencia, volumen y cada sonido, altura/opacidad/fondo del chat, y **cambiar las teclas** (agregar, sacar, volver a las de
