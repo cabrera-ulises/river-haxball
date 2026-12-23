@@ -26,7 +26,7 @@ const PARCHES = [
     if (!N) return null;
     const pasos = [
       // el dibujador: (a = la sala, b = mi número). Ahí empieza cada cuadro
-      [/(\(a,b\)\{)(var c=window\.performance\.now\(\);let d=\(c-this\.[\w$]+\)\/1E3;)/, "$1window.__RC&&window.__RC.inicio(a,b);$2"],
+      [/(\(a,b\)\{)(var c=window\.performance\.now\(\);let d=\(c-this\.[\w$]+\)\/1E3;)/, "$1window.__RC&&window.__RC.inicio(a,b,this);$2"],
       // la cancha ya está dibujada y todavía no los discos: va lo de abajo
       [/(this\.([\w$]+)\.lineWidth=)3(;this\.[\w$]+\(c\.[\w$]+\);this\.[\w$]+\(c\.[\w$]+\);)/,
         "$1window.__RC?window.__RC.lineas():3$3window.__RC&&window.__RC.abajo(this.$2,a);"],
@@ -42,6 +42,14 @@ const PARCHES = [
       [/(this\.([\w$]+)\.rotate\(c\);)(this\.\2\.beginPath\(\);this\.\2\.moveTo\(15,0\))/,
         "$1window.__RC&&this.$2.scale(window.__RC.flechas(),window.__RC.flechas());$3"],
     ];
+    // el reloj de la sala: cada cuadro se pide por la capa, que puede ir más rápido que el monitor. En la sala y en el
+    // visor de recs; si no está justo así, queda el de Haxball (los otros pasos valen igual)
+    const reloj = /window\.requestAnimationFrame\((\w+)\(this,this\.([\w$]+)\)\)/g;
+    if ((js.match(reloj) || []).length === 4 && (js.match(/window\.cancelAnimationFrame\(this\.[\w$]+\)/g) || []).length === 2) {
+      js = js.replace(/(\{this\.[\w$]+=)window\.requestAnimationFrame(\([\w$]+\(this,this\.[\w$]+\)\))/g,
+        "$1(window.__RC?window.__RC.cuadro$2:window.requestAnimationFrame$2)")
+        .replace(/window\.cancelAnimationFrame\((this\.[\w$]+)\)/g, "(window.__RC?window.__RC.cancelar($1):window.cancelAnimationFrame($1))");
+    }
     for (const [re, por] of pasos) { js = unaVez(js, re, por); if (!js) return null; }
     return `(${capaSala})(${JSON.stringify(N)},${JSON.stringify(CAPA_BASE)});\n${js}`;
   }],

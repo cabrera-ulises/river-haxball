@@ -759,11 +759,10 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
           <div class="elegir" id="escala" role="group" aria-label="Escala de resolución">
             <button class="chip" data-escala="1">100%</button><button class="chip" data-escala="0.75">75%</button>
             <button class="chip" data-escala="0.5">50%</button></div></div>
-        <div class="opcion-col"><span class="txt"><b>FPS</b><small>«Monitor» va a la par de tu pantalla y es lo más seguro. «Sin límite» es lo que recomienda Haxball para bajar el delay: usa más la placa y es experimental. Si sentís las teclas con delay, volvé a Monitor.</small></span>
+        <div class="opcion-col"><span class="txt"><b>FPS</b><small>«Monitor» dibuja a la par de tu pantalla. Con más, lo que ves es más nuevo y se siente más directo, pero usa más procesador y placa. Se aplica en el momento. Si las teclas llegan tarde, la app vuelve sola a Monitor.</small></span>
           <div class="elegir" id="fpsModo" role="group" aria-label="FPS">
-            <button class="chip" data-fps="monitor">Monitor</button><button class="chip" data-fps="sin">Sin límite (experimental)</button></div></div>
+            <button class="chip" data-fps="0">Monitor</button><button class="chip" data-fps="120">120</button><button class="chip" data-fps="240">240</button><button class="chip" data-fps="480">480</button></div></div>
       </div>
-      <div class="reiniciar" id="avisoReiniciar"><span>El cambio de FPS se aplica al reiniciar River Haxball.</span><button class="btn chico rojo" id="reiniciarApp">Reiniciar</button></div>
       <p class="nota" style="margin-top:12px">Si la cancha va a tirones: probá Escala 75% y dejá FPS en Monitor.</p>
       </div>
       <div class="cat" data-cat="juego" data-sub="Los ajustes de Haxball: vista, extrapolación y lo que se ve en la cancha.">
@@ -1068,8 +1067,7 @@ function pintarAjustes() {
   document.querySelectorAll("#calidades .preset").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.calidad === calidad)));
   document.querySelectorAll("#escala .chip").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.escala) === Number(aj.escala || 1))));
   document.querySelectorAll("#limitesSala .chip").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.limites === (aj.limitesSala || "clasico"))));
-  document.querySelectorAll("#fpsModo .chip").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.fps === "sin") === !!aj.fpsSinLimite)));
-  $("avisoReiniciar").classList.toggle("visible", !!aj.fpsSinLimite !== !!aj.fpsActivo);
+  document.querySelectorAll("#fpsModo .chip").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.fps) === (Number(aj.fps) || 0))));
   if (typeof pintarPerfiles === "function" && paises.length) pintarPerfiles();
   $("optFotos").checked = aj.fotosCancha !== false;
   if (typeof pintarCapa === "function") pintarCapa();
@@ -1607,8 +1605,7 @@ async function prepararPerfiles() {
 }
 document.querySelectorAll("#limitesSala .chip").forEach((b) => (b.onclick = () => guardar({ limitesSala: b.dataset.limites })));
 $("optFotos").onchange = (e) => guardar({ fotosCancha: e.target.checked });
-document.querySelectorAll("#fpsModo .chip").forEach((b) => (b.onclick = () => guardar({ fpsSinLimite: b.dataset.fps === "sin" })));
-$("reiniciarApp").onclick = () => river.reiniciarApp();
+document.querySelectorAll("#fpsModo .chip").forEach((b) => (b.onclick = () => guardar({ fps: Number(b.dataset.fps) })));
 
 /* ---------- bienvenida: una sola vez, para el que abre la app por primera vez ---------- */
 function mostrarBienvenida() {

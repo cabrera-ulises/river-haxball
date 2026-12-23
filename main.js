@@ -22,7 +22,7 @@ const HEADLESS = process.env.RIVERHAX_HEADLESS || "https://www.haxball.com/headl
 // ---------- ajustes ----------
 const AJUSTES_BASE = {
   discordPresencia: true, discordAppId: "", discordMostrarSala: false,
-  fuegosBienvenida: true, festejoGol: true, pirotecnia: true, escala: 1, fpsSinLimite: false,
+  fuegosBienvenida: true, festejoGol: true, pirotecnia: true, escala: 1, fps: 0,
   carpetaBot: "", nickManual: "", marcarVos: true, salasRecientes: [], sinAnuncios: true,
   salasFavoritas: [], favoritasLista: [], perfiles: [], perfilActivo: "", limitesSala: "clasico", discordCuenta: null, fotosCancha: true, avisosPartido: true, clips: true, arrancarConWindows: false, tema: "noche", silenciados: [],
   bienvenidaVista: false, panelGrande: false,
@@ -46,13 +46,11 @@ try { ajustes = { ...AJUSTES_BASE, ...JSON.parse(fs.readFileSync(RUTA_AJUSTES, "
 // Ya no hay límite de FPS: Chromium sin tope de cuadros (disable-frame-rate-limit + disable-gpu-vsync) hacía que las
 // teclas llegaran con segundos de delay. La cancha se dibuja siempre a la par del monitor.
 delete ajustes.fpsIlimitados; delete ajustes.preset; delete ajustes.fpsLimite;
-// «Sin límite» (experimental): lo que recomienda la wiki de Haxball para bajar el delay de las teclas
-// (--disable-frame-rate-limit con ANGLE en D3D9), SIN --disable-gpu-vsync, que en la 1.7.3 trababa las teclas segundos.
-const FPS_SIN_LIMITE = !!ajustes.fpsSinLimite;
-if (FPS_SIN_LIMITE) {
-  app.commandLine.appendSwitch("disable-frame-rate-limit");
-  app.commandLine.appendSwitch("use-angle", "d3d9");
-}
+// Más FPS que los del monitor: lo hace la capa de la cancha (capa_sala.js, `cuadro`), sin tocar el vsync de Chromium.
+// El «Sin límite» experimental de antes (--disable-frame-rate-limit con D3D9) pasa a 240.
+if (ajustes.fpsSinLimite) ajustes.fps = 240;
+delete ajustes.fpsSinLimite;
+if (![0, 120, 240, 480].includes(ajustes.fps)) ajustes.fps = 0;
 if (![1, 0.75, 0.5].includes(ajustes.escala)) ajustes.escala = 1;
 // Lo recomienda la wiki del headless de Haxball: sin esto a algunos jugadores les cuesta conectarse a la sala que hostea la PC
 app.commandLine.appendSwitch("disable-features", "WebRtcHideLocalIpsWithMdns");
@@ -318,7 +316,7 @@ function crearVentana() {
 // el juego (Haxball) recibe los ajustes sin las claves de identidad de los perfiles: esas sólo las ve la interfaz de River
 const ajustesParaJuego = () => ({ ...ajustes, perfiles: (ajustes.perfiles || []).map(({ clave, ...resto }) => ({ ...resto, conClave: !!clave })) });
 const esDelJuego = (e) => juego && e.sender === juego.webContents;
-ipcMain.handle("ajustes", (e) => (esDelJuego(e) ? ajustesParaJuego() : { ...ajustes, fpsActivo: FPS_SIN_LIMITE }));
+ipcMain.handle("ajustes", (e) => (esDelJuego(e) ? ajustesParaJuego() : { ...ajustes }));
 ipcMain.handle("reiniciar-app", () => { app.relaunch(); app.exit(0); });
 ipcMain.on("ajustes-ya", (e) => { e.returnValue = ajustesParaJuego(); });  // el juego, antes de que arranque Haxball
 ipcMain.handle("version", () => app.getVersion());
@@ -371,7 +369,7 @@ ipcMain.handle("guardar-ajustes", (e, cambios) => {
   if (["discordPresencia", "discordAppId", "discordMostrarSala"].some((k) => k in cambios)) configurarDiscord();
   if ("arrancarConWindows" in cambios) ponerArranque();
   aLosMarcos("ajustes", ajustesParaJuego());
-  return esDelJuego(e) ? ajustesParaJuego() : { ...ajustes, fpsActivo: FPS_SIN_LIMITE };
+  return esDelJuego(e) ? ajustesParaJuego() : { ...ajustes };
 });
 ipcMain.handle("abrir-carpeta", () => { fs.mkdirSync(carpetaBase(), { recursive: true }); return shell.openPath(carpetaBase()); });
 ipcMain.handle("estado-bot", () => estadoBot());

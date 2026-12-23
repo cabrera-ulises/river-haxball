@@ -5,7 +5,8 @@
 // Si algo falla 3 veces, la capa se apaga sola y Haxball sigue dibujando como siempre.
 
 const CAPA_BASE = { toque: "no", toquePos: "arriba", estela: false, halo: false, haloColor: "#ffffff", haloTam: 25,
-                    mini: false, miniPos: "abajo-der", miniTam: 220, miniOpacidad: 0.75, lineas: 3, borde: 2, flechas: 1 };
+                    mini: false, miniPos: "abajo-der", miniTam: 220, miniOpacidad: 0.75, lineas: 3, borde: 2, flechas: 1,
+                    fps: 0, graba: false };  // fps 0 = a la par del monitor · graba = guardar los últimos segundos (clips y repetición)
 
 function capaSala(N, BASE) {
   "use strict";
@@ -40,8 +41,10 @@ function capaSala(N, BASE) {
     if (mejor) toque = { id: mejor[N.id], nombre: String(mejor[N.nombre] || ""), color: color(mejor[N.equipo][N.color]) };
   }
 
-  const inicio = cuidado((s, miId) => {
+  const inicio = cuidado((s, miId, dibujador) => {
+    if (dibujador === aparte) return;  // es el que arma un clip o la repetición, no la cancha
     yo = miId;
+    if (aj.graba) guardarCuadro(s, dibujador);
     const juego = s[N.juego];
     if (juego == null) { sala = null; toque = null; rastro = []; return; }
     if (sala !== juego[N.fisica]) { sala = juego[N.fisica]; rastro = []; }
@@ -57,6 +60,7 @@ function capaSala(N, BASE) {
 
   // debajo de los discos, con las coordenadas de la cancha
   const abajo = cuidado((c, s) => {
+    if (dibujandoAparte) return;
     const pelota = pelotaDe(s), r = pelota[N.radio];
     const largo = rastro.length;
     if (aj.estela && largo > 2) {
@@ -84,6 +88,7 @@ function capaSala(N, BASE) {
 
   // arriba de todo: el aro del último toque, el cartel y el minimapa
   const arriba = cuidado((c, s, marcador, chat) => {
+    if (dibujandoAparte) return;
     const pelota = pelotaDe(s);
     if (toque && (aj.toque === "aro" || aj.toque === "ambos")) {
       c.save();
@@ -152,23 +157,176 @@ function capaSala(N, BASE) {
     c.restore();
   }
 
+  // ---------- los últimos segundos, sin grabar video ----------
+  // Grabar video todo el tiempo es lo que más pesaba (en una PC sin codificador en la placa lo comprime el procesador).
+  // Acá se guardan sólo las posiciones de cada cuadro y, cada medio segundo, cómo está armada la sala (colores, camisetas,
+  // zoom). El video se dibuja recién cuando hace falta, con el mismo dibujador de Haxball y la misma cámara.
+  const SEGUNDOS = 31, CADA = 1000 / 60 - 1.5;
+  let cuadros = [], molde = null, aparte = null, dibujandoAparte = false, principal = null, armando = false;
+
+  const conProto = (o, cambios) => Object.assign(Object.create(Object.getPrototypeOf(o)), o, cambios);
+  function armarMolde(s, dib) {
+    const juego = s[N.juego], fis = juego[N.fisica], mapa = new Map();
+    const discos = fis[N.discos].map((d) => {
+      const p = pos(d), n = conProto(d, { [N.pos]: conProto(p, {}) });
+      mapa.set(d, n);
+      return n;
+    });
+    const jugadores = s[N.jugadores].map((j) => conProto(j, { [N.disco]: j[N.disco] ? mapa.get(j[N.disco]) || null : null }));
+    const lienzo = lienzoDe(dib);
+    return { t: performance.now(), discos, jugadores, activos: jugadores.filter((j) => j[N.disco]), estadio: juego[N.estadio],
+             w: lienzo.width, h: lienzo.height, zoom: dib[N.zoom], alto: dib[N.alto], escala: dib[N.escala],
+             sala: conProto(s, { [N.jugadores]: jugadores, [N.juego]: conProto(juego, { [N.fisica]: conProto(fis, { [N.discos]: discos }) }) }) };
+  }
+  const lienzoDe = (dib) => dib.__rvLienzo || (dib.__rvLienzo = Object.values(dib).find((v) => v instanceof HTMLCanvasElement));
+
+  function guardarCuadro(s, dib) {
+    const juego = s[N.juego], t = performance.now(), ult = cuadros[cuadros.length - 1];
+    if (juego == null || !dib || (ult && t - ult.t < CADA)) return;
+    principal = dib;
+    const discos = juego[N.fisica][N.discos], jugs = s[N.jugadores], lienzo = lienzoDe(dib);
+    let activos = 0;
+    for (const j of jugs) if (j[N.disco]) activos++;
+    if (!molde || t - molde.t > 500 || molde.discos.length !== discos.length || molde.jugadores.length !== jugs.length ||
+        molde.activos.length !== activos || molde.estadio !== juego[N.estadio] || molde.h !== lienzo.height || molde.w !== lienzo.width ||
+        molde.zoom !== dib[N.zoom] || molde.alto !== dib[N.alto]) molde = armarMolde(s, dib);
+    const d = new Float32Array(2 + discos.length * 2 + activos * 3);
+    let i = 0;
+    d[i++] = dib[N.camara].x; d[i++] = dib[N.camara].y;
+    for (const x of discos) { const p = x[N.pos]; d[i++] = p.x; d[i++] = p.y; }
+    for (const j of jugs) if (j[N.disco]) { d[i++] = j[N.patea] ? 1 : 0; d[i++] = j[N.espera1]; d[i++] = j[N.espera2]; }
+    cuadros.push({ t, molde, d });
+    if (cuadros.length > SEGUNDOS * 75) cuadros.splice(0, cuadros.length - SEGUNDOS * 60);  // se tiran de a muchos: cuesta menos
+  }
+
+  function dibujarCuadro(c, w, h) {
+    if (!aparte || aparte.constructor !== principal.constructor) aparte = new principal.constructor(false);
+    const m = c.molde, l = lienzoDe(aparte), d = c.d;
+    if (l.width !== w || l.height !== h) { l.width = w; l.height = h; }
+    aparte[N.zoom] = m.zoom; aparte[N.alto] = m.alto; aparte[N.escala] = m.escala * (h / m.h);
+    aparte[N.marcador] = 0; aparte[N.chat] = 0;
+    let i = 0;
+    aparte[N.camara].x = d[i++]; aparte[N.camara].y = d[i++];
+    for (const x of m.discos) { const p = x[N.pos]; p.x = d[i++]; p.y = d[i++]; }
+    for (const j of m.activos) { j[N.patea] = d[i++] === 1; j[N.espera1] = d[i++]; j[N.espera2] = d[i++]; }
+    aparte[N.reloj] = performance.now() + 5;  // sin tiempo pasado, la cámara se queda en la que se guardó
+    dibujandoAparte = true;
+    try { aparte[N.dibujar](m.sala, yo); } finally { dibujandoAparte = false; }
+    return l;
+  }
+  // los cuadros de los últimos `seg` segundos, a `fps` parejos
+  function elegir(seg, fps) {
+    if (!cuadros.length) return [];
+    const fin = cuadros[cuadros.length - 1].t, ini = Math.max(cuadros[0].t, fin - seg * 1000), out = [];
+    let k = 0;
+    for (let t = ini; t <= fin; t += 1000 / fps) {
+      while (k < cuadros.length - 1 && cuadros[k + 1].t <= t) k++;
+      out.push(cuadros[k]);
+    }
+    return out;
+  }
+  const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  // arma el clip: de a un cuadro cada tanto, para que el partido siga sin tirones mientras tanto
+  async function clip(seg, fps) {
+    if (armando) return { ocupado: true };
+    const lista = elegir(seg, fps);
+    if (lista.length < fps) return null;
+    armando = true;
+    let codificador = null;
+    try {
+      const m = lista[lista.length - 1].molde, k = Math.min(1, 1280 / m.w, 720 / m.h);
+      const w = Math.max(2, Math.round(m.w * k) & ~1), h = Math.max(2, Math.round(m.h * k) & ~1);
+      const pedazos = [];
+      let descripcion = null, error = null;
+      codificador = new VideoEncoder({
+        output: (p, meta) => {
+          if (meta?.decoderConfig?.description) descripcion = new Uint8Array(meta.decoderConfig.description).slice();
+          const datos = new Uint8Array(p.byteLength); p.copyTo(datos);
+          pedazos.push({ datos, tipo: p.type, ts: p.timestamp, dur: Math.round(1e6 / fps) });
+        },
+        error: (e) => { error = e; } });
+      codificador.configure({ codec: "avc1.4d0028", width: w, height: h, bitrate: 5e6, framerate: fps, avc: { format: "avc" } });
+      for (let i = 0; i < lista.length && !error; i++) {
+        const cuadro = new VideoFrame(dibujarCuadro(lista[i], w, h), { timestamp: Math.round((i * 1e6) / fps) });
+        codificador.encode(cuadro, { keyFrame: i % fps === 0 });
+        cuadro.close();
+        await esperar(4);
+        while (codificador.encodeQueueSize > 2 && !error) await esperar(4);
+      }
+      if (error) throw error;
+      await codificador.flush();
+      return descripcion && pedazos.length ? { ancho: w, alto: h, descripcion, pedazos } : null;
+    } finally {
+      armando = false;
+      try { if (codificador && codificador.state !== "closed") codificador.close(); } catch { /* ya estaba */ }
+    }
+  }
+
+  // la repetición del gol: los últimos segundos, dibujados en el lienzo que puso la app
+  async function repetir(selector, seg) {
+    const destino = document.querySelector(selector), lista = elegir(seg, 30);
+    if (!destino || lista.length < 30) return false;
+    const m = lista[lista.length - 1].molde, w = 480, h = Math.round((480 * m.h) / m.w);
+    destino.width = w; destino.height = h;
+    const g = destino.getContext("2d"), t0 = performance.now();
+    for (let i = 0; i < lista.length && destino.isConnected; i = Math.max(i + 1, Math.floor((performance.now() - t0) / (1000 / 30)))) {
+      if (!armando) g.drawImage(dibujarCuadro(lista[i], w, h), 0, 0);
+      await esperar(Math.max(4, t0 + (i + 1) * (1000 / 30) - performance.now()));
+    }
+    return true;
+  }
+
+  // ---------- más cuadros que los del monitor ----------
+  // Haxball dibuja una vez por cuadro del monitor. Con esto dibuja hasta `fps` veces por segundo, así lo que llega a la
+  // pantalla es más nuevo (menos delay). Entre cuadro y cuadro se devuelve el control: las teclas entran siempre primero.
+  // Si igual empiezan a llegar tarde, vuelve solo al ritmo del monitor hasta que se elija otra vez en Ajustes.
+  const canal = new MessageChannel();
+  let tarde = [], frenado = false, turno = 0, enEspera = null, previo = 0;
+  canal.port1.onmessage = () => {
+    const falta = previo + 1000 / aj.fps - performance.now();
+    if (falta > 0.7) { setTimeout(() => canal.port2.postMessage(0), falta - 0.5); return; }
+    const f = enEspera; enEspera = null;
+    previo = Math.max(previo + 1000 / (aj.fps || 60), performance.now() - 1000 / (aj.fps || 60));
+    if (f) f.fn(performance.now());
+  };
+  function cuadro(fn) {
+    if (!aj.fps || frenado || document.hidden) return window.requestAnimationFrame(fn);
+    enEspera = { fn, id: --turno };
+    canal.port2.postMessage(0);
+    return turno;
+  }
+  function cancelar(id) {
+    if (id < 0) { if (enEspera && enEspera.id === id) enEspera = null; } else window.cancelAnimationFrame(id);
+  }
+  window.addEventListener("keydown", (e) => {
+    if (!aj.fps || frenado || e.repeat || !e.isTrusted) return;
+    tarde.push(performance.now() - e.timeStamp);
+    if (tarde.length > 12) tarde.shift();
+    if (tarde.filter((d) => d > 60).length >= 4) { frenado = true; tarde = []; window.dispatchEvent(new CustomEvent("river-fps-frenado")); }
+  }, true);
+
   window.__RC = {
-    inicio, abajo, arriba,
-    sinHalo: () => aj.halo && fallas < 3,
+    inicio, abajo, arriba, cuadro, cancelar, clip, repetir,
+    graba: () => aj.graba && fallas < 3 && typeof VideoEncoder !== "undefined",
+    sinHalo: () => aj.halo && fallas < 3 && !dibujandoAparte,
     lineas: () => aj.lineas, borde: () => aj.borde, flechas: () => aj.flechas,
     ajustar(n) {
       const v = { ...BASE, ...(n || {}) };
+      if (v.fps !== aj.fps) { frenado = false; tarde = []; }
+      if (!v.graba) { cuadros = []; molde = null; aparte = null; }
       aj = { ...v,
         toque: ["no", "aro", "cartel", "ambos"].includes(v.toque) ? v.toque : "no",
         toquePos: /^(arriba|abajo)(-izq|-der)?$/.test(v.toquePos) ? v.toquePos : BASE.toquePos,
         miniPos: /^(arriba|abajo)(-izq|-der)?$/.test(v.miniPos) ? v.miniPos : BASE.miniPos,
         haloColor: /^#[0-9a-f]{6}$/i.test(v.haloColor) ? v.haloColor : BASE.haloColor,
         haloTam: num(v.haloTam, 16, 60, 25), miniTam: num(v.miniTam, 120, 480, 220), miniOpacidad: num(v.miniOpacidad, 0.2, 1, 0.75),
+        fps: v.fps ? num(v.fps, 60, 500, 0) : 0, graba: v.graba === true,
         lineas: num(v.lineas, 1, 8, 3), borde: num(v.borde, 0.5, 6, 2), flechas: num(v.flechas, 0.5, 3, 1) };
       if (aj.toque === "no") toque = null;
       fallas = 0;
     },
-    estado: () => ({ fallas, toque, rastro: rastro.length, yo, aj }),
+    estado: () => ({ fallas, toque, rastro: rastro.length, yo, aj, cuadros: cuadros.length, frenado }),
   };
   window.__RC.ajustar(window.__riverCapa);
 }
@@ -182,7 +340,11 @@ const PISTAS = [
    ["juego", "fisica", "discos", "pos", "color", "jugadores", "disco", "equipo"]],
   [`\\{0>a\\.${ID}\\|\\|\\(this\\.[\\w$]+\\.beginPath\\(\\)`, ["radio"]],
   [`let L=this\\.[\\w$]+\\.get\\(z\\.${ID}\\)`, ["id"]],
-  [`!a\\.${ID}\\?"black":a\\.\\1&&0>=a\\.`, ["patea"]],
+  [`!a\\.${ID}\\?"black":a\\.\\1&&0>=a\\.${ID}&&0<=a\\.${ID}\\?`, ["patea", "espera1", "espera2"]],
+  // el dibujador: su reloj, su función y los números de la cámara
+  [`${ID}\\(a,b\\)\\{var c=window\\.performance\\.now\\(\\);let d=\\(c-this\\.${ID}\\)\\/1E3;`, ["dibujar", "reloj"]],
+  [`this\\.${ID}=1;this\\.${ID}=100;this\\.${ID}=35;this\\.${ID}=0;this\\.${ID}=1\\.5;this\\.${ID}=new `,
+   ["escala", "chat", "marcador", "alto", "zoom", "camara"]],
   [`a\\.${ID}!=this\\.\\1&&\\(this\\.\\1=a\\.\\1,this\\.`, ["nombre"]],
   [`a>2\\*c\\.${ID}\\?this\\.`, ["limiteX"]],
   [`b>2\\*c\\.${ID}\\?this\\.`, ["limiteY"]],

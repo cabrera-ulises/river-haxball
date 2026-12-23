@@ -13,10 +13,16 @@ ipcRenderer.on("ajustes", (e, a) => { ajustes = a; ponerCapa(); ponerEscala(); p
 // Se dejan antes de que Haxball cargue; si ya está jugando, los toma en el momento.
 function ponerCapa() {
   try {
-    webFrame.executeJavaScript(`window.__riverCapa=${JSON.stringify(ajustes.capa || {})};window.__RC&&window.__RC.ajustar(window.__riverCapa);0`).catch(() => {});
+    const capa = { ...(ajustes.capa || {}), fps: Number(ajustes.fps) || 0, graba: ajustes.clips !== false || ajustes.repeticionGol !== false };
+    webFrame.executeJavaScript(`window.__riverCapa=${JSON.stringify(capa)};window.__RC&&window.__RC.ajustar(window.__riverCapa);0`).catch(() => {});
   } catch { /* el marco se está cerrando */ }
 }
 ponerCapa();
+// si la capa guarda los últimos segundos (posiciones, no video), los clips y la repetición salen de ahí: no pesan mientras jugás
+let capaGraba = false;
+const pedirCapa = (codigo) => webFrame.executeJavaScript(codigo);
+function mirarCapa() { pedirCapa("!!(window.__RC&&window.__RC.graba())").then((si) => { capaGraba = si === true; }).catch(() => {}); }
+window.addEventListener("river-fps-frenado", () => cartelito("Las teclas estaban llegando tarde: volví los FPS al ritmo del monitor"));
 
 // ---------- gráficos: escala de resolución ----------
 // Es la misma opción «Resolution Scaling» de Haxball (localStorage resolution_scale): se deja antes de que
@@ -1523,7 +1529,7 @@ function barraSala() {
 // se pasan en una ventanita arriba a la derecha. Usa poca memoria (100 cuadros chicos que se reciclan).
 const REPE = { cuadros: [], prox: 0, lleno: 0, jugando: false, tomar: null };
 function tomarCuadroRepe() {
-  if (REPE.jugando || ajustes.repeticionGol === false) return;
+  if (REPE.jugando || capaGraba || ajustes.repeticionGol === false) return;
   const cancha = canchaDelJuego();
   if (!cancha || !cancha.width || !document.querySelector(".game-view")) { REPE.lleno = 0; return; }
   const w = 400, h = Math.round(400 * cancha.height / cancha.width) || 225;
@@ -1536,6 +1542,7 @@ function tomarCuadroRepe() {
 REPE.tomar = setInterval(tomarCuadroRepe, 50);
 function repeticionGol() {
   if (ajustes.repeticionGol === false || REPE.jugando) return;
+  if (capaGraba) { setTimeout(repeticionDeLaCapa, 600); return; }
   setTimeout(() => {  // un poquito después, para que entre la pelota adentro del arco
     if (REPE.lleno < 20) return;
     const orden = [];
@@ -1556,6 +1563,20 @@ function repeticionGol() {
       g.drawImage(orden[k], 0, 0); barra.style.width = `${((k + 1) / orden.length) * 100}%`; k++;
     }, 50);
   }, 600);
+}
+
+async function repeticionDeLaCapa() {
+  if (REPE.jugando || !document.body) return;
+  REPE.jugando = true;
+  const caja = document.createElement("div"); caja.className = "rv-repe";
+  caja.innerHTML = '<canvas width="480" height="270"></canvas><b>REPETICIÓN</b><i></i>';
+  document.body.appendChild(caja);
+  const barra = caja.querySelector("i");
+  barra.style.transition = "width 5s linear";
+  requestAnimationFrame(() => { barra.style.width = "100%"; });
+  try { if (!await pedirCapa('window.__RC.repetir(".rv-repe canvas",5)')) { caja.remove(); REPE.jugando = false; return; } } catch { /* se saca igual */ }
+  caja.classList.add("sale");
+  setTimeout(() => { caja.remove(); REPE.jugando = false; }, 320);
 }
 
 // ---------- vigilar la pantalla (Haxball la cambia todo el tiempo) ----------
@@ -1965,6 +1986,8 @@ setInterval(vigilarChat, 1500);
 
 
 // ---------- clips: los últimos 30 segundos de la cancha, con F9 ----------
+// Lo normal es que salgan de la capa (capa_sala.js), que no graba video mientras jugás. Lo que sigue es el respaldo, por
+// si Haxball cambia y la capa no se puede poner:
 // Mientras estás en una sala se graba la cancha a 30 cuadros por segundo y se comprime en H.264 (hasta 1280x720).
 // Se guardan sólo los últimos ~32 segundos ya comprimidos (poca memoria). Con F9 la app arma el MP4.
 // Los cuadros los saca Chromium directo de la cancha (captureStream) y se comprimen aparte: el hilo del juego no
@@ -2051,6 +2074,8 @@ function apagarClips() {
   codificador = null; pista = null; canchaClip = null; pedazos = []; descripcion = null; tamCancha = "";
 }
 function revisarClips() {
+  mirarCapa();
+  if (capaGraba) { if (clipActivo) apagarClips(); return; }
   const cancha = ajustes.clips !== false && enSala ? canchaDelJuego() : null;
   if (cancha && clipActivo && cancha !== canchaClip) apagarClips();  // Haxball cambió la cancha: se graba la nueva
   if (cancha && !clipActivo) prenderClips(cancha);
@@ -2085,6 +2110,17 @@ function cartelito(texto, boton) {
 }
 
 ipcRenderer.on("clip", async () => {
+  if (capaGraba && ajustes.clips !== false) {
+    if (!document.querySelector(".game-view")) return;
+    cartelito("🎬 Armando el clip… podés seguir jugando");
+    try {
+      const c = await pedirCapa(`window.__RC.clip(${CLIP_SEG},${CLIP_FPS})`);
+      if (c?.ocupado) return cartelito("Ya se está armando un clip");
+      if (!c) return cartelito("Todavía no hay nada para el clip");
+      ipcRenderer.send("clip-datos", c);
+    } catch { cartelito("No pude armar el clip"); }
+    return;
+  }
   if (!codificador) return;  // este marco no está grabando (la app se lo pide a todos)
   try { await codificador.flush(); } catch (e) { return; }
   if (!pedazos.length || !descripcion) return cartelito("Todavía no hay nada para el clip");
