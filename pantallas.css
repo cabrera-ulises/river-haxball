@@ -29,7 +29,8 @@ body.panel-der .aviso{left:24px;right:auto}
 .panel>*{position:relative;z-index:1}
 
 /* el título grande */
-.panel .cabeza,.panel.max .cabeza{grid-column:1;grid-row:1;padding:54px 70px 10px 54px;overflow:visible}
+/* un escalón más arriba que el contenido: la cruz vive acá y, si no, el contenido se la tapa y no se puede tocar */
+.panel .cabeza,.panel.max .cabeza{grid-column:1;grid-row:1;z-index:2;padding:54px 70px 10px 54px;overflow:visible}
 .panel .cabeza::after{content:"";position:absolute;left:44px;top:34px;width:74px;height:16px;background:var(--rojo);transform:skewX(-24deg);border-radius:3px;
   opacity:1;right:auto;animation:p-banda .5s .08s cubic-bezier(.34,1.4,.64,1) both}
 .panel .cabeza h2{font:800 clamp(46px,4.6vw,76px)/.92 var(--f-menu);letter-spacing:.3px;color:var(--p-texto)}
