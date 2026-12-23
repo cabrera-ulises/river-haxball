@@ -53,6 +53,10 @@ const PARCHES = [
     // cada renglón de la lista de jugadores dice de qué jugador es (para el VOS); si no está así, el VOS va por nick
     js = js.replace(/this\.([\w$]+)\.ondragstart=function\((\w)\)\{\2\.dataTransfer\.setData\("player",[\w$]+\.[\w$]+\(\w\.([\w$]+)\)\)\}/,
       "this.$1.dataset.rvId=this.$3;$&");
+    // con más cuadros que el monitor, el «canvas de baja latencia» no frena: junta segundos de cola y se ve el pasado.
+    // Mientras se dibuja rápido, Haxball usa el canvas común (él mismo sabe cambiarlo en el momento)
+    js = js.replace(/(A\(a\)\{var b=)([\w$.]+\.v\(\))(;if\(this\.([\w$]+)\.[\w$]+!=b\)\{let c=this\.\4\.[\w$]+;this\.\4=new )/,
+      "$1$2&&!(window.__RC&&window.__RC.rapido())$3");
     for (const [re, por] of pasos) { js = unaVez(js, re, por); if (!js) return null; }
     return `(${capaSala})(${JSON.stringify(N)},${JSON.stringify(CAPA_BASE)});\n${js}`;
   }],

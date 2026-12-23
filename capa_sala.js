@@ -43,6 +43,7 @@ function capaSala(N, BASE) {
 
   const inicio = cuidado((s, miId, dibujador) => {
     if (dibujador === aparte) return;  // es el que arma un clip o la repetición, no la cancha
+    enPantalla = dibujador;
     if (yo !== miId) { yo = miId; document.documentElement.dataset.rvYo = miId; }  // para el VOS de la lista: hay quien juega con tu mismo nick
     if (aj.graba) guardarCuadro(s, dibujador);
     const juego = s[N.juego];
@@ -290,8 +291,30 @@ function capaSala(N, BASE) {
     previo = Math.max(previo + 1000 / (aj.fps || 60), performance.now() - 1000 / (aj.fps || 60));
     if (f) f.fn(performance.now());
   };
+  // Sólo con el canvas común: el de baja latencia no frena cuando se le manda de más y la pantalla queda segundos atrás
+  let enPantalla = null;
+  const rapido = () => !!aj.fps && !frenado && performance.now() >= pausaHasta;
+  // Si la placa no llega a dibujar bastante más que el monitor, ir rápido no suma y agrega atraso: un minuto a la par del
+  // monitor y se vuelve a probar.
+  let pausaHasta = 0, dibujados = 0, mostrados = 0, contando = false, desdeCuenta = 0;
+  function contar() {
+    if (!rapido()) { contando = false; return; }
+    window.requestAnimationFrame(contar);
+    const t = performance.now();
+    if (!contando) { contando = true; dibujados = mostrados = 0; desdeCuenta = t; return; }
+    mostrados++;
+    if (t - desdeCuenta < 2000 || mostrados < 4) return;
+    if (dibujados < mostrados * 1.4) pausaHasta = t + 60000;
+    dibujados = mostrados = 0; desdeCuenta = t;
+  }
+  function frena() {
+    const c = enPantalla && lienzoDe(enPantalla);
+    return !!c && c.getContext("2d").getContextAttributes?.().desynchronized === false;
+  }
   function cuadro(fn) {
-    if (!aj.fps || frenado || document.hidden) return window.requestAnimationFrame(fn);
+    if (!rapido() || document.hidden || !frena()) return window.requestAnimationFrame(fn);
+    dibujados++;
+    if (!contando) contar();
     enEspera = { fn, id: --turno };
     canal.port2.postMessage(0);
     return turno;
@@ -335,13 +358,13 @@ function capaSala(N, BASE) {
   }
 
   window.__RC = {
-    inicio, abajo, arriba, cuadro, cancelar, clip, repetir, red,
+    inicio, abajo, arriba, cuadro, cancelar, rapido, clip, repetir, red,
     graba: () => aj.graba && fallas < 3 && typeof VideoEncoder !== "undefined",
     sinHalo: () => aj.halo && fallas < 3 && !dibujandoAparte,
     lineas: () => aj.lineas, borde: () => aj.borde, flechas: () => aj.flechas,
     ajustar(n) {
       const v = { ...BASE, ...(n || {}) };
-      if (v.fps !== aj.fps) { frenado = false; tarde = []; }
+      if (v.fps !== aj.fps) { frenado = false; tarde = []; pausaHasta = 0; }
       if (!v.graba) { cuadros = []; molde = null; aparte = null; }
       aj = { ...v,
         toque: ["no", "aro", "cartel", "ambos"].includes(v.toque) ? v.toque : "no",
@@ -354,7 +377,7 @@ function capaSala(N, BASE) {
       if (aj.toque === "no") toque = null;
       fallas = 0;
     },
-    estado: () => ({ fallas, toque, rastro: rastro.length, yo, aj, cuadros: cuadros.length, frenado }),
+    estado: () => ({ fallas, toque, rastro: rastro.length, yo, aj, cuadros: cuadros.length, frenado, enPausa: performance.now() < pausaHasta }),
   };
   window.__RC.ajustar(window.__riverCapa);
 }
