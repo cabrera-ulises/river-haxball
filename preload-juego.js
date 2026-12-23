@@ -914,7 +914,7 @@ function mejorarSalaDeJuego() {
     for (const item of vista.querySelectorAll(".player-list-item")) {
       const caja = item.querySelector('[data-hook="name"]');
       const nombre = caja ? [...caja.childNodes].filter((x) => x.nodeType === 3).map((x) => x.nodeValue).join("").trim() : "";
-      const foto = fotosJugadores[nombre];
+      const foto = nombre && nombre === miNick() && !soyYo(caja, nombre) ? null : fotosJugadores[nombre];
       let img = item.querySelector(":scope > .rv-foto-jug");
       if (foto && !img) { img = document.createElement("img"); img.className = "rv-foto-jug"; img.alt = ""; item.insertBefore(img, caja); }
       if (img && !foto) img.remove();
@@ -1638,9 +1638,10 @@ try {
   webFrame.executeJavaScript(`(() => {
     if (window.__riverFotos) return;
     const fotos = new Map();
-    let version = 0;
-    window.__riverFotos = (mapa) => {
+    let version = 0, miNombre = "";
+    window.__riverFotos = (mapa, nombreMio) => {
       fotos.clear();
+      miNombre = nombreMio || "";
       for (const [nombre, url] of Object.entries(mapa || {})) {
         const img = new Image();
         img.onload = () => { version++; };
@@ -1683,16 +1684,18 @@ try {
       const nombre = dato.avatar.__rvNombre && dato.avatar.__rvNombre.__rvTexto;
       const foto = nombre && fotos.get(nombre);
       if (!foto || !foto.complete || !foto.naturalWidth) return null;
+      // otro que juega con mi mismo nick no soy yo (capa_sala.js marca cuál es mi jugador)
+      if (nombre === miNombre && window.__rvMios && Number(document.documentElement.dataset.rvYo) >= 0 && !window.__rvMios.has(dato.avatar)) return null;
       if (dato.hecho && dato.version === version) return dato.hecho;
       const c = document.createElement("canvas");
       c.width = c.height = 64;
       const g = c.getContext("2d");
       drawImage.call(g, dato.base, 0, 0);
       g.save();
-      // la foto llena casi todo el jugador: queda sólo un aro finito con el color del equipo (para saber de qué lado está)
-      g.beginPath(); g.arc(32, 32, 29, 0, Math.PI * 2); g.closePath(); g.clip();
+      // alrededor queda un aro con el color del equipo, para saber de qué lado está (el borde negro de Haxball tapa una parte)
+      g.beginPath(); g.arc(32, 32, 26, 0, Math.PI * 2); g.closePath(); g.clip();
       const lado = Math.min(foto.naturalWidth, foto.naturalHeight);
-      drawImage.call(g, foto, (foto.naturalWidth - lado) / 2, (foto.naturalHeight - lado) / 2, lado, lado, 3, 3, 58, 58);
+      drawImage.call(g, foto, (foto.naturalWidth - lado) / 2, (foto.naturalHeight - lado) / 2, lado, lado, 6, 6, 52, 52);
       g.restore();
       dato.hecho = createPattern.call(g, c, "no-repeat");
       dato.version = version;
@@ -1719,7 +1722,7 @@ function pedirFotos(ya) {
     const yo = miNick();
     if (f?.mia && yo) mapa[yo] = f.mia;
     fotosJugadores = mapa;
-    webFrame.executeJavaScript(`window.__riverFotos && window.__riverFotos(${JSON.stringify(mapa)})`).catch(() => {});
+    webFrame.executeJavaScript(`window.__riverFotos && window.__riverFotos(${JSON.stringify(mapa)}, ${JSON.stringify(yo || "")})`).catch(() => {});
   }).catch(() => {});
 }
 

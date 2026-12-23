@@ -41,7 +41,18 @@ function capaSala(N, BASE) {
     if (mejor) toque = { id: mejor[N.id], nombre: String(mejor[N.nombre] || ""), color: color(mejor[N.equipo][N.color]) };
   }
 
+  // cuál es el dibujo de mi jugador: para ponerle mi foto sólo a él, aunque haya otro con el mismo nick
+  const mios = window.__rvMios = new WeakSet(), yaMarcado = new WeakMap();
+  function marcarMio(dib, miId) {
+    for (const m of Object.values(dib)) {
+      const h = m instanceof Map ? m.get(miId) : null;
+      if (!h || yaMarcado.get(dib) === h) continue;
+      yaMarcado.set(dib, h);
+      for (const x of Object.values(h)) if (x && x.canvas && x.canvas.width === 64) mios.add(x.canvas);
+    }
+  }
   const inicio = cuidado((s, miId, dibujador) => {
+    if (dibujador) marcarMio(dibujador, miId);
     if (dibujador === aparte) return;  // es el que arma un clip o la repetición, no la cancha
     enPantalla = dibujador;
     if (yo !== miId) { yo = miId; document.documentElement.dataset.rvYo = miId; }  // para el VOS de la lista: hay quien juega con tu mismo nick
