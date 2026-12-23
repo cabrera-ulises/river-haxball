@@ -85,6 +85,12 @@ svg.lleno{fill:currentColor;stroke:none}
 .panel.derecha{left:auto;right:0;border-right:0;border-left:1px solid #000;box-shadow:-12px 0 32px rgba(0,0,0,.45)}
 body.panel-der .aviso{left:auto;right:24px}
 .cuerpo{flex:1;overflow-y:auto;padding:6px 24px 28px;scrollbar-width:thin;scrollbar-color:var(--linea) transparent}
+.cantos-lista{list-style:none;margin:8px 0 0;padding:0;max-height:300px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--linea) transparent}
+.cantos-lista li{display:flex;align-items:center;gap:10px;min-height:36px}
+.cantos-lista button{flex:1;text-align:left;padding:7px 10px;border-radius:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--blanco)}
+.cantos-lista button:hover,.cantos-lista button.suena{background:var(--tarjeta2)}
+.cantos-lista button.suena{color:var(--rojo)}
+.cantos-lista input{accent-color:var(--rojo);width:17px;height:17px}
 .seccion{display:none}.seccion.activa{display:block}
 h3{margin:22px 0 10px;font:600 20px/1.1 var(--f-titulos);display:flex;align-items:center;gap:8px}
 h3 .cuenta{color:var(--gris2);font-size:16px}
@@ -798,6 +804,18 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
         <label class="opcion"><span class="txt"><b>Cuando te nombran</b><small>Un sonido distinto si alguien escribe tu nick.</small></span><span class="switch"><input type="checkbox" class="hx-si" data-hx="sound_highlight"><span></span></span></label>
         <label class="opcion"><span class="txt"><b>Hinchada</b><small>El ruido de la tribuna en los goles.</small></span><span class="switch"><input type="checkbox" class="hx-si" data-hx="sound_crowd"><span></span></span></label>
       </div>
+      <h3>Cantos de la hinchada</h3>
+      <div class="tarjeta" style="padding:0 16px">
+        <div class="opcion-col"><span class="txt"><b>Tus cantos</b><small id="cantosNota"></small></span>
+          <div class="fila-btns" style="margin-top:10px"><button class="btn chico" id="cantosCarpeta">Elegir carpeta…</button><button class="btn chico" id="cantosParar" hidden>Parar</button></div></div>
+        <div id="cantosOpciones">
+        <label class="opcion"><span class="txt"><b>En cada gol de tu equipo</b><small>Uno al azar, sin repetir el anterior.</small></span><span class="switch"><input type="checkbox" id="cantosGol"><span></span></span></label>
+        <label class="opcion"><span class="txt"><b>De fondo en la sala</b><small>Uno atrás del otro, más bajito, mientras estás adentro.</small></span><span class="switch"><input type="checkbox" id="cantosPartido"><span></span></span></label>
+        <div class="opcion-col"><span class="txt"><b>Volumen <span class="hx-valor" id="cantosVolV"></span></b></span><input type="range" id="cantosVol" min="0" max="1" step="0.05" aria-label="Volumen de los cantos"></div>
+        <div class="opcion-col"><span class="txt"><b>Cuánto dura el del gol <span class="hx-valor" id="cantosSegV"></span></b></span><input type="range" id="cantosSeg" min="5" max="60" step="5" aria-label="Segundos del canto del gol"></div>
+        <div class="opcion-col"><span class="txt"><b>Cuáles suenan</b><small>Tocá el nombre para escucharlo.</small></span><ul class="cantos-lista" id="cantosLista"></ul></div>
+        </div>
+      </div>
       <div class="hx-aplicar"></div>
       </div>
       <div class="cat" data-cat="controles" data-sub="Qué tecla hace cada cosa en la cancha.">
@@ -1001,10 +1019,75 @@ $("fondoPanel").addEventListener("mousedown", cerrar);  // tocar afuera del pane
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && abierta) cerrar(); });
 
 /* ---------- ajustes ---------- */
+// ---------- los cantos de la hinchada: suenan acá, porque la interfaz está siempre abierta ----------
+const canto = { audio: null, motivo: "", baja: null };
+const VOL_FONDO = 0.45;  // de fondo, más bajo que en el gol
+function pararCanto(rapido) {
+  const a = canto.audio;
+  if (!a) return;
+  canto.audio = null; canto.motivo = "";
+  clearTimeout(canto.baja);
+  $("cantosParar").hidden = true;
+  document.querySelectorAll(".cantos-lista .suena").forEach((b) => b.classList.remove("suena"));
+  const de = a.volume, t0 = performance.now(), dura = rapido ? 150 : 1500;
+  const paso = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / dura); a.volume = de * (1 - k); if (k >= 1) { clearInterval(paso); a.pause(); a.src = ""; } }, 40);
+}
+function sonarCanto(c) {
+  if (c.motivo === "nada") return pararCanto();
+  pararCanto(true);
+  const a = new Audio(c.url);
+  a.volume = Math.min(1, c.volumen * (c.motivo === "partido" ? VOL_FONDO : 1));
+  canto.audio = a; canto.motivo = c.motivo;
+  $("cantosParar").hidden = false;
+  const fin = () => { if (canto.audio !== a) return; pararCanto(); if (c.motivo !== "prueba") river.cantoTermino(); };
+  a.onended = fin;
+  a.onerror = () => { if (canto.audio !== a) return; canto.audio = null; canto.motivo = ""; $("cantosParar").hidden = true; if (c.motivo === "prueba") $("cantosNota").textContent = `No pude abrir «${c.nombre}». Probá pasarlo a MP3.`; };
+  if (c.segundos) canto.baja = setTimeout(fin, c.segundos * 1000);  // después del gol vuelve el de fondo, si está prendido
+  a.play().catch(() => a.onerror());
+}
+river.alCanto(sonarCanto);
+$("cantosParar").onclick = () => pararCanto();
+let misCantos = { lista: [], apagados: [] };
+async function pintarCantos() {
+  misCantos = await river.cantos();
+  const m = misCantos, hay = m.lista.length;
+  $("cantosOpciones").hidden = !hay; $("cantosOpciones").style.display = hay ? "" : "none";
+  $("cantosNota").textContent = !m.carpeta ? "Elegí una carpeta de tu PC con tus audios (MP3, OGG, WAV…). Quedan en tu PC: la app no los copia ni los comparte."
+    : hay ? `${hay} ${hay === 1 ? "canto" : "cantos"} en ${m.carpeta}` : `No encontré audios en ${m.carpeta}. Si están en un .rar o .zip, descomprimilo primero.`;
+  $("cantosCarpeta").textContent = m.carpeta ? "Cambiar carpeta…" : "Elegir carpeta…";
+  $("cantosGol").checked = m.gol; $("cantosPartido").checked = m.partido;
+  $("cantosVol").value = m.volumen; $("cantosVolV").textContent = Math.round(m.volumen * 100) + "%";
+  $("cantosSeg").value = m.segundos; $("cantosSegV").textContent = m.segundos + " s";
+  $("cantosLista").innerHTML = m.lista.map((x, i) => `<li><input type="checkbox" data-canto="${i}" ${m.apagados.includes(x.archivo) ? "" : "checked"} aria-label="Que suene ${esc(x.nombre)}"><button type="button" data-oir="${i}" title="${esc(x.nombre)}">${esc(x.nombre)}</button></li>`).join("");
+}
+const guardarCantos = (c) => { const { lista, ...base } = misCantos; Object.assign(misCantos, c); return guardar({ cantos: { ...base, ...c } }); };
+$("cantosCarpeta").onclick = async () => { await river.elegirCarpetaCantos(); pintarCantos(); };
+$("cantosGol").onchange = (e) => guardarCantos({ gol: e.target.checked });
+$("cantosPartido").onchange = (e) => { const si = e.target.checked; guardarCantos({ partido: si }).then(() => { if (si && !canto.audio) river.cantoTermino(); }); if (!si && canto.motivo === "partido") pararCanto(); };
+$("cantosVol").oninput = (e) => { $("cantosVolV").textContent = Math.round(e.target.value * 100) + "%"; if (canto.audio) canto.audio.volume = e.target.value * (canto.motivo === "partido" ? VOL_FONDO : 1); };
+$("cantosVol").onchange = (e) => guardarCantos({ volumen: Number(e.target.value) });
+$("cantosSeg").oninput = (e) => { $("cantosSegV").textContent = e.target.value + " s"; };
+$("cantosSeg").onchange = (e) => guardarCantos({ segundos: Number(e.target.value) });
+$("cantosLista").addEventListener("change", (e) => {
+  const x = misCantos.lista[e.target.dataset.canto];
+  if (x) guardarCantos({ apagados: e.target.checked ? misCantos.apagados.filter((n) => n !== x.archivo) : [...misCantos.apagados, x.archivo] });
+});
+$("cantosLista").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-oir]"); if (!b) return;
+  if (b.classList.contains("suena")) return pararCanto(true);
+  const x = misCantos.lista[b.dataset.oir];
+  sonarCanto({ motivo: "prueba", url: x.url, nombre: x.nombre, volumen: misCantos.volumen, segundos: 0 });
+  b.classList.add("suena");
+});
+pintarCantos();
+
 // ---------- lo que se dibuja en la cancha de las salas (capa_sala.js): cada opción es un renglón de esta tabla ----------
 const LUGARES = [["arriba-izq", "Arriba izq."], ["arriba", "Arriba"], ["arriba-der", "Arriba der."],
                  ["abajo-izq", "Abajo izq."], ["abajo", "Abajo"], ["abajo-der", "Abajo der."]];
 const CAPA = [
+  { k: "lado", def: "no", t: "Jugar siempre del mismo lado", d: "Da vuelta la cancha en tu pantalla si te toca el otro lado, y las flechas acompañan. Ojo al hablar: tu izquierda puede ser la derecha de los demás.",
+    ops: [["no", "No"], ["izq", "Defiendo a la izquierda"], ["der", "Defiendo a la derecha"]] },
+  { k: "falseo", def: false, t: "Avisar falseo", d: "El borde se pone rojo cuando pateaste en tu pantalla pero al host no le contó." },
   { k: "toque", def: "no", t: "Último toque", d: "Quién la tocó último: un aro del color de su equipo en la pelota, un cartel con el nombre, o los dos.",
     ops: [["no", "No"], ["aro", "Aro"], ["cartel", "Cartel"], ["ambos", "Los dos"]] },
   { k: "toquePos", def: "arriba", t: "Dónde va el cartel", ops: LUGARES, si: (c) => c.toque === "cartel" || c.toque === "ambos" },

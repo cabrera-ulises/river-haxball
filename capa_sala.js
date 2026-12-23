@@ -5,7 +5,7 @@
 // Si algo falla 3 veces, la capa se apaga sola y Haxball sigue dibujando como siempre.
 
 const CAPA_BASE = { toque: "no", toquePos: "arriba", estela: false, halo: false, haloColor: "#ffffff", haloTam: 25,
-                    mini: false, miniPos: "abajo-der", miniTam: 220, miniOpacidad: 0.75, lineas: 3, borde: 2, flechas: 1,
+                    mini: false, miniPos: "abajo-der", miniTam: 220, miniOpacidad: 0.75, lineas: 3, borde: 2, flechas: 1, lado: "no", falseo: false,
                     fps: 0, graba: false, conexion: "auto" };  // fps 0 = a la par del monitor, 5000 = sin límite · graba = guardar los últimos segundos (clips y repetición)
 
 function capaSala(N, BASE) {
@@ -58,7 +58,9 @@ function capaSala(N, BASE) {
     if (yo !== miId) { yo = miId; document.documentElement.dataset.rvYo = miId; }  // para el VOS de la lista: hay quien juega con tu mismo nick
     if (aj.graba) guardarCuadro(s, dibujador);
     const juego = s[N.juego];
-    if (juego == null) { sala = null; toque = null; rastro = []; return; }
+    mirarLado(s);
+    if (juego == null) { sala = null; toque = null; rastro = []; intento = null; return; }
+    if (aj.falseo && N.teclas) mirarFalseo(s);
     if (sala !== juego[N.fisica]) { sala = juego[N.fisica]; rastro = []; }
     const pelota = pelotaDe(s), p = pos(pelota);
     if (aj.toque !== "no") mirarToque(s, pelota);
@@ -69,6 +71,51 @@ function capaSala(N, BASE) {
       while (rastro.length > 90 || (rastro.length && rastro[0].t < performance.now() - 450)) rastro.shift();
     } else if (rastro.length) rastro = [];
   });
+
+  // ---------- jugar siempre del mismo lado ----------
+  // El rojo ataca hacia la derecha y el azul hacia la izquierda. Si mi equipo arranca del otro lado del que elegí, la cancha
+  // se dibuja espejada y mi izquierda se manda como derecha (la sala no se entera de nada).
+  let dadoVuelta = false, teclado = null;
+  const espejo = () => (dibujandoAparte ? vueltaAparte : dadoVuelta);
+  function mirarLado(s) {
+    let vuelta = false;
+    if (aj.lado !== "no" && N.numEquipo) {
+      const j = s[N.jugadores].find((x) => x[N.id] === yo), eq = j ? j[N.equipo][N.numEquipo] : 0;
+      vuelta = (eq === 1 && aj.lado === "der") || (eq === 2 && aj.lado === "izq");
+    }
+    if (vuelta === dadoVuelta) return;
+    dadoVuelta = vuelta;
+    const t = teclado;
+    // si cambió con una flecha apretada, se manda de nuevo para el lado que ahora corresponde
+    if (t && t[N.ultimasTeclas] & 12) setTimeout(() => { if (t[N.ultimasTeclas] & 12) { t[N.ultimasTeclas] = -1; t[N.mandarTeclas](); } }, 0);
+  }
+  function entrada(teclas, quien) {
+    teclado = quien;
+    return dadoVuelta ? (teclas & ~12) | ((teclas & 4) << 1) | ((teclas & 8) >> 1) : teclas;
+  }
+
+  // ---------- avisar falseo ----------
+  // Lo que ves adelanta lo que todavía no confirmó el host. Si en tu pantalla la patada salió y el host no la cuenta
+  // (vuelve atrás, o pasa el tiempo sin que cuente), fue un falseo: borde rojo.
+  let intento = null, usada = false, real = -1e9, aviso = -1e9;
+  function mirarFalseo(s) {
+    const j = s[N.jugadores].find((x) => x[N.id] === yo), t = performance.now();
+    if (!j || !j[N.disco]) { intento = null; usada = false; return; }
+    const tecla = (j[N.teclas] & 16) !== 0;
+    if (!tecla) usada = false;  // cada vez que se aprieta vale una sola patada
+    else if (!usada && !j[N.patea]) {  // en pantalla, la patada ya salió
+      usada = true;
+      if (!intento && t - real > 80) intento = { t, vuelta: 0 };
+    }
+    if (!intento) return;
+    if (!tecla || !j[N.patea]) intento.vuelta = 0;
+    else if (!intento.vuelta) intento.vuelta = t;  // volvió atrás: el host todavía me tiene sin patear
+    if ((intento.vuelta && t - intento.vuelta > 80) || t - intento.t > 900) { aviso = t; intento = null; }
+  }
+  function pateo(j) {
+    if (!j || j[N.id] !== yo) return;
+    real = performance.now(); intento = null;
+  }
 
   // debajo de los discos, con las coordenadas de la cancha
   const abajo = cuidado((c, s) => {
@@ -116,6 +163,12 @@ function capaSala(N, BASE) {
     const zona = { w: c.canvas.width / e, desde: marcador / e, hasta: (c.canvas.height - chat) / e };
     if (toque && (aj.toque === "cartel" || aj.toque === "ambos")) cartel(c, zona);
     if (aj.mini) minimapa(c, s, zona);
+    const hace = performance.now() - aviso;
+    if (aj.falseo && hace < 420) {
+      c.globalAlpha = Math.min(1, (420 - hace) / 260);
+      c.strokeStyle = "#e30613"; c.lineWidth = 12;
+      c.strokeRect(0, zona.desde, zona.w, zona.hasta - zona.desde);
+    }
     c.restore();
   });
 
@@ -147,7 +200,7 @@ function capaSala(N, BASE) {
     c.beginPath(); c.roundRect(x, y, w, h, 8); c.fill();
     c.save();
     c.clip();
-    c.translate(x + w / 2, y + h / 2); c.scale(k, k);
+    c.translate(x + w / 2, y + h / 2); c.scale(espejo() ? -k : k, k);
     c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 1.2 / k;
     c.beginPath();
     for (const seg of est[N.segmentos]) {
@@ -174,7 +227,7 @@ function capaSala(N, BASE) {
   // Acá se guardan sólo las posiciones de cada cuadro y, cada medio segundo, cómo está armada la sala (colores, camisetas,
   // zoom). El video se dibuja recién cuando hace falta, con el mismo dibujador de Haxball y la misma cámara.
   const SEGUNDOS = 31, CADA = 1000 / 60 - 1.5;
-  let cuadros = [], molde = null, aparte = null, dibujandoAparte = false, principal = null, armando = false;
+  let cuadros = [], molde = null, aparte = null, dibujandoAparte = false, vueltaAparte = false, principal = null, armando = false;
 
   const conProto = (o, cambios) => Object.assign(Object.create(Object.getPrototypeOf(o)), o, cambios);
   function armarMolde(s, dib) {
@@ -186,7 +239,7 @@ function capaSala(N, BASE) {
     });
     const jugadores = s[N.jugadores].map((j) => conProto(j, { [N.disco]: j[N.disco] ? mapa.get(j[N.disco]) || null : null }));
     const lienzo = lienzoDe(dib);
-    return { t: performance.now(), discos, jugadores, activos: jugadores.filter((j) => j[N.disco]), estadio: juego[N.estadio],
+    return { t: performance.now(), discos, jugadores, activos: jugadores.filter((j) => j[N.disco]), vuelta: dadoVuelta, estadio: juego[N.estadio],
              w: lienzo.width, h: lienzo.height, zoom: dib[N.zoom], alto: dib[N.alto], escala: dib[N.escala],
              sala: conProto(s, { [N.jugadores]: jugadores, [N.juego]: conProto(juego, { [N.fisica]: conProto(fis, { [N.discos]: discos }) }) }) };
   }
@@ -201,7 +254,7 @@ function capaSala(N, BASE) {
     for (const j of jugs) if (j[N.disco]) activos++;
     if (!molde || t - molde.t > 500 || molde.discos.length !== discos.length || molde.jugadores.length !== jugs.length ||
         molde.activos.length !== activos || molde.estadio !== juego[N.estadio] || molde.h !== lienzo.height || molde.w !== lienzo.width ||
-        molde.zoom !== dib[N.zoom] || molde.alto !== dib[N.alto]) molde = armarMolde(s, dib);
+        molde.vuelta !== dadoVuelta || molde.zoom !== dib[N.zoom] || molde.alto !== dib[N.alto]) molde = armarMolde(s, dib);
     const d = new Float32Array(2 + discos.length * 2 + activos * 3);
     let i = 0;
     d[i++] = dib[N.camara].x; d[i++] = dib[N.camara].y;
@@ -222,7 +275,7 @@ function capaSala(N, BASE) {
     for (const x of m.discos) { const p = x[N.pos]; p.x = d[i++]; p.y = d[i++]; }
     for (const j of m.activos) { j[N.patea] = d[i++] === 1; j[N.espera1] = d[i++]; j[N.espera2] = d[i++]; }
     aparte[N.reloj] = performance.now() + 5;  // sin tiempo pasado, la cámara se queda en la que se guardó
-    dibujandoAparte = true;
+    dibujandoAparte = true; vueltaAparte = m.vuelta;
     try { aparte[N.dibujar](m.sala, yo); } finally { dibujandoAparte = false; }
     return l;
   }
@@ -369,7 +422,7 @@ function capaSala(N, BASE) {
   }
 
   window.__RC = {
-    inicio, abajo, arriba, cuadro, cancelar, rapido, clip, repetir, red,
+    inicio, abajo, arriba, cuadro, cancelar, rapido, clip, repetir, red, espejo, entrada, pateo,
     graba: () => aj.graba && fallas < 3 && typeof VideoEncoder !== "undefined",
     sinHalo: () => aj.halo && fallas < 3 && !dibujandoAparte,
     lineas: () => aj.lineas, borde: () => aj.borde, flechas: () => aj.flechas,
@@ -381,6 +434,7 @@ function capaSala(N, BASE) {
         toque: ["no", "aro", "cartel", "ambos"].includes(v.toque) ? v.toque : "no",
         toquePos: /^(arriba|abajo)(-izq|-der)?$/.test(v.toquePos) ? v.toquePos : BASE.toquePos,
         miniPos: /^(arriba|abajo)(-izq|-der)?$/.test(v.miniPos) ? v.miniPos : BASE.miniPos,
+        lado: ["no", "izq", "der"].includes(v.lado) ? v.lado : "no", falseo: v.falseo === true,
         haloColor: /^#[0-9a-f]{6}$/i.test(v.haloColor) ? v.haloColor : BASE.haloColor,
         haloTam: num(v.haloTam, 16, 60, 25), miniTam: num(v.miniTam, 120, 480, 220), miniOpacidad: num(v.miniOpacidad, 0.2, 1, 0.75),
         fps: v.fps ? num(v.fps, 60, 5000, 0) : 0, graba: v.graba === true, conexion: v.conexion === "ipv4" ? "ipv4" : "auto",
@@ -388,7 +442,7 @@ function capaSala(N, BASE) {
       if (aj.toque === "no") toque = null;
       fallas = 0;
     },
-    estado: () => ({ fallas, toque, rastro: rastro.length, yo, aj, cuadros: cuadros.length, frenado, enPausa: performance.now() < pausaHasta }),
+    estado: () => ({ fallas, toque, rastro: rastro.length, yo, aj, dadoVuelta, falseos: aviso, cuadros: cuadros.length, frenado, enPausa: performance.now() < pausaHasta }),
   };
   window.__RC.ajustar(window.__riverCapa);
 }

@@ -35,7 +35,7 @@ dibuja lo suyo arriba o abajo de la cancha.
 ## Juego
 | Opción | | Notas |
 |---|---|---|
-| Jugar siempre en el mismo lado (+ lado) | ⬜ | espejar el dibujo |
+| Jugar siempre en el mismo lado (+ lado) | ✅ | en salas (1.23): Cancha → Mientras jugás; espeja el dibujo y las flechas |
 | Invertir arriba / abajo | ⬜ | |
 | Halo propio, color del halo | ✅ | Ajustes → Cancha → Mientras jugás (1.20), con color y tamaño |
 | Tamaño de las flechas (fuera de pantalla) | ✅ | Ajustes → Cancha → Mientras jugás (1.20) |
@@ -68,7 +68,7 @@ dibuja lo suyo arriba o abajo de la cancha.
 | Color, aplicar a todas | ⬜ | |
 | Patrón (sin patrón, clásica, estrellas, imagen propia) | ⬜ | |
 | Borde de la pelota, pelota en 3D | ⬜ | |
-| Avisar falseo (borde rojo) | 🟡 | en Entrenar: borde rojo cuando una patada tuya no va a contar; en salas falta |
+| Avisar falseo (borde rojo) | ✅ | en Entrenar y en salas (1.23): borde rojo cuando la patada no le contó al host |
 
 ## Minimapa
 | Mostrar, tamaño, zoom, seguir la pelota, rotación/espejo, minimalista, opacidad, refresco, posición | 🟡 | en salas (1.20): mostrar, tamaño, opacidad y 6 lugares; faltan zoom, seguir la pelota y rotación |
@@ -88,7 +88,7 @@ dibuja lo suyo arriba o abajo de la cancha.
 ## Sonido
 | Volumen general, patada, gol, chat, menciones, entrada/salida | ✅ | los de Haxball |
 | Patada clásica / normal en todas | ⬜ | |
-| Cantos de la hinchada, tres tiros, grito de gol, red y palos | ⬜ | |
+| Cantos de la hinchada, tres tiros, grito de gol, red y palos | 🟡 | cantos desde una carpeta propia (1.23): en el gol y de fondo; faltan tres tiros, grito de gol, red y palos |
 | Aviso de partido | ✅ | avisos de partido del club |
 
 ## Controles

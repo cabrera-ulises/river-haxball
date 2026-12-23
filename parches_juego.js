@@ -13,6 +13,32 @@ function unaVez(js, re, por) {
   return todas && todas.length === 1 ? js.replace(re, por) : null;
 }
 
+// Jugar siempre del mismo lado: se espeja el dibujo (sin dar vuelta nombres ni camisetas) y se cambian izquierda y derecha
+// en lo que se manda. Van las cuatro partes juntas o ninguna: con una sola, las teclas irían al revés de lo que se ve.
+function espejar(js, N) {
+  const E = "(window.__RC&&window.__RC.espejo())";
+  const equipo = js.match(/\?\w\.[\w$]+\[a\.[\w$]+\.([\w$]+)\]:a\./);
+  const teclado = js.match(/([\w$]+)\(\)\{let a=0;this\.[\w$]+\.has\("Up"\)[^{}]*a!=this\.([\w$]+)\)\{this\.\2=a;let b=new [\w$]+;b\.input=a;this\.[\w$]+\(b\)\}\}/);
+  if (!equipo || !teclado) return null;
+  const pasos = [
+    [/(this\.([\w$]+)\.)scale\(h,h\)(;this\.\2\.translate\(-this\.)/, `$1scale(${E}?-h:h,h)$3`],
+    [/(this\.([\w$]+)\.translate\(a\.[\w$]+\.x,a\.[\w$]+\.y\),this\.\2\.)scale\(b,b\)/, `$1scale(${E}?-b:b,b)`],
+    [/(\(a,b,c\)\{)(a\.drawImage\(this\.[\w$]+\.canvas,0,0,160,34,b-40,c-34,80,17\))\}/, `$1if(${E}){a.save();a.translate(2*b,0);a.scale(-1,1);$2;a.restore()}else $2}`],
+    [/b\.input=a;this\./, "b.input=window.__RC?window.__RC.entrada(a,this):a;this."],
+  ];
+  for (const [re, por] of pasos) { js = unaVez(js, re, por); if (!js) return null; }
+  Object.assign(N, { numEquipo: equipo[1], mandarTeclas: teclado[1], ultimasTeclas: teclado[2] });
+  return js;
+}
+// Avisar falseo: hay que saber cuándo una patada mía cuenta de verdad (el sonido de la patada sale justo ahí)
+function escucharPatadas(js, N) {
+  const patada = js.match(/&&\(null!=this\.[\w$]+\.([\w$]+)&&this\.[\w$]+\.\1\(d\),d\.[\w$]+=!1,/), tecla = js.match(/0==\(d\.([\w$]+)&16\)&&\(d\.[\w$]+=!1\)/);
+  if (!patada || !tecla) return null;
+  const nuevo = unaVez(js, new RegExp("(\\ba\\." + patada[1].replace(/\$/g, "\\$") + "=function\\()(\\)\\{)"), "$1d$2window.__RC&&window.__RC.pateo(d);");
+  if (nuevo) N.teclas = tecla[1];
+  return nuevo;
+}
+
 const PARCHES = [
   ["zoom89", "Zoom con 8 y 9 (2,75x y 3x), además del 0 al 7 de Haxball", (js) => {
     // en las salas y en el visor de recs: «case 55:<si es tecla de control, al juego; si no> b.ia(7);break;»
@@ -58,6 +84,8 @@ const PARCHES = [
     js = js.replace(/(A\(a\)\{var b=)([\w$.]+\.v\(\))(;if\(this\.([\w$]+)\.[\w$]+!=b\)\{let c=this\.\4\.[\w$]+;this\.\4=new )/,
       "$1$2&&!(window.__RC&&window.__RC.rapido())$3");
     for (const [re, por] of pasos) { js = unaVez(js, re, por); if (!js) return null; }
+    js = espejar(js, N) || js;
+    js = escucharPatadas(js, N) || js;
     return `(${capaSala})(${JSON.stringify(N)},${JSON.stringify(CAPA_BASE)});\n${js}`;
   }],
 ];

@@ -62,6 +62,7 @@ let bandeja = null;  // el escudo al lado del reloj (si River Haxball arranca co
 const RECURSO = (n) => path.join(__dirname, "recursos", n);
 const entrenar = require("./entrenar");
 const parchesJuego = require("./parches_juego");
+const cantos = require("./cantos");
 app.setAppUserModelId?.("ar.rivercamp5.riverhaxball");  // sin esto Windows no muestra las notificaciones
 
 // ---------- Discord: "Jugando River Haxball" en tu perfil ----------
@@ -375,6 +376,7 @@ ipcMain.handle("guardar-ajustes", (e, cambios) => {
   if (["discordPresencia", "discordAppId", "discordMostrarSala"].some((k) => k in cambios)) configurarDiscord();
   if ("arrancarConWindows" in cambios) ponerArranque();
   if ("conexion" in cambios) ponerConexion();
+  if ("cantos" in cambios) { ajustes.cantos = cantos.limpiar(ajustes.cantos); if (!ajustes.cantos.partido && !ajustes.cantos.gol) callar(); }
   aLosMarcos("ajustes", ajustesParaJuego());
   return esDelJuego(e) ? ajustesParaJuego() : { ...ajustes };
 });
@@ -509,11 +511,38 @@ ipcMain.handle("diagnostico", async () => {
   shell.showItemInFolder(archivo);
   return archivo;
 });
+// ---------- los cantos de la hinchada (cantos.js) ----------
+let ultimoCanto = "", cantosDe = { carpeta: null, lista: [], cuando: 0 };
+function listaCantos() {
+  const { carpeta } = cantos.limpiar(ajustes.cantos);
+  if (cantosDe.carpeta !== carpeta || Date.now() - cantosDe.cuando > 60000) cantosDe = { carpeta, lista: cantos.listar(carpeta), cuando: Date.now() };
+  return cantosDe.lista;
+}
+function cantar(motivo) {
+  const c = cantos.limpiar(ajustes.cantos);
+  if (!c[motivo]) return;
+  const x = cantos.elegir(listaCantos(), c.apagados, ultimoCanto);
+  if (!x) return;
+  ultimoCanto = x.archivo;
+  interfaz?.webContents.send("canto", { motivo, url: x.url, nombre: x.nombre, volumen: c.volumen, segundos: motivo === "gol" ? c.segundos : 0 });
+}
+const callar = () => interfaz?.webContents.send("canto", { motivo: "nada" });
+ipcMain.handle("cantos", () => { cantosDe.cuando = 0; const c = cantos.limpiar(ajustes.cantos); return { ...c, lista: listaCantos().map(({ nombre, archivo, url }) => ({ nombre, archivo, url })) }; });
+ipcMain.handle("cantos-carpeta", async () => {
+  const r = await dialog.showOpenDialog(ventana, { title: "¿Dónde están tus cantos?", defaultPath: cantos.limpiar(ajustes.cantos).carpeta || app.getPath("music"), properties: ["openDirectory"] });
+  if (!r.canceled && r.filePaths[0]) { ajustes.cantos = { ...cantos.limpiar(ajustes.cantos), carpeta: r.filePaths[0], apagados: [] }; guardarAjustes(); }
+  return true;
+});
+ipcMain.on("canto-termino", () => { if (partido.enSala) cantar("partido"); });  // el que sigue, mientras estés en la sala
+
 ipcMain.on("juego", (e, evento) => {
   if (process.env.RIVERHAX_DEBUG) console.log("[juego]", JSON.stringify(evento));
   interfaz?.webContents.send("juego", evento);
   if (evento.tipo === "silenciar") return silenciar(evento.nick, evento.quitar);
   if (evento.tipo === "sala" || evento.tipo === "nombre") nombrarSala(evento.nombre);
+  if (evento.tipo === "gol" && evento.nuestro) cantar("gol");
+  if (evento.tipo === "sala") cantar("partido");
+  if (evento.tipo === "salir") callar();
   if (evento.tipo === "sala") partido = { enSala: true, nombre: evento.nombre || "", desde: Date.now(), rojo: 0, azul: 0, equipo: partido.equipo };
   else if (evento.tipo === "salir") {
     partido = { enSala: false, nombre: "", desde: null, rojo: 0, azul: 0, equipo: null };
