@@ -5,6 +5,14 @@
 const ES_JUEGO = /^https:\/\/(www\.|html5\.)?haxball\.com\/[^?#]*\/game-min\.js(\?|$)/;
 
 // [nombre, qué hace (para Ajustes), función que recibe el texto y devuelve el texto cambiado o null si no encontró el patrón]
+const { capaSala, encontrarNombres, CAPA_BASE } = require("./capa_sala");
+
+// cambia un pedazo que tiene que estar una sola vez (si está dos veces o ninguna, no se arriesga)
+function unaVez(js, re, por) {
+  const todas = js.match(new RegExp(re.source, "g"));
+  return todas && todas.length === 1 ? js.replace(re, por) : null;
+}
+
 const PARCHES = [
   ["zoom89", "Zoom con 8 y 9 (2,75x y 3x), además del 0 al 7 de Haxball", (js) => {
     // en las salas y en el visor de recs: «case 55:<si es tecla de control, al juego; si no> b.ia(7);break;»
@@ -12,6 +20,30 @@ const PARCHES = [
     if (!re.test(js)) return null;
     return js.replace(/case 55:([^;]{1,80}?)\.ia\(7\);break;/g,
       (todo, antes) => `${todo}case 56:${antes}.ia(8);break;case 57:${antes}.ia(9);break;`);
+  }],
+  ["capa", "La capa de River en la cancha: último toque, halo, estela, minimapa y grosores", (js) => {
+    const N = encontrarNombres(js);
+    if (!N) return null;
+    const pasos = [
+      // el dibujador: (a = la sala, b = mi número). Ahí empieza cada cuadro
+      [/(\(a,b\)\{)(var c=window\.performance\.now\(\);let d=\(c-this\.[\w$]+\)\/1E3;)/, "$1window.__RC&&window.__RC.inicio(a,b);$2"],
+      // la cancha ya está dibujada y todavía no los discos: va lo de abajo
+      [/(this\.([\w$]+)\.lineWidth=)3(;this\.[\w$]+\(c\.[\w$]+\);this\.[\w$]+\(c\.[\w$]+\);)/,
+        "$1window.__RC?window.__RC.lineas():3$3window.__RC&&window.__RC.abajo(this.$2,a);"],
+      // el borde de los discos
+      [/(this\.[\w$]+\.lineWidth=)2(;f=0;for\()/, "$1window.__RC?window.__RC.borde():2$2"],
+      // terminó la cancha y sigue lo de la pantalla (pausa, goles): va lo de arriba
+      // (con lo que ocupan el marcador de arriba y el chat de abajo, para no quedar tapado)
+      [/this\.([\w$]+)\.lineWidth=3;this\.\1\.resetTransform\(\);this\.\1\.translate\(this\.([\w$]+)\.width\/2,([\w$]+)\+\(this\.\2\.height-\3-([\w$]+)\)\/2\)/,
+        (todo, c, lienzo, marcador, chat) => `window.__RC&&window.__RC.arriba(this.${c},a,${marcador},${chat});${todo}`],
+      // el halo de siempre, sólo si no está el nuestro
+      [/null!=g&&(this\.[\w$]+\(g\.[\w$]+\);)(?=this\.[\w$]+\.lineWidth=)/, "null!=g&&!(window.__RC&&window.__RC.sinHalo())&&$1"],
+      // las flechas de los que quedan afuera
+      [/(this\.([\w$]+)\.rotate\(c\);)(this\.\2\.beginPath\(\);this\.\2\.moveTo\(15,0\))/,
+        "$1window.__RC&&this.$2.scale(window.__RC.flechas(),window.__RC.flechas());$3"],
+    ];
+    for (const [re, por] of pasos) { js = unaVez(js, re, por); if (!js) return null; }
+    return `(${capaSala})(${JSON.stringify(N)},${JSON.stringify(CAPA_BASE)});\n${js}`;
   }],
 ];
 

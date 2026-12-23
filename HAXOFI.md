@@ -18,15 +18,15 @@ dibuja lo suyo arriba o abajo de la cancha.
 | Calidad gráfica (alta / media / baja) | ⬜ | apaga efectos |
 | Ventana al frente al jugar | ⬜ | |
 | Modificar pasto / hockey / fondo liso | ⬜ | |
-| Grosor del borde de discos, hacia dónde crece | ⬜ | |
-| Grosor de líneas | ⬜ | |
+| Grosor del borde de discos, hacia dónde crece | 🟡 | grosor listo en salas, Ajustes → Cancha → Mientras jugás (1.20); falta hacia dónde crece |
+| Grosor de líneas | ✅ | Ajustes → Cancha → Mientras jugás (1.20) |
 | Colores de equipo personalizados | ✅ | team_colors de Haxball |
 | Mostrar avatares | ✅ | |
 | Foto de perfil en el avatar (Discord) | ⬜ | |
 | Modo daltonismo | ⬜ | |
 | Discos 3D, arcos 3D | ⬜ | |
 | Huellas en la cancha | ⬜ | |
-| Estela de la pelota | 🟡 | en Entrenar |
+| Estela de la pelota | ✅ | en Entrenar y en salas (1.20) |
 | Cámara al goleador | ⬜ | |
 | Festejos de gol | ⬜ | |
 | Gráficos de liga | ⬜ | |
@@ -37,9 +37,9 @@ dibuja lo suyo arriba o abajo de la cancha.
 |---|---|---|
 | Jugar siempre en el mismo lado (+ lado) | ⬜ | espejar el dibujo |
 | Invertir arriba / abajo | ⬜ | |
-| Halo propio, color del halo | ⬜ | |
-| Tamaño de las flechas (fuera de pantalla) | ⬜ | |
-| Último toque (+ posición) | 🟡 | en Entrenar: cartel con el color del equipo que la tocó último, en 6 lugares (como HaxOfi); el aro es otra opción. En salas falta |
+| Halo propio, color del halo | ✅ | Ajustes → Cancha → Mientras jugás (1.20), con color y tamaño |
+| Tamaño de las flechas (fuera de pantalla) | ✅ | Ajustes → Cancha → Mientras jugás (1.20) |
+| Último toque (+ posición) | ✅ | en Entrenar y en salas (1.20): aro, cartel o los dos, en 6 lugares |
 | Mostrar indicadores de chat | ✅ | |
 | Colores de camiseta (árbitro de Real Futsal) | ⬜ | |
 | Ocultar falseo | 🟡 | en Entrenar: la pelota no se mueve en tu pantalla cuando la patada no le va a contar al host (otro jugador encima de la pelota); en salas falta |
@@ -71,7 +71,7 @@ dibuja lo suyo arriba o abajo de la cancha.
 | Avisar falseo (borde rojo) | 🟡 | en Entrenar: borde rojo cuando una patada tuya no va a contar; en salas falta |
 
 ## Minimapa
-| Mostrar, tamaño, zoom, seguir la pelota, rotación/espejo, minimalista, opacidad, refresco, posición | 🟡 | en Entrenar; en salas falta |
+| Mostrar, tamaño, zoom, seguir la pelota, rotación/espejo, minimalista, opacidad, refresco, posición | 🟡 | en salas (1.20): mostrar, tamaño, opacidad y 6 lugares; faltan zoom, seguir la pelota y rotación |
 
 ## Clips
 | Opción | | Notas |

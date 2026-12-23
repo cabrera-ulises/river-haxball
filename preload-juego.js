@@ -7,7 +7,16 @@ let ajustes = { marcarVos: true, nickManual: "", festejoGol: true, fuegosBienven
                 silenciados: [], atajosChat: [], clips: true, escala: 1 };
 try { ajustes = ipcRenderer.sendSync("ajustes-ya") || ajustes; } catch { /* se piden de nuevo abajo */ }
 ipcRenderer.invoke("ajustes").then((a) => { ajustes = a; revisar(); }).catch(() => {});
-ipcRenderer.on("ajustes", (e, a) => { ajustes = a; ponerEscala(); ponerTema(); setTimeout(() => pedirFotos(true), 300); limpiarVos(); mostrarSilenciados(); revisar(); });
+ipcRenderer.on("ajustes", (e, a) => { ajustes = a; ponerCapa(); ponerEscala(); ponerTema(); setTimeout(() => pedirFotos(true), 300); limpiarVos(); mostrarSilenciados(); revisar(); });
+
+// ---------- la capa de River en la cancha (capa_sala.js): sus ajustes ----------
+// Se dejan antes de que Haxball cargue; si ya está jugando, los toma en el momento.
+function ponerCapa() {
+  try {
+    webFrame.executeJavaScript(`window.__riverCapa=${JSON.stringify(ajustes.capa || {})};window.__RC&&window.__RC.ajustar(window.__riverCapa);0`).catch(() => {});
+  } catch { /* el marco se está cerrando */ }
+}
+ponerCapa();
 
 // ---------- gráficos: escala de resolución ----------
 // Es la misma opción «Resolution Scaling» de Haxball (localStorage resolution_scale): se deja antes de que
