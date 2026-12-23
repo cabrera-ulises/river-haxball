@@ -146,6 +146,7 @@
     directo: 0,       // al llevarla: 0 = hacia el espacio libre; 1 = derecho al arco como antes
     tiroUmbral: 0.035,
     reaccion: 6,      // cuántos cuadros tarda en reaccionar el que ataja/corta (para calcular la chance de gol) // chance de gol mínima para patear al arco (0–1)
+    mano: -99,        // solo contra el arquero: la lleva y define al palo libre cuando le gana por este margen en px (-99 = no)
     conduce: 0.5,     // cuánto vale llevarla al espacio frente a pasarla
     gambeta: 0.6,     // cuánto buscan el amague cuando el defensor se tira a un lado
     cambio: 0.5,      // cuánto buscan el cambio de frente al compañero solo del otro lado
@@ -297,6 +298,51 @@
       const angulo = Math.min(1, Math.abs(Math.atan2(campo.arcoY - p[1], L - p[0]) - Math.atan2(-campo.arcoY - p[1], L - p[0])) / 0.9);
       const xg = abierto * angulo * Math.exp(-d / 330) * clamp((mejor.libre + P.reaccion) / 12, 0, 1);
       return { xg, y: mejor.y };
+    }
+    // si la toco ahora, ¿a dónde sale? La patada empuja en la dirección jugador→pelota y se suma a lo que traía. Devuelve
+    // dónde cruza la línea de su arco y el margen (px) que le queda al rival que mejor llega; null si no entra
+    function siPateo(yo, b, suyos) {
+      const d = Math.hypot(b[0] - yo.x, b[1] - yo.y) || 1, k = campo.fuerza * 1.5;
+      const vx = b[2] + ((b[0] - yo.x) / d) * k, vy = b[3] + ((b[1] - yo.y) / d) * k, falta = L - b[0];
+      if (vx < 1 || falta <= 0) return null;
+      const y = b[1] + (vy / vx) * falta;
+      if (Math.abs(y) > campo.arcoY - campo.rPel - 3 || falta > vx * 85) return null; // afuera, o se muere en el camino
+      let margen = 200;
+      for (let t = 2, av = 0; t < 120; t += 2) {
+        av = (1 - Math.pow(0.99, t)) / 0.01;
+        const x = b[0] + vx * av, yy = b[1] + vy * av;
+        for (const r of suyos) margen = Math.min(margen, Math.hypot(x - r.x - r.vx * Math.min(t, 8), yy - r.y - r.vy * Math.min(t, 8)) - campo.rJug - campo.rPel - Math.max(0, t - 5) * 1.9);
+        if (x > L) break;
+      }
+      return { y, margen };
+    }
+    // mano a mano: adelante de la pelota queda uno solo (el arquero) y los demás no llegan. De lejos el tiro muere en sus
+    // manos: se lleva hacia el palo que deja más libre y se define cuando el tiro entra y él no llega
+    const ladoMano = new Map();
+    function manoAMano(pid, yo, b, suyos) {
+      const adelante = suyos.filter((r) => r.x > b[0] - 10);
+      if (b[0] < 0 || adelante.length > 1 || suyos.some((r) => r.x <= b[0] - 10 && Math.hypot(r.x - b[0], r.y - b[1]) < 130)) return null;
+      const dB = Math.hypot(b[0] - yo.x, b[1] - yo.y);
+      if (dB > alcance + 25 || yo.x > b[0] - 4) return null; // todavía no la tengo adelante: lo de siempre
+      const arq = adelante[0], d = Math.hypot(L - b[0], b[1]), dA = arq ? Math.hypot(arq.x - b[0], arq.y - b[1]) : 999;
+      const linea = (y) => { // qué tan lejos queda el arquero de la línea a ese punto
+        if (!arq) return 0;
+        const vx = L - b[0], vy = y - b[1], n = Math.hypot(vx, vy) || 1;
+        return Math.abs(((arq.x + arq.vx * 6 - b[0]) * vy - (arq.y + arq.vy * 6 - b[1]) * vx) / n);
+      };
+      const palo = campo.arcoY * 0.72;
+      let lado = ladoMano.get(pid) || 0;
+      if (!lado || linea(-lado * palo) > linea(lado * palo) + 12) { lado = linea(palo) > linea(-palo) ? 1 : -1; ladoMano.set(pid, lado); }
+      const t = siPateo(yo, b, suyos), tira = !!t && dB < alcance + 2 && (t.margen > P.mano || dA < 48 || d < 80);
+      // cómo pararme para que la patada (sumada a lo que trae la pelota) salga justo a ese palo
+      const k = campo.fuerza * 1.5, wx = L + 6 - b[0], wy = lado * palo - b[1], wn = Math.hypot(wx, wy) || 1, ex = wx / wn, ey = wy / wn;
+      const lat = clamp((-b[2] * ey + b[3] * ex) / k, -0.6, 0.6), ad = Math.sqrt(1 - lat * lat); // tapa la deriva de costado
+      const nx = ex * ad + ey * lat, ny = ey * ad - ex * lat;
+      const corrido = (yo.x - b[0]) * -ny + (yo.y - b[1]) * nx; // cuánto estoy fuera de esa línea
+      const f = Math.abs(corrido) > 5 ? 0.35 : 1, c = clamp(-corrido / 5, -1, 1);
+      // las teclas son todo o nada: lo chico se descarta para no ir en zigzag
+      const m = [nx * f - ny * c, ny * f + nx * c].map((v) => (Math.abs(v) < 0.3 ? 0 : v));
+      return { x: L + 10, y: lado * palo, tira, m };
     }
     // conducir al espacio: prueba direcciones (más adelante mejor) y elige la más libre; si hay uno encima viniendo
     // de un costado, sale para el otro (gambeta / amague)
@@ -640,7 +686,9 @@
         const tiroViejo = Math.hypot(L - pel[0], pel[1]) <= P.tiro && ang >= P.angulo; // la regla simple de antes
         const quiereTirar = P.tiroXg >= 1 ? tiro.xg > P.tiroUmbral * (1 - 0.35 * g) && Math.hypot(L - pT[0], pT[1]) <= P.tiro * 1.25
           : P.tiroXg <= 0 ? tiroViejo : (tiro.xg > P.tiroUmbral * (1 - 0.35 * g) && Math.hypot(L - pT[0], pT[1]) <= P.tiro * 1.25) || (tiroViejo && azar() > P.tiroXg);
-        if (quiereTirar) {
+        const solo = P.mano > -50 ? manoAMano(pid, yo, b, suyos) : null;
+        if (solo) { ax = solo.x; ay = solo.y; quiero = solo.tira ? "tirar" : "avanzar"; }
+        else if (quiereTirar) {
           ax = L + 20; ay = tiro.xg > 0 ? tiro.y : 0; quiero = "tirar";
           if (Math.abs(P.palo) > 0.25 && tiro.xg > P.tiroUmbral * 1.5) { const lado = Math.sign(pel[1]) || 1; ay = (P.palo < 0 ? lado : -lado) * campo.arcoY * 0.6; } // 1er o 2do palo
         } else if (pel[0] > L - P.fondo && Math.abs(pel[1]) > campo.arcoY * 1.1 && ang < P.angulo * 2.5) {
@@ -726,6 +774,7 @@
           tx = b[0] + ux * 40; ty = b[1] + uy * 40;
         }
         [mx, my] = irA(yo, tx, ty, 6);
+        if (solo) [mx, my] = solo.m;
         // precisión: en un pase, patea recién cuando el error en el compañero es chico (más lejos, más fino)
         const dObj = Math.hypot(ax - pel[0], ay - pel[1]);
         // con un rival encima no hay tiempo de afinar: alcanza con lo de siempre
@@ -737,9 +786,10 @@
         // la patada sale en la dirección jugador→pelota, sumada a lo que ya traía la pelota: miro la dirección que va a salir
         const kx = (b[0] - yo.x) / (dB || 1) * campo.fuerza + b[2] * 0.5, ky = (b[1] - yo.y) / (dB || 1) * campo.fuerza + b[3] * 0.5;
         const alineado = P.apunta > 0 ? (kx * ux + ky * uy) / (Math.hypot(kx, ky) || 1) > necesita : (((b[0] - yo.x) * ux + (b[1] - yo.y) * uy) / (dB || 1)) > necesita;
-        if (dB < alcance + 2 && alineado && quiero !== "avanzar" && quiero !== "gambeta") patea = true;
+        if (solo) patea = solo.tira;
+        else if (dB < alcance + 2 && alineado && quiero !== "avanzar" && quiero !== "gambeta") patea = true;
         // si un rival está por sacármela: en mi campo la saco; si no, solo si sale para adelante y no se la regalo a otro
-        if (!patea && dB < alcance + 1 && rivalMasCerca < 8) {
+        if (!patea && !solo && dB < alcance + 1 && rivalMasCerca < 8) {
           const dirx = (b[0] - yo.x) / (dB || 1), diry = (b[1] - yo.y) / (dB || 1);
           const destino = [b[0] + dirx * 300, b[1] + diry * 300];
           // revienta: cuánto prefieren sacarla para adelante igual (antes de que se la roben) aunque no vaya a nadie
