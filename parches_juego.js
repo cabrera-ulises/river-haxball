@@ -50,6 +50,9 @@ const PARCHES = [
         "$1(window.__RC?window.__RC.cuadro$2:window.requestAnimationFrame$2)")
         .replace(/window\.cancelAnimationFrame\((this\.[\w$]+)\)/g, "(window.__RC?window.__RC.cancelar($1):window.cancelAnimationFrame($1))");
     }
+    // cada renglón de la lista de jugadores dice de qué jugador es (para el VOS); si no está así, el VOS va por nick
+    js = js.replace(/this\.([\w$]+)\.ondragstart=function\((\w)\)\{\2\.dataTransfer\.setData\("player",[\w$]+\.[\w$]+\(\w\.([\w$]+)\)\)\}/,
+      "this.$1.dataset.rvId=this.$3;$&");
     for (const [re, por] of pasos) { js = unaVez(js, re, por); if (!js) return null; }
     return `(${capaSala})(${JSON.stringify(N)},${JSON.stringify(CAPA_BASE)});\n${js}`;
   }],

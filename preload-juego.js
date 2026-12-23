@@ -13,7 +13,7 @@ ipcRenderer.on("ajustes", (e, a) => { ajustes = a; ponerCapa(); ponerEscala(); p
 // Se dejan antes de que Haxball cargue; si ya está jugando, los toma en el momento.
 function ponerCapa() {
   try {
-    const capa = { ...(ajustes.capa || {}), fps: Number(ajustes.fps) || 0, graba: ajustes.clips !== false || ajustes.repeticionGol !== false };
+    const capa = { ...(ajustes.capa || {}), fps: Number(ajustes.fps) || 0, conexion: ajustes.conexion || "auto", graba: ajustes.clips !== false || ajustes.repeticionGol !== false };
     webFrame.executeJavaScript(`window.__riverCapa=${JSON.stringify(capa)};window.__RC&&window.__RC.ajustar(window.__riverCapa);0`).catch(() => {});
   } catch { /* el marco se está cerrando */ }
 }
@@ -847,10 +847,12 @@ html.rv-auto [data-hook=popups]{opacity:0!important}
 .rv-no-preguntar{display:flex;align-items:center;gap:8px;margin:10px 0 0;font:13px var(--rv-letra);color:var(--rv-gris);cursor:pointer}
 .rv-no-preguntar input{accent-color:var(--rv-rojo);width:15px;height:15px}
 /* la barra de la sala, arriba a la derecha */
-.rv-barra-sala{position:fixed;top:10px;right:12px;z-index:30;display:flex;gap:2px;padding:5px;border-radius:12px;background:rgba(18,18,20,.88);
-  box-shadow:0 6px 24px rgba(0,0,0,.45);border:1px solid var(--rv-linea)}
+/* va adentro de la cajita de botones de Haxball, al lado del sonido; su Menú y su engranaje se esconden porque están en la barra */
+.game-view>.buttons.rv-con-barra{display:flex!important;align-items:center;gap:2px;padding:5px 8px!important;z-index:30}
+.game-view>.buttons.rv-con-barra>[data-hook=menu],.game-view>.buttons.rv-con-barra>[data-hook=settings]{display:none!important}
+.rv-barra-sala{display:flex;gap:2px}
 .rv-barra-sala[hidden]{display:none}
-.rv-barra-sala button{position:relative;width:38px;height:34px;padding:0!important;margin:0!important;border-radius:8px;display:grid;place-items:center;
+.rv-barra-sala button{position:relative;width:38px;height:34px;padding:0!important;margin:0!important;border:0!important;border-radius:8px;display:grid;place-items:center;
   background:transparent!important;color:var(--rv-gris)!important;box-shadow:none!important;min-width:0!important}
 .rv-barra-sala button:hover,.rv-barra-sala button.on{background:var(--rv-tarjeta2)!important;color:var(--rv-blanco)!important}
 .rv-barra-sala button.grabando{color:#ff5a63!important}
@@ -928,12 +930,23 @@ function mejorarSalaDeJuego() {
 }
 
 // caja de FPS y ping: los números de Haxball, más grandes y con etiqueta (el doble clic sigue mandándolos al chat)
+function decirConexion() {
+  pedirCapa("window.__RC&&window.__RC.red()").then((r) => {
+    if (!r) return cartelito("No pude ver la conexión");
+    if (!r.conexiones) return cartelito("No hay conexión con ningún host");
+    if (r.conexiones > 1) return cartelito(`El host sos vos: ${r.conexiones} jugadores conectados`);
+    const camino = r.local ? "red local" : r.ipv6 == null ? "directa" : r.ipv6 ? "IPv6" : "IPv4";
+    cartelito(`Conexión: ${camino}${r.relay ? ", por un intermediario" : ""} · ${r.ms} ms ida y vuelta`);
+  }).catch(() => cartelito("No pude ver la conexión"));
+}
 function mejorarStats() {
   const vista = document.querySelector(".stats-view");
   if (!vista || vista.querySelector(".rv-stats")) return;
   const caja = document.createElement("div");
   caja.className = "rv-stats";
-  caja.title = "Doble clic: manda tu ping, FPS y paquetes perdidos al chat";
+  caja.title = "Clic: por dónde estás conectado al host · Doble clic: manda tu ping, FPS y paquetes perdidos al chat";
+  caja.style.cursor = "pointer";
+  caja.addEventListener("click", (e) => { if (e.detail === 1) decirConexion(); });
   caja.innerHTML = `<span>FPS</span><b class="rv-fps">–</b><span>PING</span><b class="rv-ping">–<small>ms</small></b>`;
   vista.insertBefore(caja, vista.firstChild);
   const fps = vista.querySelector('[data-hook="fps"]'), ping = vista.querySelector('[data-hook="ping"]');
@@ -1303,6 +1316,11 @@ function equipoDeLista(lista, todas) {
 
 let miEquipo = null, enSala = false;
 
+// si la capa dice qué jugador soy, manda eso: por el nick, a otro que juega con el mismo también le ponía VOS
+function soyYo(celda, nick) {
+  const id = celda.closest("[data-rv-id]")?.dataset.rvId, yo = document.documentElement.dataset.rvYo;
+  return id != null && yo != null && Number(yo) >= 0 ? id === yo : textoPropio(celda) === nick;
+}
 function marcarYo() {
   const nick = miNick();
   if (!nick) return;
@@ -1311,8 +1329,9 @@ function marcarYo() {
   let equipo = null;
   for (const lista of listas) {
     for (const celda of celdasDeNombre(lista)) {
-      if (textoPropio(celda) !== nick) {
-        celda.querySelector(":scope > .river-vos")?.remove();
+      if (textoPropio(celda) !== nick || !soyYo(celda, nick)) {
+        const vos = celda.querySelector(":scope > .river-vos");
+        if (vos) { vos.remove(); celda.closest(".river-yo")?.classList.remove("river-yo"); }
         continue;
       }
       equipo = equipoDeLista(lista, listas) || equipo;
@@ -1518,9 +1537,12 @@ function barraSala() {
       b.addEventListener("click", (e) => { e.preventDefault(); hacer(); b.blur(); });
       barra.appendChild(b);
     }
-    document.body.appendChild(barra);
   }
+  const lugar = document.querySelector(".game-view > .buttons");
+  if (!lugar) return barra.remove();
+  if (barra.parentElement !== lugar) lugar.appendChild(barra);
   barra.hidden = ajustes.barraSala === false;
+  lugar.classList.toggle("rv-con-barra", !barra.hidden);
   const rec = document.querySelector('.room-view [data-hook="rec-btn"]');
   barra.querySelector('[data-id="rec"]').classList.toggle("grabando", !!rec && /stop|parar|detener/i.test(rec.textContent || "") || !!rec?.classList.contains("active"));
 }

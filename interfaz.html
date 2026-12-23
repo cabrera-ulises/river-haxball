@@ -761,7 +761,10 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
             <button class="chip" data-escala="0.5">50%</button></div></div>
         <div class="opcion-col"><span class="txt"><b>FPS</b><small>«Monitor» dibuja a la par de tu pantalla. Con más, lo que ves es más nuevo y se siente más directo, pero usa más procesador y placa. Se aplica en el momento. Si las teclas llegan tarde, la app vuelve sola a Monitor.</small></span>
           <div class="elegir" id="fpsModo" role="group" aria-label="FPS">
-            <button class="chip" data-fps="0">Monitor</button><button class="chip" data-fps="120">120</button><button class="chip" data-fps="240">240</button><button class="chip" data-fps="480">480</button></div></div>
+            <button class="chip" data-fps="0">Monitor</button><button class="chip" data-fps="120">120</button><button class="chip" data-fps="240">240</button><button class="chip" data-fps="480">480</button><button class="chip" data-fps="5000">Sin límite</button></div></div>
+        <div class="opcion-col"><span class="txt"><b>Conexión con las salas</b><small>Si en algunos hosts te va mal y no es por el ping ni por ellos, probá las otras dos. «Sólo IPv4» evita el camino IPv6; «Red principal» no usa los adaptadores de VPN, Hamachi, Radmin o máquinas virtuales. Vale desde la próxima sala a la que entres. Adentro de una sala, tocá el cuadro de FPS y ping para ver por dónde estás conectado.</small></span>
+          <div class="elegir" id="conexionModo" role="group" aria-label="Conexión con las salas">
+            <button class="chip" data-conexion="auto">Automática</button><button class="chip" data-conexion="ipv4">Sólo IPv4</button><button class="chip" data-conexion="principal">Red principal</button></div></div>
       </div>
       <p class="nota" style="margin-top:12px">Si la cancha va a tirones: probá Escala 75% y dejá FPS en Monitor.</p>
       </div>
@@ -1067,6 +1070,7 @@ function pintarAjustes() {
   document.querySelectorAll("#calidades .preset").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.calidad === calidad)));
   document.querySelectorAll("#escala .chip").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.escala) === Number(aj.escala || 1))));
   document.querySelectorAll("#limitesSala .chip").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.limites === (aj.limitesSala || "clasico"))));
+  document.querySelectorAll("#conexionModo .chip").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.conexion === (aj.conexion || "auto"))));
   document.querySelectorAll("#fpsModo .chip").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.fps) === (Number(aj.fps) || 0))));
   if (typeof pintarPerfiles === "function" && paises.length) pintarPerfiles();
   $("optFotos").checked = aj.fotosCancha !== false;
@@ -1605,6 +1609,7 @@ async function prepararPerfiles() {
 }
 document.querySelectorAll("#limitesSala .chip").forEach((b) => (b.onclick = () => guardar({ limitesSala: b.dataset.limites })));
 $("optFotos").onchange = (e) => guardar({ fotosCancha: e.target.checked });
+document.querySelectorAll("#conexionModo .chip").forEach((b) => (b.onclick = () => guardar({ conexion: b.dataset.conexion })));
 document.querySelectorAll("#fpsModo .chip").forEach((b) => (b.onclick = () => guardar({ fps: Number(b.dataset.fps) })));
 
 /* ---------- bienvenida: una sola vez, para el que abre la app por primera vez ---------- */

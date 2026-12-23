@@ -50,7 +50,7 @@ delete ajustes.fpsIlimitados; delete ajustes.preset; delete ajustes.fpsLimite;
 // El «Sin límite» experimental de antes (--disable-frame-rate-limit con D3D9) pasa a 240.
 if (ajustes.fpsSinLimite) ajustes.fps = 240;
 delete ajustes.fpsSinLimite;
-if (![0, 120, 240, 480].includes(ajustes.fps)) ajustes.fps = 0;
+if (![0, 120, 240, 480, 5000].includes(ajustes.fps)) ajustes.fps = 0;
 if (![1, 0.75, 0.5].includes(ajustes.escala)) ajustes.escala = 1;
 // Lo recomienda la wiki del headless de Haxball: sin esto a algunos jugadores les cuesta conectarse a la sala que hostea la PC
 app.commandLine.appendSwitch("disable-features", "WebRtcHideLocalIpsWithMdns");
@@ -265,6 +265,11 @@ function aLosMarcos(canal, dato) {
   for (const marco of juego.webContents.mainFrame.framesInSubtree) { try { marco.send(canal, dato); } catch { /* se fue */ } }
 }
 
+// «Sólo la red principal»: que Haxball no use los adaptadores de VPN, Hamachi, Radmin, máquinas virtuales, etc.
+function ponerConexion() {
+  try { juego?.webContents.setWebRTCIPHandlingPolicy(ajustes.conexion === "principal" ? "default_public_interface_only" : "default"); }
+  catch (e) { console.error("conexión:", e.message); }
+}
 function crearVentana() {
   nativeTheme.themeSource = "dark";  // Windows dibuja la barra de arriba negra (no blanca ni del color de acento)
   ventana = new BaseWindow({ width: 1440, height: 860, minWidth: 1000, minHeight: 620, backgroundColor: "#0b0b0b",
@@ -276,6 +281,7 @@ function crearVentana() {
   interfaz.setBackgroundColor("#00000000");
   juego = new WebContentsView({ webPreferences: { preload: path.join(__dirname, "preload-juego.js"), contextIsolation: true, sandbox: true,
                                                   nodeIntegrationInSubFrames: true, backgroundThrottling: false } });
+  ponerConexion();
   juego.setBackgroundColor("#0b0b0b");  // mientras carga Haxball se ve el negro de River, no un blanco
   ventana.contentView.addChildView(juego);
   ventana.contentView.addChildView(interfaz);
@@ -368,6 +374,7 @@ ipcMain.handle("guardar-ajustes", (e, cambios) => {
   guardarAjustes();
   if (["discordPresencia", "discordAppId", "discordMostrarSala"].some((k) => k in cambios)) configurarDiscord();
   if ("arrancarConWindows" in cambios) ponerArranque();
+  if ("conexion" in cambios) ponerConexion();
   aLosMarcos("ajustes", ajustesParaJuego());
   return esDelJuego(e) ? ajustesParaJuego() : { ...ajustes };
 });

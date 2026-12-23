@@ -6,7 +6,7 @@
 
 const CAPA_BASE = { toque: "no", toquePos: "arriba", estela: false, halo: false, haloColor: "#ffffff", haloTam: 25,
                     mini: false, miniPos: "abajo-der", miniTam: 220, miniOpacidad: 0.75, lineas: 3, borde: 2, flechas: 1,
-                    fps: 0, graba: false };  // fps 0 = a la par del monitor · graba = guardar los últimos segundos (clips y repetición)
+                    fps: 0, graba: false, conexion: "auto" };  // fps 0 = a la par del monitor, 5000 = sin límite · graba = guardar los últimos segundos (clips y repetición)
 
 function capaSala(N, BASE) {
   "use strict";
@@ -43,7 +43,7 @@ function capaSala(N, BASE) {
 
   const inicio = cuidado((s, miId, dibujador) => {
     if (dibujador === aparte) return;  // es el que arma un clip o la repetición, no la cancha
-    yo = miId;
+    if (yo !== miId) { yo = miId; document.documentElement.dataset.rvYo = miId; }  // para el VOS de la lista: hay quien juega con tu mismo nick
     if (aj.graba) guardarCuadro(s, dibujador);
     const juego = s[N.juego];
     if (juego == null) { sala = null; toque = null; rastro = []; return; }
@@ -306,8 +306,36 @@ function capaSala(N, BASE) {
     if (tarde.filter((d) => d > 60).length >= 4) { frenado = true; tarde = []; window.dispatchEvent(new CustomEvent("river-fps-frenado")); }
   }, true);
 
+  // ---------- la conexión con el host ----------
+  // Haxball se conecta por el primer camino que anda, aunque haya otro mejor. Con «Sólo IPv4» no se ofrecen ni se prueban
+  // los caminos IPv6 (en algunos proveedores andan peor). Vale desde la próxima sala. `red` dice por dónde está conectado.
+  const Original = window.RTCPeerConnection, conexiones = new Set();
+  const esIPv6 = (c) => String((c && c.candidate) || "").split(" ")[4]?.includes(":") === true;
+  const filtrar = (c) => aj.conexion === "ipv4" && esIPv6(c);
+  if (typeof Original === "function") {
+    window.RTCPeerConnection = class extends Original {
+      constructor(...a) { super(...a); conexiones.add(this); }
+      set onicecandidate(f) { super.onicecandidate = f && ((e) => { if (!filtrar(e.candidate)) f.call(this, e); }); }
+      get onicecandidate() { return super.onicecandidate; }
+      addIceCandidate(c, ...r) { return filtrar(c) ? Promise.resolve() : super.addIceCandidate(c, ...r); }
+      close() { conexiones.delete(this); super.close(); }
+    };
+  }
+  async function red() {
+    const vivas = [...conexiones].filter((c) => c.connectionState === "connected");
+    if (vivas.length !== 1) return { conexiones: vivas.length };  // 0: sin sala · más de una: el host sos vos
+    const datos = new Map();
+    (await vivas[0].getStats()).forEach((x) => datos.set(x.id, x));
+    const par = [...datos.values()].find((x) => x.type === "candidate-pair" && x.nominated && x.state === "succeeded");
+    if (!par) return { conexiones: 1 };
+    const mio = datos.get(par.localCandidateId) || {}, suyo = datos.get(par.remoteCandidateId) || {};
+    const ip = suyo.address || suyo.ip || mio.address || mio.ip || "";
+    return { conexiones: 1, ipv6: ip ? ip.includes(":") : null, relay: mio.candidateType === "relay" || suyo.candidateType === "relay",
+             local: mio.candidateType === "host" && suyo.candidateType === "host" && !ip.includes(":"), ms: Math.round((par.currentRoundTripTime || 0) * 1000) };
+  }
+
   window.__RC = {
-    inicio, abajo, arriba, cuadro, cancelar, clip, repetir,
+    inicio, abajo, arriba, cuadro, cancelar, clip, repetir, red,
     graba: () => aj.graba && fallas < 3 && typeof VideoEncoder !== "undefined",
     sinHalo: () => aj.halo && fallas < 3 && !dibujandoAparte,
     lineas: () => aj.lineas, borde: () => aj.borde, flechas: () => aj.flechas,
@@ -321,7 +349,7 @@ function capaSala(N, BASE) {
         miniPos: /^(arriba|abajo)(-izq|-der)?$/.test(v.miniPos) ? v.miniPos : BASE.miniPos,
         haloColor: /^#[0-9a-f]{6}$/i.test(v.haloColor) ? v.haloColor : BASE.haloColor,
         haloTam: num(v.haloTam, 16, 60, 25), miniTam: num(v.miniTam, 120, 480, 220), miniOpacidad: num(v.miniOpacidad, 0.2, 1, 0.75),
-        fps: v.fps ? num(v.fps, 60, 500, 0) : 0, graba: v.graba === true,
+        fps: v.fps ? num(v.fps, 60, 5000, 0) : 0, graba: v.graba === true, conexion: v.conexion === "ipv4" ? "ipv4" : "auto",
         lineas: num(v.lineas, 1, 8, 3), borde: num(v.borde, 0.5, 6, 2), flechas: num(v.flechas, 0.5, 3, 1) };
       if (aj.toque === "no") toque = null;
       fallas = 0;
