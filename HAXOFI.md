@@ -11,12 +11,12 @@ dibuja lo suyo arriba o abajo de la cancha.
 | Opción | | Notas |
 |---|---|---|
 | Pantalla (ventana / completa) | ✅ | F11 |
-| API gráfica (DirectX / OpenGL) | ⬜ | switch de Chromium al arrancar |
+| API gráfica (DirectX / OpenGL) | ✅ | Ajustes → Rendimiento → Video (1.32); si no abre, vuelve sola a Automático |
 | Resolución estirada | ⬜ | |
 | Escala de resolución | ✅ | Ajustes → Juego (la de Haxball) |
 | Límite de FPS | ✅ | Ajustes → Rendimiento |
 | Calidad gráfica (alta / media / baja) | ⬜ | apaga efectos |
-| Ventana al frente al jugar | ⬜ | |
+| Ventana al frente al jugar | ✅ | (1.32) al frente o que parpadee cuando empieza el partido |
 | Modificar pasto / hockey / fondo liso | ⬜ | |
 | Grosor del borde de discos, hacia dónde crece | 🟡 | grosor listo en salas, Ajustes → Cancha → Mientras jugás (1.20); falta hacia dónde crece |
 | Grosor de líneas | ✅ | Ajustes → Cancha → Mientras jugás (1.20) |

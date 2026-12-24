@@ -1213,7 +1213,7 @@ html.rv-chat-quieto .game-view:not(.showing-room-view) .chatbox-view:not(:hover)
 .game-view>[data-hook=popups]{background:rgba(0,0,0,.55)!important}
 .game-state-view .bar{background:var(--rv-negro)!important;border-radius:0 0 12px 12px!important;box-shadow:0 6px 20px rgba(0,0,0,.4)}
 .game-state-view .bar>.scoreboard .teamicon{border-radius:4px!important}
-.game-state-view .bar{zoom:var(--rv-mar-tam,1);text-shadow:0 1px 3px rgba(0,0,0,.65);background:color-mix(in srgb,var(--rv-negro) var(--rv-mar-fondo,100%),transparent)!important;border-color:color-mix(in srgb,rgba(255,255,255,.06) var(--rv-mar-fondo,100%),transparent)!important;box-shadow:0 6px 20px color-mix(in srgb,rgba(0,0,0,.4) var(--rv-mar-fondo,100%),transparent)!important}
+.game-state-view .bar{zoom:var(--rv-mar-zoom,1);text-shadow:0 1px 3px rgba(0,0,0,.65);background:color-mix(in srgb,var(--rv-negro) var(--rv-mar-fondo,100%),transparent)!important;border-color:color-mix(in srgb,rgba(255,255,255,.06) var(--rv-mar-fondo,100%),transparent)!important;box-shadow:0 6px 20px color-mix(in srgb,rgba(0,0,0,.4) var(--rv-mar-fondo,100%),transparent)!important}
 .game-state-view .bar>.scoreboard::before,.game-state-view .bar>.scoreboard::after{font:700 17px/1 var(--rv-titulo);color:var(--rv-blanco);white-space:nowrap;align-self:center}
 .game-state-view .bar>.scoreboard::before{content:var(--rv-mar-rojo,none);margin-right:8px}
 .game-state-view .bar>.scoreboard::after{content:var(--rv-mar-azul,none);margin-left:8px}
@@ -1227,8 +1227,9 @@ html[data-rv-kits=lados] .scoreboard .teamicon.blue,html[data-rv-kits=mio][data-
 .game-state-view.restricted{background:var(--rv-fondo)!important}
 .game-state-view.restricted .bar{background:none!important;box-shadow:none}
 .stats-view{background:rgba(11,11,11,.55)!important;border-radius:8px;font-family:var(--rv-letra)}
-.rv-volumen{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:2147483000;pointer-events:none;width:190px;padding:10px 14px;border-radius:10px;background:rgba(11,11,11,.88);color:#fff;font:600 14px var(--rv-letra);opacity:0;transition:opacity .25s}
-.rv-volumen.va{opacity:1;transition:none}
+.rv-avisos{position:fixed;left:50%;top:calc(16px + 40px*var(--rv-mar-zoom,1));transform:translateX(-50%);z-index:2147483001;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:calc(100vw - 40px);pointer-events:none}
+.rv-volumen{display:none;pointer-events:none;width:190px;padding:10px 14px;border-radius:10px;background:rgba(11,11,11,.88);color:#fff;font:600 14px var(--rv-letra);opacity:0;transition:opacity .25s}
+.rv-volumen.va{display:block;opacity:1;transition:none}
 .rv-volumen i{display:block;height:5px;margin-top:8px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}.rv-volumen b{display:block;height:100%;background:var(--rv-rojo)}
 .sound-button-container .sound-slider{background:var(--rv-fondo)!important;border-radius:10px!important}
 .sound-button-container .sound-slider-bar-bg{background:var(--rv-hover)!important}
@@ -1283,12 +1284,23 @@ function ponerAcento() {
 }
 // el marcador de arriba: tamaño, lugar, fondo, nombres de los equipos y los cuadraditos como tus camisetas. Sólo estilo:
 // el marcador sigue siendo el de Haxball. Con «mi equipo y el rival», los colores siguen al equipo en el que estás (data-rv-equipo).
+// si el tamaño elegido no entra al lado de la barra de la sala (ventana chica, nombres largos), se achica lo justo
+let marcadorPide = 1;
+function entraMarcador(pide = marcadorPide) {
+  marcadorPide = pide;
+  const st = document.documentElement.style, bar = document.querySelector(".game-state-view .bar"), ahora = parseFloat(st.getPropertyValue("--rv-mar-zoom")) || 1, ancho = bar ? bar.getBoundingClientRect().width / ahora : 0;
+  const barra = document.querySelector(".rv-barra-sala:not([hidden])"), lado = barra ? innerWidth - barra.getBoundingClientRect().left + 10 : 20;
+  const libre = document.documentElement.dataset.rvMarcador === "centro" ? innerWidth - 2 * lado : innerWidth - lado - 30;
+  const va = String(Math.round((ancho > 50 && libre > 200 ? Math.min(pide, Math.max(0.6, libre / ancho)) : pide) * 100) / 100);
+  if (st.getPropertyValue("--rv-mar-zoom") !== va) st.setProperty("--rv-mar-zoom", va);
+}
+addEventListener("resize", () => entraMarcador());
 function ponerMarcador() {
   const raiz = document.documentElement, st = raiz.style, c = ajustes.capa || {}, k = ajustes.kits || null;
   const num = (v, a, b, d) => (Number.isFinite(Number(v)) && v !== "" && v != null ? Math.min(b, Math.max(a, Number(v))) : d);
   const nombre = (v) => String(v || "").replace(/[^\p{L}\p{N} .\-]/gu, "").trim().slice(0, 14);
   const poner = (n, v) => (v ? st.setProperty("--rv-" + n, v) : st.removeProperty("--rv-" + n));
-  poner("mar-tam", String(num(c.marTam, 0.7, 1.8, 1))); poner("mar-fondo", Math.round(num(c.marFondo, 0, 1, 1) * 100) + "%");
+  entraMarcador(num(c.marTam, 0.7, 1.8, 1)); poner("mar-fondo", Math.round(num(c.marFondo, 0, 1, 1) * 100) + "%");
   for (const [q, v] of [["rojo", nombre(c.marRojo)], ["azul", nombre(c.marAzul)]]) poner("mar-" + q, v ? JSON.stringify(v) : "");
   poner("kit-rojo", k?.fondoRojo); poner("kit-azul", k?.fondoAzul);
   raiz.dataset.rvMarcador = ["izq", "der"].includes(c.marPos) ? c.marPos : "centro";
@@ -1426,7 +1438,12 @@ const PARTES_DE_SALA = '[class*="game-view"], [class*="game-state-view"], [class
 let sinSalaDesde = 0, festejoHecho = false, nombreAvisado = "";
 
 // el código de la sala (parches_juego.js, «enlace»)
-let codigoAvisado = "";
+let codigoAvisado = "", enPartido = null;
+function mirarInicio() {  // arrancó un partido (no cuenta el que ya estaba cuando entraste)
+  const va = !!document.querySelector(".game-state-view:not([hidden])");
+  if (va && enPartido === false) avisar({ tipo: "empezo", equipo: miEquipo });
+  enPartido = va;
+}
 function mirarCodigo() {
   webFrame.executeJavaScript("window.__rvSala||null").then((s) => {
     const firma = s ? `${s.c}|${s.p}` : "";
@@ -1447,7 +1464,7 @@ function revisarSala() {
       nombreAvisado = nombre;
       avisar({ tipo: "nombre", nombre });
     }
-    mirarCodigo();
+    mirarCodigo(); mirarInicio();
     // los fuegos: una sola vez por sala (al entrar), nunca al abrir o cerrar el menú
     if (!festejoHecho) {
       festejoHecho = true;
@@ -1464,7 +1481,7 @@ function revisarSala() {
   sinSalaDesde = 0;
   nombreAvisado = "";
   avisar({ tipo: "salir" });
-  codigoAvisado = ""; webFrame.executeJavaScript("window.__rvSala=null;0").catch(() => {});
+  codigoAvisado = ""; enPartido = null; webFrame.executeJavaScript("window.__rvSala=null;0").catch(() => {});
   miEquipo = null;
   marcador = null;
 }
@@ -2295,7 +2312,7 @@ function cambiarVolumen(paso) {
 let volumenEsconder = 0;
 function verVolumen(v) {
   let c = document.querySelector(".rv-volumen");
-  if (!c) { c = document.createElement("div"); c.className = "rv-volumen"; c.setAttribute("role", "status"); c.innerHTML = "<span></span><i><b></b></i>"; document.body.append(c); }
+  if (!c) { c = document.createElement("div"); c.className = "rv-volumen"; c.setAttribute("role", "status"); c.innerHTML = "<span></span><i><b></b></i>"; avisosJuego().prepend(c); }
   c.querySelector("span").textContent = v ? `Volumen ${Math.round(v * 100)}%` : "Sin sonido"; c.querySelector("b").style.width = `${v * 100}%`;
   c.classList.add("va"); clearTimeout(volumenEsconder); volumenEsconder = setTimeout(() => c.classList.remove("va"), 1100);
 }
@@ -2312,11 +2329,18 @@ function mandarMacro(texto) {
   if (mandarAlChat(texto)) macrosHechos.push(ahora);
 }
 
+// los avisos y el volumen van en una columna debajo del marcador: antes tapaban el resultado
+function avisosJuego() {
+  let c = document.querySelector(".rv-avisos");
+  if (!c) { c = document.createElement("div"); c.className = "rv-avisos"; document.body.append(c); }
+  return c;
+}
 function cartelito(texto, boton) {
   if (!document.body) return;
   const d = document.createElement("div");
   d.textContent = texto;
-  d.style.cssText = "position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:2147483001;pointer-events:none;" +
+  d.className = "rv-aviso";
+  d.style.cssText = "pointer-events:none;" +
     "background:rgba(11,11,11,.88);color:#fff;font:600 15px 'Segoe UI',Arial,sans-serif;padding:9px 16px;border-radius:10px;" +
     "border-left:4px solid #e30613;box-shadow:0 8px 24px rgba(0,0,0,.4);transition:opacity .3s;display:flex;align-items:center;gap:12px";
   if (boton) {  // un botón en el cartel (sólo el botón se puede tocar: el resto no tapa el juego)
@@ -2326,7 +2350,8 @@ function cartelito(texto, boton) {
     b.addEventListener("click", () => { boton.accion(); d.remove(); });
     d.appendChild(b);
   }
-  document.body.appendChild(d);
+  const col = avisosJuego(), otros = col.querySelectorAll(".rv-aviso"); if (otros.length > 2) otros[0].remove();  // tres como mucho
+  col.append(d);
   setTimeout(() => { d.style.opacity = "0"; setTimeout(() => d.remove(), 400); }, boton ? 5000 : 2600);
 }
 

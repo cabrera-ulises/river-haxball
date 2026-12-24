@@ -190,8 +190,8 @@ select.entrada{appearance:none;background:var(--negro) url("data:image/svg+xml,%
 .perfiles .ava{width:38px;height:38px;font-size:14px}
 .perfiles .datos{flex:1;min-width:0}
 .perfiles .datos b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.perfiles .datos small{display:block;color:var(--gris2);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.perfiles .activo{flex:none;padding:2px 8px;border-radius:9px;background:rgba(35,165,89,.16);color:#4fd18b;font:700 10.5px "Segoe UI",sans-serif;letter-spacing:.8px}
+.perfiles .datos small{display:block;color:var(--gris);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.perfiles .activo{flex:none;padding:2px 8px;border-radius:9px;background:rgba(35,165,89,.16);color:color-mix(in srgb,#23a559 50%,var(--blanco));font:700 11px "Segoe UI",sans-serif;letter-spacing:.8px}
 .perfiles li.vacia{cursor:default;background:none;border:0;padding:2px 0}
 .acciones-perfil{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 .acciones-perfil .btn{justify-content:center}
@@ -211,7 +211,7 @@ select.entrada{appearance:none;background:var(--negro) url("data:image/svg+xml,%
 .hx-aplicar{position:sticky;bottom:0;margin-top:14px}
 .hx-aplicar .barra-hx{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--tarjeta2);border:1px solid var(--rojo);font-size:13px;box-shadow:0 -10px 24px rgba(0,0,0,.35)}
 .hx-aplicar .barra-hx span{flex:1}
-.hx-valor{font-weight:600;color:var(--rojo);margin-left:4px}
+.hx-valor{font-weight:600;color:color-mix(in srgb,var(--rojo) 55%,var(--blanco));margin-left:4px}
 .hx-accion{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--linea)}
 .hx-accion:last-child{border-bottom:0}
 .hx-accion b{font-size:14px}
@@ -263,7 +263,7 @@ select.entrada{appearance:none;background:var(--negro) url("data:image/svg+xml,%
 .cuenta-discord .txt>b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cuenta-discord small b{color:var(--blanco)}
 .cuenta-discord small{display:block;color:var(--gris);font-size:12px;line-height:1.4}
-.cuenta-discord .btn.discord{background:#5865f2;font-weight:600}.cuenta-discord .btn.discord:hover{background:#4752c4}
+.cuenta-discord .btn.discord,.amigos .btn.discord{color:#fff;background:#4e5ae0;font-weight:600}.cuenta-discord .btn.discord:hover{background:#4752c4}
 .campo-foto{display:flex;align-items:center;gap:14px}
 .campo-foto .elegir{margin-top:6px}
 
@@ -817,6 +817,21 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
           <div class="elegir" id="conexionModo" role="group" aria-label="Conexión con las salas">
             <button class="chip" data-conexion="auto">Automática</button><button class="chip" data-conexion="ipv4">Sólo IPv4</button><button class="chip" data-conexion="principal">Red principal</button></div></div>
       </div>
+        <h3>Video</h3>
+      <div class="tarjeta" style="padding:0 16px">
+        <div class="opcion-col"><span class="txt"><b>Motor gráfico</b><small>Con qué dibuja la app. Cambialo sólo si ves parpadeos, pantalla negra o tirones. Si con el nuevo la app no abre bien, la próxima vez vuelve sola a Automático.</small></span>
+          <div class="elegir" id="grafica" role="group" aria-label="Motor gráfico"><button class="chip" data-v="auto">Automático</button><button class="chip" data-v="d3d11">DirectX 11</button><button class="chip" data-v="gl">OpenGL</button></div></div>
+        <label class="opcion"><span class="txt"><b>Usar la placa más potente</b><small>Para notebooks con dos placas de video. Gasta más batería.</small></span>
+          <span class="switch"><input type="checkbox" id="optPlaca"><span></span></span></label>
+        <div class="reiniciar" id="reiniciarVideo"><span>Se aplica al reiniciar la app.</span><button class="btn chico rojo">Reiniciar ahora</button></div>
+      </div>
+        <h3>Ventana</h3>
+      <div class="tarjeta" style="padding:0 16px">
+        <label class="opcion"><span class="txt"><b>Abrir en pantalla completa</b><small>Si no, se abre donde la dejaste la última vez.</small></span>
+          <span class="switch"><input type="checkbox" id="optCompleta"><span></span></span></label>
+        <div class="opcion-col"><span class="txt"><b>Si empieza el partido y estás en otra ventana</b><small>Sólo cuando estás en el rojo o en el azul.</small></span>
+          <div class="elegir" id="alEmpezar" role="group" aria-label="Si empieza el partido y estás en otra ventana"><button class="chip" data-v="no">Nada</button><button class="chip" data-v="parpadea">Parpadea en la barra</button><button class="chip" data-v="frente">Viene al frente</button></div></div>
+      </div>
       <p class="nota" style="margin-top:12px">Si la cancha va a tirones: probá Escala 75% y dejá FPS en Monitor.</p>
       </div>
       <div class="cat" data-cat="juego" data-sub="Los ajustes de Haxball: vista, extrapolación y lo que se ve en la cancha.">
@@ -1249,6 +1264,7 @@ function pintarAjustes() {
   if (typeof pintarYo === "function") { pintarYo(); pintarCuentaDiscord(); }
   document.body.dataset.tema = aj.tema || "noche";
   if (typeof clipVal !== "undefined") pintarClipsAj();
+  if (typeof pintarVideo === "function") pintarVideo();
   if (typeof pintarTeclas === "function") pintarTeclas();
   if (typeof pintarColor === "function") { pintarColor(); pintarKits(); }
   document.querySelectorAll(".tema").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tema === (aj.tema || "noche"))));
@@ -2073,6 +2089,20 @@ document.addEventListener("keydown", async (e) => {
 }, true);
 document.addEventListener("pointerdown", (e) => { if (tkEspera !== null && !e.target.closest(".tk-tecla")) esperarTecla(null); }, true);
 addEventListener("blur", () => { if (tkEspera !== null) esperarTecla(null); });
+
+/* ---------- video y ventana (video.js) ---------- */
+let videoAhora = null;
+function pintarVideo() {
+  const v = { grafica: aj.grafica || "auto", alEmpezar: aj.alEmpezar || "no" };
+  for (const k of Object.keys(v)) $(k).querySelectorAll(".chip").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v[k])));
+  $("optPlaca").checked = aj.placaPotente === true; $("optCompleta").checked = aj.abrirCompleta === true;
+  $("reiniciarVideo").classList.toggle("visible", !!videoAhora && (videoAhora.grafica !== v.grafica || videoAhora.placaPotente !== (aj.placaPotente === true)));
+}
+for (const k of ["grafica", "alEmpezar"]) $(k).querySelectorAll(".chip").forEach((b) => (b.onclick = () => guardar({ [k]: b.dataset.v })));
+$("optPlaca").onchange = (e) => guardar({ placaPotente: e.target.checked });
+$("optCompleta").onchange = (e) => guardar({ abrirCompleta: e.target.checked });
+$("reiniciarVideo").querySelector("button").onclick = () => river.reiniciarApp();
+river.videoAhora().then((v) => { videoAhora = v; pintarVideo(); if (v.volvio) avisar("El motor gráfico que elegiste no anduvo: volví a Automático."); }).catch(() => {});
 
 /* ---------- el color de la app (color_tema.js) ---------- */
 const COLORES_APP = [["", "Rojo River"], ["#ff7a1a", "Naranja"], ["#f5c400", "Amarillo"], ["#22a65a", "Verde"], ["#18a9c4", "Turquesa"], ["#3b7bff", "Azul"], ["#8b5cf6", "Violeta"], ["#ec4899", "Rosa"], ["#a1a1aa", "Gris"]];

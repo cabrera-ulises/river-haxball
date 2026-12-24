@@ -1,7 +1,7 @@
 // River Haxball: el Haxball oficial adentro, con la interfaz de River alrededor
 // (riel a la izquierda con paneles: Jugar, Gráficos, River Bot y Ajustes).
 // El juego en sí no se toca: las salas, el clic en tu nick y el cartel del medio para la SS quedan igual.
-const { app, BaseWindow, BrowserWindow, WebContentsView, ipcMain, shell, dialog, nativeImage, nativeTheme, Notification, Tray, Menu, clipboard, safeStorage } = require("electron");
+const { app, BaseWindow, BrowserWindow, WebContentsView, ipcMain, shell, dialog, nativeImage, nativeTheme, Notification, Tray, Menu, clipboard, safeStorage, screen } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const net = require("net");
@@ -54,6 +54,11 @@ if (![0, 120, 240, 480, 5000].includes(ajustes.fps)) ajustes.fps = 0;
 if (![1, 0.75, 0.5].includes(ajustes.escala)) ajustes.escala = 1;
 // Lo recomienda la wiki del headless de Haxball: sin esto a algunos jugadores les cuesta conectarse a la sala que hostea la PC
 app.commandLine.appendSwitch("disable-features", "WebRtcHideLocalIpsWithMdns");
+const video = require("./video"), MARCA_VIDEO = path.join(app.getPath("userData"), "probando-video");
+const arranqueVideo = video.alArrancar({ ...ajustes, grafica: ajustes.grafica || "auto" }, MARCA_VIDEO);
+if (arranqueVideo.volvio) { ajustes.grafica = "auto"; ajustes.placaPotente = false; }
+for (const i of arranqueVideo.interruptores) app.commandLine.appendSwitch(...i);
+const videoAhora = { grafica: ajustes.grafica || "auto", placaPotente: ajustes.placaPotente === true };
 const guardarAjustes = () => { try { fs.writeFileSync(RUTA_AJUSTES, JSON.stringify(ajustes, null, 2)); } catch { /* no es grave */ } };
 
 let ventana = null, interfaz = null, juego = null, panelAbierto = false, pantallaCompleta = false, visorAbierto = false;
@@ -271,10 +276,18 @@ function ponerConexion() {
 }
 function crearVentana() {
   nativeTheme.themeSource = "dark";  // Windows dibuja la barra de arriba negra (no blanca ni del color de acento)
-  ventana = new BaseWindow({ width: 1440, height: 860, minWidth: 1000, minHeight: 620, backgroundColor: "#0b0b0b",
+  const antes = video.dondeEstaba(ajustes.ventanaDonde, screen.getAllDisplays());
+  ventana = new BaseWindow({ width: 1440, height: 860, ...(antes || {}), minWidth: 1000, minHeight: 620, backgroundColor: "#0b0b0b",
                              title: "River Haxball", autoHideMenuBar: true,
                              icon: nativeImage.createFromPath(path.join(__dirname, "recursos", "icono.png")) });
   ventana.setMenu?.(null);
+  if (ajustes.ventanaDonde?.maximizada) ventana.maximize();
+  if (ajustes.abrirCompleta === true) { pantallaCompleta = true; ventana.setFullScreen(true); }
+  // para abrir la próxima vez donde la dejaste
+  let anotar = null;
+  const donde = () => { clearTimeout(anotar); anotar = setTimeout(() => { if (!ventana || ventana.isDestroyed?.() || ventana.isFullScreen() || ventana.isMinimized()) return;
+    ajustes.ventanaDonde = { ...ventana.getNormalBounds(), maximizada: ventana.isMaximized() }; guardarAjustes(); }, 800); };
+  for (const q of ["resize", "move", "maximize", "unmaximize"]) ventana.on(q, donde);
   interfaz = new WebContentsView({ webPreferences: { preload: path.join(__dirname, "preload-interfaz.js"), contextIsolation: true, sandbox: true,
                                                      backgroundThrottling: false } });  // los fundidos siguen aunque la ventana quede atrás
   interfaz.setBackgroundColor("#00000000");
@@ -324,7 +337,8 @@ const kitsParaJuego = () => { const k = camisetas.paraCapa(ajustes.camisetas); i
 const ajustesParaJuego = () => ({ ...ajustes, acento: colorTema.acento(ajustes.colorTema), kits: kitsParaJuego(), mapaTeclas: teclas.mapa(ajustes.teclas, ajustes.macros), perfiles: (ajustes.perfiles || []).map(({ clave, ...resto }) => ({ ...resto, conClave: !!clave })) });
 const esDelJuego = (e) => juego && e.sender === juego.webContents;
 ipcMain.handle("ajustes", (e) => (esDelJuego(e) ? ajustesParaJuego() : { ...ajustes }));
-ipcMain.handle("reiniciar-app", () => { app.relaunch(); app.exit(0); });
+ipcMain.handle("video-ahora", () => ({ ...videoAhora, volvio: arranqueVideo.volvio }));
+ipcMain.handle("reiniciar-app", () => { video.anduvo(MARCA_VIDEO); app.relaunch(); app.exit(0); });
 ipcMain.on("ajustes-ya", (e) => { e.returnValue = ajustesParaJuego(); });  // el juego, antes de que arranque Haxball
 ipcMain.handle("version", () => app.getVersion());
 // modo Entrenar: partido contra la IA de River en una ventana aparte, con el nick y el avatar del perfil activo
@@ -548,6 +562,12 @@ ipcMain.on("juego", (e, evento) => {
   if (evento.tipo === "gol" && evento.nuestro) cantar("gol");
   if (evento.tipo === "sala") cantar("partido");
   if (evento.tipo === "salir") callar();
+  if (evento.tipo === "empezo") {  // arrancó el partido y estás en otra ventana
+    if (!ventana || ventana.isFocused() || !evento.equipo) return;
+    if (ajustes.alEmpezar === "parpadea") ventana.flashFrame(true);
+    else if (ajustes.alEmpezar === "frente") { if (ventana.isMinimized()) ventana.restore(); ventana.show(); ventana.focus(); juego.webContents.focus(); }
+    return;
+  }
   if (evento.tipo === "sala") partido = { enSala: true, codigo: null, nombre: evento.nombre || "", desde: Date.now(), rojo: 0, azul: 0, equipo: partido.equipo };
   else if (evento.tipo === "salir") {
     partido = { enSala: false, nombre: "", desde: null, rojo: 0, azul: 0, equipo: null };
@@ -1494,6 +1514,8 @@ if (!app.requestSingleInstanceLock()) {
     setInterval(revisarAvisos, 30 * 1000);
     setInterval(pintarEstadoBot, 10 * 1000);
     armarAmigos();
+    if (arranqueVideo.volvio) guardarAjustes();
+    if (arranqueVideo.interruptores.length) { video.probar(MARCA_VIDEO); setTimeout(() => video.anduvo(MARCA_VIDEO), 20000); }
     setTimeout(buscarActualizaciones, 15 * 1000);  // al rato de abrir, y después cada 6 horas
     if (process.env.RIVERHAX_CARTEL) setTimeout(() => { avisarActualizacion({ estado: "disponible", nueva: process.env.RIVERHAX_CARTEL }); ofrecerActualizacion(true); }, 6000);  // sólo para probar
     setInterval(buscarActualizaciones, 6 * 3600 * 1000);
@@ -1501,6 +1523,7 @@ if (!app.requestSingleInstanceLock()) {
   let saliendo = false;
   let despedido = false;
   app.on("before-quit", (e) => {
+    video.anduvo(MARCA_VIDEO);  // se cerró bien
     presencia.cerrar();
     if (!despedido && !ventanaSala && amigos && amigos.estado().mostrar !== "no") {  // avisa que ya no estás (como mucho 1,5 s)
       e.preventDefault(); despedido = true;
