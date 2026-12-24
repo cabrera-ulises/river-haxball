@@ -83,6 +83,7 @@ function capaSala(N, BASE) {
     if (yo !== miId) { yo = miId; document.documentElement.dataset.rvYo = miId; }  // para el VOS de la lista: hay quien juega con tu mismo nick
     if (aj.graba) guardarCuadro(s, dibujador);
     const juego = s[N.juego];
+    if (window.__RE) window.__RE.mirar(s, miId);
     mirarLado(s);
     if (kits && kits.para === "mio") mirarEquipo(s);
     if (juego == null) { sala = null; toque = null; rastro = []; intento = null; return; }
@@ -146,6 +147,7 @@ function capaSala(N, BASE) {
   // debajo de los discos, con las coordenadas de la cancha
   const abajo = cuidado((c, s) => {
     if (dibujandoAparte) return;
+    if (window.__RE) window.__RE.dibujar(c, s);  // el estadio (estadio.js)
     const pelota = pelotaDe(s), r = pelota[N.radio];
     const largo = rastro.length;
     if (aj.estela && largo > 2) {
@@ -483,6 +485,7 @@ function capaSala(N, BASE) {
     lineas: () => aj.lineas, borde: () => aj.borde, flechas: () => aj.flechas,
     ajustar(n) {
       const v = { ...BASE, ...(n || {}) };
+      if (window.__RE) window.__RE.ajustar(n);
       if (v.fps !== aj.fps) { frenado = false; tarde = []; pausaHasta = 0; }
       if (!v.graba) { cuadros = []; molde = null; aparte = null; }
       aj = { ...v,

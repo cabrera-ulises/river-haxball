@@ -767,6 +767,8 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
         <h3>Mientras jugás</h3>
       <p class="nota" id="capaNota" style="margin:-4px 0 10px">Se dibuja arriba de la cancha de Haxball, en cualquier sala y en las recs. Los cambios se ven al toque y sólo los ves vos.</p>
       <div class="tarjeta" style="padding:0 16px" id="capaOpciones"></div>
+        <h3>Estadio</h3>
+      <div class="tarjeta" style="padding:0 16px" id="estadioOpciones"></div>
         <h3>Marcador</h3>
       <div class="tarjeta" style="padding:0 16px" id="marcadorOpciones"></div>
         <h3>Cómo se ve la sala</h3>
@@ -864,6 +866,9 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
         <label class="opcion"><span class="txt"><b>Cuando te nombran</b><small>Un sonido distinto si alguien escribe tu nick.</small></span><span class="switch"><input type="checkbox" class="hx-si" data-hx="sound_highlight"><span></span></span></label>
         <label class="opcion"><span class="txt"><b>Hinchada</b><small>El ruido de la tribuna en los goles.</small></span><span class="switch"><input type="checkbox" class="hx-si" data-hx="sound_crowd"><span></span></span></label>
       </div>
+      <h3>Sonidos de cancha</h3>
+      <p class="nota" style="margin:-4px 0 10px">Se suman a los de Haxball y sólo los escuchás vos.</p>
+      <div class="tarjeta" style="padding:0 16px" id="sonidoOpciones"></div>
       <h3>Cantos de la hinchada</h3>
       <div class="tarjeta" style="padding:0 16px">
         <div class="opcion-col"><span class="txt"><b>Tus cantos</b><small id="cantosNota"></small></span>
@@ -1190,6 +1195,14 @@ const CAPA = [
   { k: "miniOpacidad", def: 0.75, t: "Opacidad del minimapa", min: 0.2, max: 1, paso: 0.05, pct: true, si: (c) => c.mini },
   { k: "lineas", def: 3, t: "Grosor de las líneas de la cancha", min: 1, max: 8, paso: 0.5 },
   { k: "borde", def: 2, t: "Grosor del borde de los jugadores", min: 0.5, max: 6, paso: 0.5 },
+  { k: "estadio", en: "estadioOpciones", def: "no", t: "Estadio alrededor", d: "Carteles LED en el borde de la cancha y, si la cámara llega a ver más allá del mapa, las tribunas llenas. En los goles festejan. En una PC justa, dejalo en No.",
+    ops: [["no", "No"], ["carteles", "Carteles"], ["todo", "Carteles y tribunas"]] },
+  { k: "estTexto", en: "estadioOpciones", def: "", t: "Qué dicen los carteles", d: "Vacío, los de River Camp.", texto: "DALE RIVER", largo: 40, si: (c) => c.estadio !== "no" },
+  { k: "sonPalo", en: "sonidoOpciones", def: false, t: "Palo y red", d: "Un golpe cuando la pelota pega en el palo y el ruido de la red en los goles." },
+  { k: "sonGol", en: "sonidoOpciones", def: false, t: "Grito de gol", d: "La tribuna estalla si el gol es de tu equipo y se lamenta si es del otro." },
+  { k: "sonSilbato", en: "sonidoOpciones", def: false, t: "Silbato", d: "Un pitazo cuando arranca y tres cuando termina." },
+  { k: "sonTiros", en: "sonidoOpciones", def: false, t: "Tres tiros", d: "El recibimiento, al empezar cada partido." },
+  { k: "sonVol", en: "sonidoOpciones", def: 0.5, t: "Volumen de estos sonidos", min: 0, max: 1, paso: 0.05, pct: true, si: (c) => c.sonPalo || c.sonGol || c.sonSilbato || c.sonTiros },
   { k: "marTam", en: "marcadorOpciones", def: 1, t: "Tamaño del marcador", min: 0.7, max: 1.8, paso: 0.05, pct: true },
   { k: "marPos", en: "marcadorOpciones", def: "centro", t: "Dónde va el marcador", ops: [["izq", "Izquierda"], ["centro", "Al medio"], ["der", "Derecha"]] },
   { k: "marFondo", en: "marcadorOpciones", def: 1, t: "Fondo del marcador", d: "En 0% quedan los números solos sobre la cancha.", min: 0, max: 1, paso: 0.05, pct: true },
@@ -1210,15 +1223,15 @@ const filaCapa = (o) => {
   if (o.ops) return `<div class="opcion-col" data-capa="${o.k}">${txt}<div class="elegir" role="group" aria-label="${o.t}">${o.ops.map(([v, n]) => `<button class="chip" data-v="${v}">${n}</button>`).join("")}</div></div>`;
   if (o.color) return `<label class="opcion" data-capa="${o.k}">${txt}<input type="color" aria-label="${o.t}"></label>`;
   if (o.min != null) return `<div class="opcion-col" data-capa="${o.k}">${txt}<input type="range" min="${o.min}" max="${o.max}" step="${o.paso}" aria-label="${o.t}"></div>`;
-  if (o.texto) return `<label class="opcion" data-capa="${o.k}">${txt}<input class="entrada" maxlength="14" placeholder="${o.texto}" spellcheck="false" style="width:150px"></label>`;
+  if (o.texto) return `<label class="opcion" data-capa="${o.k}">${txt}<input class="entrada" maxlength="${o.largo || 14}" placeholder="${o.texto}" spellcheck="false" style="width:${o.largo ? 230 : 150}px"></label>`;
   return `<label class="opcion" data-capa="${o.k}">${txt}<span class="switch"><input type="checkbox"><span></span></span></label>`;
 };
-for (const id of ["capaOpciones", "marcadorOpciones", "chatOpciones"]) $(id).innerHTML = CAPA.filter((o) => (o.en || "capaOpciones") === id).map(filaCapa).join("");
+for (const id of ["capaOpciones", "estadioOpciones", "sonidoOpciones", "marcadorOpciones", "chatOpciones"]) $(id).innerHTML = CAPA.filter((o) => (o.en || "capaOpciones") === id).map(filaCapa).join("");
 for (const o of CAPA) {
   const fila = document.querySelector(`[data-capa="${o.k}"]`), campo = fila.querySelector("input");
   if (o.ops) fila.querySelectorAll(".chip").forEach((b) => (b.onclick = () => guardarCapa(o.k, b.dataset.v)));
   else if (o.min != null) { campo.oninput = () => { $("capaV-" + o.k).textContent = capaTexto(o, Number(campo.value)); }; campo.onchange = () => guardarCapa(o.k, Number(campo.value)); }
-  else if (o.texto) campo.onchange = () => guardarCapa(o.k, campo.value.replace(/[^\p{L}\p{N} .\-]/gu, "").trim().slice(0, 14));
+  else if (o.texto) campo.onchange = () => guardarCapa(o.k, campo.value.replace(o.largo ? /[<>]/g : /[^\p{L}\p{N} .\-]/gu, "").trim().slice(0, o.largo || 14));
   else campo.onchange = () => guardarCapa(o.k, o.color ? campo.value : campo.checked);
 }
 function pintarCapa() {
@@ -1235,7 +1248,7 @@ function pintarCapa() {
     else if (o.color) campo.value = c[o.k];
     else if (o.texto) { if (document.activeElement !== campo) campo.value = c[o.k]; }
     else campo.checked = !!c[o.k];
-    fila.querySelectorAll("input,button").forEach((x) => { x.disabled = apagado && !o.en; });
+    fila.querySelectorAll("input,button").forEach((x) => { x.disabled = apagado && (!o.en || o.en === "estadioOpciones" || o.en === "sonidoOpciones"); });
   }
 }
 

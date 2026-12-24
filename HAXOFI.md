@@ -58,7 +58,7 @@ dibuja lo suyo arriba o abajo de la cancha.
 ## Estadio
 | Opción | | Notas |
 |---|---|---|
-| Estadio alrededor, público, carteles LED | ⬜ | (en el Inicio ya está el Monumental) |
+| Estadio alrededor, público, carteles LED | ✅ | Ajustes → Cancha → Estadio (1.33), con el texto de los carteles a gusto |
 | Bengalas, tres tiros, candelas, recibimiento | ⬜ | |
 | Transmitir la sala a la tribuna | — | es de comunidad/streamer |
 
@@ -88,7 +88,7 @@ dibuja lo suyo arriba o abajo de la cancha.
 ## Sonido
 | Volumen general, patada, gol, chat, menciones, entrada/salida | ✅ | los de Haxball |
 | Patada clásica / normal en todas | ⬜ | |
-| Cantos de la hinchada, tres tiros, grito de gol, red y palos | 🟡 | cantos desde una carpeta propia (1.23): en el gol y de fondo; faltan tres tiros, grito de gol, red y palos |
+| Cantos de la hinchada, tres tiros, grito de gol, red y palos | ✅ | cantos desde una carpeta propia (1.23); palo y red, grito de gol, silbato y tres tiros, hechos en el momento (1.33) |
 | Aviso de partido | ✅ | avisos de partido del club |
 
 ## Controles
