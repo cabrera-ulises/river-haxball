@@ -64,6 +64,28 @@ body.panel-der .aviso{left:24px;right:auto}
   z-index:-1;box-shadow:0 8px 20px rgba(227,6,19,.35);animation:p-banda .35s cubic-bezier(.34,1.56,.64,1) both}
 .panel .cats hr{border-color:transparent;margin:6px 0}
 
+.panel .btn.rojo{color:#fff}
+/* el buscador de Ajustes: mientras buscás se ven, de todas las secciones, sólo las opciones que coinciden */
+.buscar-aj{display:flex;align-items:center;gap:12px;height:48px;margin:0 0 26px;padding:0 14px;border-radius:14px;background:var(--p-tarjeta);box-shadow:0 3px 0 var(--p-borde)}
+.buscar-aj:focus-within{outline:2px solid var(--rojo);outline-offset:2px}
+.buscar-aj svg{width:20px;height:20px;flex:none;color:var(--p-suave)}
+.buscar-aj input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;color:var(--p-texto);font:500 16px "Segoe UI",sans-serif}
+.buscar-aj input::placeholder{color:var(--p-suave);opacity:1}
+.buscar-aj kbd{flex:none}
+.de-cat{margin:30px 0 14px;padding-bottom:8px;border-bottom:2px solid var(--rojo);font:800 28px/1 var(--f-menu);color:var(--p-texto)}
+.de-cat[hidden]{display:none}
+.cats-cuerpo.buscando{display:flex;flex-direction:column}
+.buscando>*{flex:none}
+.buscando>.buscar-aj,.buscando>#buscarAjNota{order:-2}
+.buscando .cat{display:block}
+.buscando .hx-aplicar{position:static}
+.buscando .no-va,.buscando .de-fabrica{display:none!important}
+.buscando .cat>h3{margin-top:18px;font-size:19px}
+.de-fabrica{margin-top:30px}
+.aviso.visible:has(.btn){pointer-events:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;width:auto;max-width:min(460px,calc(100vw - 48px))}
+.aviso .btn{flex:none;background:rgba(255,255,255,.16);color:#fff}
+.aviso .btn:hover{background:rgba(255,255,255,.28)}
+
 /* pantallas angostas: la camiseta arriba y el contenido abajo */
 @media (max-width:900px){
   .panel,.panel.derecha,.panel.max,.panel.ancho{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr)}

@@ -298,7 +298,7 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
 
 /* aviso */
 .aviso{position:fixed;left:24px;bottom:22px;width:calc(var(--panel) - 48px);padding:11px 14px;border-radius:10px;
-  background:#26262b;box-shadow:0 10px 30px rgba(0,0,0,.5);transform:translateY(12px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:5}
+  background:#26262b;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.5);transform:translateY(12px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:5}
 .aviso.visible{opacity:1;transform:none}
 /* ---------- el cartel de versión nueva ---------- */
 .cartel-act{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(0,0,0,.62)}
@@ -673,7 +673,10 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
         <button role="tab" data-ir="avanzado"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 01-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 005.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/></svg>Avanzado</button>
         <button data-ir-panel="bot" id="catBot"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg>River Bot</button>
       </div>
-      <div class="cats-cuerpo">
+      <div class="cats-cuerpo" id="catsCuerpo">
+      <div class="buscar-aj"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
+        <input type="search" id="buscarAj" placeholder="Buscar en Ajustes" aria-label="Buscar en Ajustes" autocomplete="off" spellcheck="false"><kbd>Ctrl F</kbd></div>
+      <p class="nota" id="buscarAjNota" role="status" hidden></p>
       <div class="cat activa" data-cat="general" data-sub="Tema, avisos y la app.">
         <h3>Tema</h3>
         <div class="temas" id="temas">
@@ -711,6 +714,11 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
           <span class="switch"><input type="checkbox" id="optParches"><span></span></span></label>
         <label class="opcion"><span class="txt"><b>Salir de la sala sin confirmar</b><small>Al tocar Salir te vas de una, sin el cartel de «¿Salir de la sala?».</small></span>
           <span class="switch"><input type="checkbox" id="optSalirDirecto"><span></span></span></label>
+      </div>
+        <h3>Tu configuración</h3>
+      <div class="tarjeta" id="archivoAjustes">
+        <p class="nota" style="margin:0 0 12px">Guardá todos estos ajustes en un archivo para pasarlos a otra PC o a alguien del club. No lleva tu clave de Haxball, tus perfiles ni tu cuenta de Discord.</p>
+        <div class="fila-btns"><button class="btn" id="ajGuardarArchivo">Guardar en un archivo…</button><button class="btn" id="ajCargarArchivo">Cargar de un archivo…</button></div>
       </div>
         <h3>Versión</h3>
       <div class="tarjeta">
@@ -907,6 +915,7 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
   </div>
 </aside>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+<script src="buscar_ajustes.js"></script>
 
 <script>
 const $ = (id) => document.getElementById(id);
@@ -918,8 +927,9 @@ let aj = {};
 
 /* ---------- aviso ---------- */
 let tAviso;
-function avisar(t) { $("aviso").textContent = t; $("aviso").classList.add("visible"); clearTimeout(tAviso);
-  tAviso = setTimeout(() => $("aviso").classList.remove("visible"), 2600); }
+function avisar(t, boton, alTocar) { $("aviso").textContent = t; $("aviso").classList.add("visible"); clearTimeout(tAviso);
+  if (boton) { const b = document.createElement("button"); b.className = "btn chico"; b.textContent = boton; b.onclick = () => { $("aviso").classList.remove("visible"); alTocar(); }; $("aviso").append(b); }
+  tAviso = setTimeout(() => $("aviso").classList.remove("visible"), boton ? 9000 : 2600); }
 
 /* ---------- panel ---------- */
 let abierta = null, ladoPanel = "izq";
@@ -995,6 +1005,7 @@ function abrir(nombre, lado) {
 let catAjustes = "general";
 function irCat(k) {
   if (!document.querySelector(`.cat[data-cat="${k}"]`)) k = "general";
+  if ($("buscarAj").value) { $("buscarAj").value = ""; buscarAj(); }
   catAjustes = k;
   document.querySelectorAll(".cats [data-ir]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.ir === k)));
   document.querySelectorAll(".cat").forEach((c) => c.classList.toggle("activa", c.dataset.cat === k));
@@ -1016,7 +1027,11 @@ document.querySelectorAll(".nav[data-panel]").forEach((b) => (b.onclick = () => 
 $("cerrar").onclick = cerrar;
 $("navEntrenar").onclick = () => { if (abierta) cerrar(); river.entrenar(); };  // partido contra la IA, en su propia ventana
 $("fondoPanel").addEventListener("mousedown", cerrar);  // tocar afuera del panel lo cierra (y vuelve a la cancha)
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && abierta) cerrar(); });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && abierta === "ajustes" && $("buscarAj").value) { e.preventDefault(); return limpiarBusqueda(); }  // primero borra la búsqueda
+  if (e.key === "Escape" && abierta) cerrar();
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "f" && abierta === "ajustes") { e.preventDefault(); $("buscarAj").focus(); $("buscarAj").select(); }
+});
 
 /* ---------- ajustes ---------- */
 // ---------- los cantos de la hinchada: suenan acá, porque la interfaz está siempre abierta ----------
@@ -1816,6 +1831,50 @@ document.addEventListener("keydown", (e) => {
 document.querySelectorAll('.cats [data-ir="juego"], .cats [data-ir="sonido"], .cats [data-ir="controles"], .cats [data-ir="chat"]')
   .forEach((b) => b.addEventListener("click", () => { if (!hxValores || !Object.keys(hxCambios).length) leerHx(); }));
 pintarHx();
+
+/* ---------- buscar en Ajustes (buscar_ajustes.js) ---------- */
+CAPA.forEach((o) => { if (o.si) { const d = document.querySelector(`[data-capa="${CAPA.slice(0, CAPA.indexOf(o)).findLast((x) => !x.si).k}"]`); d.dataset.palabras = `${d.dataset.palabras || ""} ${o.t}`; } }); // «color del halo» encuentra el halo aunque esté apagado
+document.querySelectorAll(".cat").forEach((c) => { const t = document.createElement("div"); t.className = "de-cat"; t.textContent = document.querySelector(`.cats [data-ir="${c.dataset.cat}"]`).textContent; c.dataset.nombre = t.textContent; c.before(t); });
+function buscarAj() {
+  const t = $("buscarAj").value.trim(), n = BuscarAjustes.filtrar($("catsCuerpo"), t), busca = $("catsCuerpo").classList.contains("buscando");
+  document.querySelectorAll(".de-cat").forEach((d) => { const c = d.nextElementSibling; d.hidden = !busca || c.classList.contains("no-va"); d.style.order = c.style.order = busca && BuscarAjustes.coincide(d.textContent, t) ? "-1" : ""; });
+  document.querySelectorAll(".cats [data-ir]").forEach((b) => b.setAttribute("aria-selected", String(!busca && b.dataset.ir === catAjustes)));
+  $("panelSub").textContent = busca ? "Lo que coincide, de todas las secciones." : document.querySelector(`.cat[data-cat="${catAjustes}"]`).dataset.sub;
+  $("buscarAjNota").hidden = !busca || n > 0;
+  $("buscarAjNota").textContent = `No hay ningún ajuste con «${t}». Probá con otra palabra: lag, chat, sonido, zoom, teclas…`;
+}
+function limpiarBusqueda() { $("buscarAj").value = ""; buscarAj(); $("buscarAj").focus(); }
+$("buscarAj").addEventListener("input", () => { if (!hxValores && !hxError) leerHx(); buscarAj(); document.querySelector(".cuerpo").scrollTop = 0; });
+
+/* ---------- volver a lo de fábrica una sección, y la configuración en un archivo ---------- */
+let fabricaAj = null;
+const NOMBRE_CAT = (k) => document.querySelector(`.cats [data-ir="${k}"]`).textContent;
+// cambia lo de River al toque (con Deshacer) y deja lo de Haxball listo para Aplicar, porque eso recarga el juego
+async function ponerAjustes(app, haxball, dicho) {
+  const antes = Object.fromEntries(Object.keys(app).map((k) => [k, aj[k] === undefined ? (Object.values(fabricaAj).find((s) => k in s.app) || { app: {} }).app[k] : aj[k]])), hxAntes = { ...hxCambios };
+  const poner = async (c) => { if (Object.keys(c).length) { await guardar(c.cantos ? { ...c, cantos: { ...(aj.cantos || {}), ...c.cantos } } : c); aplicarFuentes(aj); pintarCantos(); } };
+  await poner(app);
+  const hay = Object.keys(haxball).length;
+  if (hay && !hxValores) await leerHx();
+  if (hay && hxValores) for (const [k, v] of Object.entries(haxball)) hxCambiar(k, v);
+  const faltan = Object.keys(hxCambios).length > 0 && hay && hxValores;
+  if (faltan && !document.querySelector(`.cat[data-cat="${catAjustes}"] .hx-aplicar`)) irCat("juego");  // donde está el botón Aplicar
+  avisar(dicho + (faltan ? " Lo de Haxball falta aplicarlo: tocá Aplicar." : hay && !hxValores ? " Lo de Haxball no se pudo: esperá a que cargue y probá de nuevo." : ""), "Deshacer",
+    async () => { await poner(antes); hxCambios = hxAntes; pintarHx(); avisar("Volvió todo como estaba."); });
+}
+river.ajustesFabrica().then((f) => {
+  fabricaAj = f;
+  for (const [k, s] of Object.entries(f)) {
+    const cat = document.querySelector(`.cat[data-cat="${k}"]`); if (!cat) continue;
+    const z = document.createElement("div"); z.className = "fila-btns de-fabrica";
+    const b = document.createElement("button"); b.className = "btn chico"; b.textContent = `Restablecer ${NOMBRE_CAT(k)}`; b.title = "Vuelve esta sección a como viene de fábrica";
+    b.onclick = () => ponerAjustes(s.app, s.haxball, `${NOMBRE_CAT(k)} quedó como viene de fábrica.`);
+    z.append(b); const ap = cat.querySelector(":scope > .hx-aplicar:last-child"); if (ap) ap.before(z); else cat.append(z);
+  }
+  buscarAj();
+}).catch(() => {});
+$("ajGuardarArchivo").onclick = async () => { const r = await river.ajustesArchivo("guardar"); if (r.ok) avisar(r.sinHaxball ? "Guardado, pero sin los ajustes de Haxball: todavía no había cargado." : "Configuración guardada."); else if (r.mensaje) avisar(r.mensaje); };
+$("ajCargarArchivo").onclick = async () => { const r = await river.ajustesArchivo("cargar"); if (r.ok) ponerAjustes(r.app, r.haxball, `Listo: ${r.cuantos} ajustes cargados.`); else if (r.mensaje) avisar(r.mensaje); };
 
 /* ---------- la letra de la app: River Camp (la propia), Barlow o la del sistema; el chat de las salas no se toca ---------- */
 const PILAS_FUENTE = { condensada: '"Oswald River","Barlow Condensed",sans-serif', propia: '"Fuente propia","Oswald River","Barlow Condensed",sans-serif',

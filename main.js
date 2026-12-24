@@ -63,6 +63,7 @@ const RECURSO = (n) => path.join(__dirname, "recursos", n);
 const entrenar = require("./entrenar");
 const parchesJuego = require("./parches_juego");
 const cantos = require("./cantos");
+const ajustesPerfil = require("./ajustes_perfil");
 app.setAppUserModelId?.("ar.rivercamp5.riverhaxball");  // sin esto Windows no muestra las notificaciones
 
 // ---------- Discord: "Jugando River Haxball" en tu perfil ----------
@@ -1117,12 +1118,38 @@ ipcMain.handle("fuente-propia", async (e, accion) => {
   }
   return null;
 });
+async function leerAjustesHaxball(marco) {
+  const crudos = await marco?.executeJavaScript(`(() => { const o = {}; for (const k of ${JSON.stringify(ajustesHaxball.CLAVES)}) o[k] = localStorage.getItem(k); return o; })()`).catch(() => null);
+  return crudos ? ajustesHaxball.leer(crudos) : null;
+}
+// ---------- la configuración en un archivo, para pasarla a otra PC o a otro del club (ajustes_perfil.js dice qué va) ----------
+ipcMain.handle("ajustes-fabrica", () => ajustesPerfil.fabrica());
+ipcMain.handle("ajustes-archivo", async (e, accion) => {
+  if (esDelJuego(e)) return { ok: false };
+  const filters = [{ name: "Configuración de River Haxball", extensions: ["json"] }];
+  try {
+    if (accion === "guardar") {
+      const haxball = await leerAjustesHaxball(marcosHaxball()[0]);
+      const r = await dialog.showSaveDialog(ventana, { title: "Guardar mi configuración", defaultPath: path.join(app.getPath("documents"), "Mi River Haxball.json"), filters });
+      if (r.canceled || !r.filePath) return { ok: false };
+      fs.writeFileSync(r.filePath, ajustesPerfil.exportar(ajustes, haxball, app.getVersion()));
+      return { ok: true, sinHaxball: !haxball };
+    }
+    if (accion === "cargar") {
+      const r = await dialog.showOpenDialog(ventana, { title: "Cargar una configuración", properties: ["openFile"], filters });
+      if (r.canceled || !r.filePaths[0]) return { ok: false };
+      if (fs.statSync(r.filePaths[0]).size > 200000) return { ok: false, mensaje: "Ese archivo no es una configuración de River Haxball." };
+      return ajustesPerfil.importar(fs.readFileSync(r.filePaths[0], "utf8"));
+    }
+  } catch (err) { return { ok: false, mensaje: `No pude ${accion === "guardar" ? "guardarlo" : "abrirlo"}: ${err.message}` }; }
+  return { ok: false };
+});
 ipcMain.handle("haxball-ajustes", async (e, accion, cambios) => {
   const marco = marcosHaxball()[0];
   if (!marco) return { ok: false, mensaje: "Esperá a que cargue Haxball y probá de nuevo." };
   if (accion === "leer") {
-    const crudos = await marco.executeJavaScript(`(() => { const o = {}; for (const k of ${JSON.stringify(ajustesHaxball.CLAVES)}) o[k] = localStorage.getItem(k); return o; })()`).catch(() => null);
-    return crudos ? { ok: true, valores: ajustesHaxball.leer(crudos) } : { ok: false, mensaje: "No pude leer los ajustes de Haxball." };
+    const valores = await leerAjustesHaxball(marco);
+    return valores ? { ok: true, valores } : { ok: false, mensaje: "No pude leer los ajustes de Haxball." };
   }
   if (accion === "aplicar") {
     const escribir = ajustesHaxball.serializar(cambios);

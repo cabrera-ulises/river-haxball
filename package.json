@@ -1,7 +1,7 @@
 {
   "name": "river-haxball",
   "productName": "River Haxball",
-  "version": "1.24.1",
+  "version": "1.25.0",
   "description": "Haxball con la interfaz de River Camp #5: VOS, festejos, Discord y River Bot",
   "main": "main.js",
   "author": "River Camp #5",
@@ -36,6 +36,8 @@
       "preload-entrenar.js",
       "vendor/**",
       "ajustes_haxball.js",
+      "ajustes_perfil.js",
+      "buscar_ajustes.js",
       "inicio.css",
       "pantallas.css",
       "inicio.js",

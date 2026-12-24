@@ -4,6 +4,8 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("river", {
   ajustes: () => ipcRenderer.invoke("ajustes"),
   guardarAjustes: (cambios) => ipcRenderer.invoke("guardar-ajustes", cambios),
+  ajustesFabrica: () => ipcRenderer.invoke("ajustes-fabrica"),
+  ajustesArchivo: (accion) => ipcRenderer.invoke("ajustes-archivo", accion),
   abrirCarpeta: () => ipcRenderer.invoke("abrir-carpeta"),
   estadoBot: () => ipcRenderer.invoke("estado-bot"),
   accionBot: (orden) => ipcRenderer.invoke("accion-bot", orden),
