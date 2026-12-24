@@ -77,9 +77,9 @@ dibuja lo suyo arriba o abajo de la cancha.
 | Opción | | Notas |
 |---|---|---|
 | Clips del gol (repetición) | ✅ | |
-| Mostrar automáticamente | 🟡 | |
-| Marcador en los clips | ⬜ | |
-| Duración, tamaño, posición | 🟡 | |
+| Mostrar automáticamente | ✅ | repetición y clip automático de cada gol (1.30) |
+| Marcador en los clips | ✅ | (1.30) con tus nombres y camisetas |
+| Duración, tamaño, posición | 🟡 | duración y calidad (1.30); falta la posición de la repetición |
 | Guardar también en MP4, duración de clipear | ✅ | F9, 30 s |
 
 ## Tema

@@ -9,11 +9,12 @@ try { ajustes = ipcRenderer.sendSync("ajustes-ya") || ajustes; } catch { /* se p
 ipcRenderer.invoke("ajustes").then((a) => { ajustes = a; revisar(); }).catch(() => {});
 ipcRenderer.on("ajustes", (e, a) => { ajustes = a; ponerCapa(); ponerEscala(); ponerTema(); ponerMarcador(); ponerChat(); setTimeout(() => pedirFotos(true), 300); limpiarVos(); mostrarSilenciados(); revisar(); });
 
+const clipSeg = () => ([15, 30, 45, 60].includes(ajustes.clipSeg) ? ajustes.clipSeg : 30);
 // ---------- la capa de River en la cancha (capa_sala.js): sus ajustes ----------
 // Se dejan antes de que Haxball cargue; si ya está jugando, los toma en el momento.
 function ponerCapa() {
   try {
-    const capa = { ...(ajustes.capa || {}), fps: Number(ajustes.fps) || 0, conexion: ajustes.conexion || "auto", camisetas: ajustes.kits || null, graba: ajustes.clips !== false || ajustes.repeticionGol !== false };
+    const capa = { ...(ajustes.capa || {}), fps: Number(ajustes.fps) || 0, conexion: ajustes.conexion || "auto", camisetas: ajustes.kits || null, clipSeg: clipSeg(), graba: ajustes.clips !== false || ajustes.repeticionGol !== false };
     webFrame.executeJavaScript(`window.__riverCapa=${JSON.stringify(capa)};window.__RC&&window.__RC.ajustar(window.__riverCapa);0`).catch(() => {});
   } catch { /* el marco se está cerrando */ }
 }
@@ -1226,6 +1227,9 @@ html[data-rv-kits=lados] .scoreboard .teamicon.blue,html[data-rv-kits=mio][data-
 .game-state-view.restricted{background:var(--rv-fondo)!important}
 .game-state-view.restricted .bar{background:none!important;box-shadow:none}
 .stats-view{background:rgba(11,11,11,.55)!important;border-radius:8px;font-family:var(--rv-letra)}
+.rv-volumen{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:2147483000;pointer-events:none;width:190px;padding:10px 14px;border-radius:10px;background:rgba(11,11,11,.88);color:#fff;font:600 14px var(--rv-letra);opacity:0;transition:opacity .25s}
+.rv-volumen.va{opacity:1;transition:none}
+.rv-volumen i{display:block;height:5px;margin-top:8px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}.rv-volumen b{display:block;height:100%;background:var(--rv-rojo)}
 .sound-button-container .sound-slider{background:var(--rv-fondo)!important;border-radius:10px!important}
 .sound-button-container .sound-slider-bar-bg{background:var(--rv-hover)!important}
 .sound-button-container .sound-slider-bar{background:var(--rv-rojo)!important;color:var(--rv-sobre)}
@@ -1492,7 +1496,7 @@ function revisarGoles() {
     if (m.azul === marcador.azul + 1 && m.rojo === marcador.rojo) avisar({ tipo: "gol", equipo: "azul", nuestro: miEquipo === "azul" });
     const deQuien = m.rojo > marcador.rojo ? "rojo" : m.azul > marcador.azul ? "azul" : null;
     if (deQuien && deQuien === miEquipo) festejar("gol");
-    if (deQuien) repeticionGol();
+    if (deQuien) { repeticionGol(); clipDelGol(deQuien === miEquipo); }
   }
   marcador = m;
 }
@@ -1612,7 +1616,7 @@ function barraSala() {
   const lugar = document.querySelector(".game-view > .buttons");
   if (!lugar) return barra.remove();
   if (barra.parentElement !== lugar) lugar.appendChild(barra);
-  const bClip = barra.querySelector('[data-id="clip"]'), tClip = "Clip de los últimos 30 s" + (teclaDe("clip") ? ` (${teclaDe("clip")})` : "");
+  const bClip = barra.querySelector('[data-id="clip"]'), tClip = `Clip de los últimos ${clipSeg()} s` + (teclaDe("clip") ? ` (${teclaDe("clip")})` : "");
   if (bClip.dataset.t !== tClip) { bClip.dataset.t = tClip; bClip.setAttribute("aria-label", tClip); }
   barra.hidden = ajustes.barraSala === false;
   lugar.classList.toggle("rv-con-barra", !barra.hidden);
@@ -2148,7 +2152,7 @@ setInterval(vigilarChat, 1500);
 // Se guardan sólo los últimos ~32 segundos ya comprimidos (poca memoria). Con F9 la app arma el MP4.
 // Los cuadros los saca Chromium directo de la cancha (captureStream) y se comprimen aparte: el hilo del juego no
 // copia ni dibuja nada, así no le saca tiempo al juego ni a las teclas. Sólo se lee lo que ya se ve: no toca el juego.
-const CLIP_SEG = 30, CLIP_FPS = 30, CLIP_MAX_W = 1280, CLIP_MAX_H = 720;
+const CLIP_FPS = 30, CLIP_MAX_W = 1280, CLIP_MAX_H = 720;
 let codificador = null, lector = null, pista = null, pedazos = [], descripcion = null, cuadroClip = 0, origenClip = 0;
 let clipActivo = false, clipW = 0, clipH = 0, canchaClip = null;
 
@@ -2201,7 +2205,7 @@ function configurar(w, h) {
       pedazo.copyTo(datos);
       pedazos.push({ datos, tipo: pedazo.type, ts: pedazo.timestamp, dur: pedazo.duration || Math.round(1e6 / CLIP_FPS) });
       // se tiran los viejos, pero siempre arrancando de un cuadro clave (si no, el video no se puede ver)
-      const limite = pedazo.timestamp - (CLIP_SEG + 2) * 1e6;
+      const limite = pedazo.timestamp - (clipSeg() + 2) * 1e6;
       let corte = 0;
       for (let i = 0; i < pedazos.length && pedazos[i].ts < limite; i++) if (pedazos[i].tipo === "key") corte = i;
       if (corte > 0) pedazos.splice(0, corte);
@@ -2253,7 +2257,7 @@ window.addEventListener("keydown", (e) => {
   else if (!e.altKey && teclaDeHaxball(e.code)) return;  // la usás para jugar: gana Haxball
   if (!enJuego && que.a !== "clip" && que.a !== "completa" && que.a !== "ajustes") return;
   e.preventDefault(); e.stopImmediatePropagation();
-  if (e.repeat) return;
+  if (e.repeat && que.a !== "subir" && que.a !== "bajar") return;
   if (que.m) return mandarMacro(que.m);
   try { HACER[que.a]?.(); } catch { /* Haxball cambió ese botón */ }
 }, true);
@@ -2269,11 +2273,36 @@ const HACER = {
   // la misma P de siempre: Haxball ya sabe si sos admin
   pausar: () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "p", code: "KeyP", keyCode: 80, which: 80, bubbles: true, cancelable: true })),
   chat: () => document.querySelector('.game-view [class*="chatbox"] [data-hook="input"]')?.focus({ preventScroll: true }),
-  mudo: () => tocar("sound-btn"), menu: () => tocar("menu"),
+  mudo: () => tocar("sound-btn"), subir: () => cambiarVolumen(0.1), bajar: () => cambiarVolumen(-0.1), menu: () => tocar("menu"),
   minimapa: () => { const capa = { ...(ajustes.capa || {}), mini: !ajustes.capa?.mini }; ajustes.capa = capa; ponerCapa(); guardarAjuste({ capa }); },
   ping: () => mandarPing(document.querySelector(".stats-view")),
   salir: () => { if (!document.querySelector('.room-view [data-hook="leave-btn"]')) tocar("menu"); setTimeout(() => tocar("leave-btn"), 60); },
 };
+// El volumen se cambia moviendo la barrita del parlante de Haxball (así lo guarda y lo aplica él). Como está escondida hasta
+// que le pasás el mouse, se le dice dónde está para ese clic.
+function cambiarVolumen(paso) {
+  webFrame.executeJavaScript(`(() => {
+    const barra = document.querySelector('.game-view [data-hook="sound-slider"]'), fondo = document.querySelector('.game-view [data-hook="sound-bar-bg"]');
+    if (!barra || !fondo) return null;
+    const n = parseFloat(localStorage.getItem("sound_volume")), mudo = localStorage.getItem("sound_main") === "0", v = Number.isFinite(n) ? n : 1;
+    const nuevo = Math.round(Math.min(1, Math.max(0, (mudo ? 0 : v) + ${Number(paso)})) * 20) / 20;
+    fondo.getBoundingClientRect = () => ({ top: 0, height: 1000 });
+    try { for (const [d, t] of [[barra, "mousedown"], [document, "mouseup"]]) d.dispatchEvent(new MouseEvent(t, { clientY: Math.round((1 - nuevo) * 1000), bubbles: t === "mouseup", cancelable: true })); }
+    finally { delete fondo.getBoundingClientRect; }
+    return nuevo;
+  })()`).then((v) => { if (typeof v === "number") verVolumen(v); }).catch(() => {});
+}
+let volumenEsconder = 0;
+function verVolumen(v) {
+  let c = document.querySelector(".rv-volumen");
+  if (!c) { c = document.createElement("div"); c.className = "rv-volumen"; c.setAttribute("role", "status"); c.innerHTML = "<span></span><i><b></b></i>"; document.body.append(c); }
+  c.querySelector("span").textContent = v ? `Volumen ${Math.round(v * 100)}%` : "Sin sonido"; c.querySelector("b").style.width = `${v * 100}%`;
+  c.classList.add("va"); clearTimeout(volumenEsconder); volumenEsconder = setTimeout(() => c.classList.remove("va"), 1100);
+}
+document.addEventListener("wheel", (e) => {
+  if (!e.target.closest?.('.game-view [data-hook="sound"]') || !e.deltaY) return;
+  e.preventDefault(); e.stopPropagation(); cambiarVolumen(e.deltaY < 0 ? 0.05 : -0.05);
+}, { capture: true, passive: false });
 // Haxball echa por mandar muchos mensajes seguidos: como mucho uno cada 0,7 segundos y 4 cada 6
 let macrosHechos = [];
 function mandarMacro(texto) {
@@ -2301,12 +2330,28 @@ function cartelito(texto, boton) {
   setTimeout(() => { d.style.opacity = "0"; setTimeout(() => d.remove(), 400); }, boton ? 5000 : 2600);
 }
 
+const armarClip = (seg, antes = 0) => pedirCapa(`window.__RC.clip(${seg},${ajustes.clipCalidad === "1080x60" ? 60 : CLIP_FPS},${JSON.stringify({ alto: /^1080/.test(ajustes.clipCalidad) ? 1080 : 720, marcador: ajustes.clipMarcador !== false, antes })})`);
+// el clip automático de cada gol: de 8 segundos antes a 3 después. Se arma cuando terminó la repetición, que usa el mismo dibujo
+let golesEnClip = 0;
+function clipDelGol(nuestro) {
+  if (!capaGraba || ajustes.clips === false || !(ajustes.clipGol === "todos" || (ajustes.clipGol === "nuestros" && nuestro)) || golesEnClip > 2) return;
+  const cuando = performance.now(); golesEnClip++;
+  const probar = async () => {
+    const pasaron = (performance.now() - cuando) / 1000;
+    if (REPE.jugando && pasaron < 12) return setTimeout(probar, 500);
+    golesEnClip--;
+    const antes = pasaron - 3, c = await armarClip(11, antes).catch(() => null);
+    if (c?.ocupado) { if (pasaron < 18) { golesEnClip++; setTimeout(probar, 700); } return; }
+    if (c) ipcRenderer.send("clip-datos", { ...c, gol: true });
+  };
+  setTimeout(probar, 6500);
+}
 ipcRenderer.on("clip", async () => {
   if (capaGraba && ajustes.clips !== false) {
     if (!document.querySelector(".game-view")) return;
     cartelito("🎬 Armando el clip… podés seguir jugando");
     try {
-      const c = await pedirCapa(`window.__RC.clip(${CLIP_SEG},${CLIP_FPS})`);
+      const c = await armarClip(clipSeg());
       if (c?.ocupado) return cartelito("Ya se está armando un clip");
       if (!c) return cartelito("Todavía no hay nada para el clip");
       ipcRenderer.send("clip-datos", c);
@@ -2318,7 +2363,7 @@ ipcRenderer.on("clip", async () => {
   if (!pedazos.length || !descripcion) return cartelito("Todavía no hay nada para el clip");
   const fin = pedazos[pedazos.length - 1].ts;
   let desde = 0;
-  for (let i = 0; i < pedazos.length; i++) if (pedazos[i].tipo === "key" && pedazos[i].ts <= fin - CLIP_SEG * 1e6) desde = i;
+  for (let i = 0; i < pedazos.length; i++) if (pedazos[i].tipo === "key" && pedazos[i].ts <= fin - clipSeg() * 1e6) desde = i;
   const elegidos = pedazos.slice(desde);
   const base = elegidos[0].ts;
   ipcRenderer.send("clip-datos", { ancho: clipW, alto: clipH, descripcion,

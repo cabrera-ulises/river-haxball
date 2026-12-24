@@ -98,6 +98,10 @@ const PARCHES = [
     js = espejar(js, N) || js;
     js = escucharPatadas(js, N) || js;
     js = cambiarCamisetas(js, N) || js;
+    const vr = js.match(/this\.([\w$]+)=new [\w$]+\([\w$]+\.get\("red-score"\)/), va = js.match(/this\.([\w$]+)=new [\w$]+\([\w$]+\.get\("blue-score"\)/), vt = js.match(/this\.[\w$]+\.[\w$]+\([\w$]+\.([\w$]+)\|0\),this\.[\w$]+\.set\(/);
+    const golesDe = (v) => v && js.match(new RegExp("this\\." + v[1].replace(/\$/g, "\\$") + "\\.set\\([\\w$]+\\.([\\w$]+)\\)"));
+    const gr = golesDe(vr), ga = golesDe(va);
+    if (gr && ga && vt) Object.assign(N, { golesRojo: gr[1], golesAzul: ga[1], tiempo: vt[1] });  // para el marcador de los clips
     const exp = js.match(/([\w$]+)\(\)\{return JSON\.stringify\(this\.([\w$]+)\(\)\)\}\2\(\)\{if\(!this\.[\w$]+\)throw/);
     if (exp) N.exportar = exp[1];  // para guardar el mapa de la sala
     return `(${capaSala})(${JSON.stringify(N)},${JSON.stringify(CAPA_BASE)});\n${js}`;

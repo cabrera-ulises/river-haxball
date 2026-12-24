@@ -449,7 +449,7 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
         <button data-vp="todos" role="tab">Todos<b id="cuentaTodos"></b></button>
       </div>
       <span class="espacio"></span>
-      <span class="nota"><kbd data-tecla="clip">F9</kbd> en un partido guarda los últimos 30 s</span>
+      <span class="nota"><kbd data-tecla="clip">F9</kbd> en un partido guarda los últimos <span data-clip-seg>30</span> s</span>
       <button class="btn" id="visorCarpeta">Abrir carpeta</button>
       <button class="cerrar-visor" id="visorCerrar" title="Cerrar (Esc)" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </header>
@@ -478,7 +478,7 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
     <ul class="pasos">
       <li><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0115 0"/></svg><span><b>Armá tu perfil</b><small>Nick, avatar, bandera y foto. Si tenés más de un nick, cambiás con un clic.</small></span></li>
       <li><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span><b>Elegí una sala</b><small>Arriba de la lista filtrás por las salas 24/7, la modalidad (futsal, real…) y el formato (x3, x4…).</small></span></li>
-      <li><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg><span><b>Guardá tus jugadas</b><small>En un partido tocá <kbd data-tecla="clip">F9</kbd> y se guardan los últimos 30 segundos. Los ves en Clips.</small></span></li>
+      <li><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg><span><b>Guardá tus jugadas</b><small>En un partido tocá <kbd data-tecla="clip">F9</kbd> y se guardan los últimos <span data-clip-seg>30</span> segundos. Los ves en Clips.</small></span></li>
     </ul>
     <div class="fila-btns">
       <button class="btn rojo" id="bienPerfil">Armar mi perfil</button>
@@ -899,11 +899,19 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
       <div class="cat" data-cat="clips" data-sub="Guardá las jugadas con una tecla.">
         <h3>Clips</h3>
       <div class="tarjeta" style="padding:4px 16px">
-        <label class="opcion"><span class="txt"><b>Guardar clips</b><small>Guarda los últimos 30 segundos de la cancha en un MP4 (Documentos\River Haxball\Clips). Usa un poco de procesador mientras estás en una sala.</small></span>
+        <label class="opcion"><span class="txt"><b>Guardar clips</b><small>Guarda los últimos segundos de la cancha en un MP4 (Documentos\River Haxball\Clips). Usa un poco de procesador mientras estás en una sala.</small></span>
           <span class="switch"><input type="checkbox" id="optClips"><span></span></span></label>
+        <div class="opcion-col"><span class="txt"><b>Cuánto dura</b></span>
+          <div class="elegir clip-ops" id="clipSeg" role="group" aria-label="Cuánto dura"><button class="chip" data-v="15">15 s</button><button class="chip" data-v="30">30 s</button><button class="chip" data-v="45">45 s</button><button class="chip" data-v="60">1 minuto</button></div></div>
+        <div class="opcion-col"><span class="txt"><b>Calidad</b><small>El video se arma después de apretar la tecla. Con más calidad o más duración tarda más, pesa más y exige más a la PC mientras se arma: si te tira lag, usá 720p.</small></span>
+          <div class="elegir clip-ops" id="clipCalidad" role="group" aria-label="Calidad"><button class="chip" data-v="720">720p</button><button class="chip" data-v="1080">1080p</button><button class="chip" data-v="1080x60">1080p a 60 FPS</button></div></div>
+        <label class="opcion"><span class="txt"><b>Marcador en el video</b><small>Los goles y el reloj arriba, con los nombres y camisetas que hayas elegido.</small></span>
+          <span class="switch"><input type="checkbox" id="optClipMarcador"><span></span></span></label>
+        <div class="opcion-col"><span class="txt"><b>Clip automático en cada gol</b><small>Guarda solo 11 segundos con la jugada y el festejo.</small></span>
+          <div class="elegir clip-ops" id="clipGol" role="group" aria-label="Clip automático en cada gol"><button class="chip" data-v="no">No</button><button class="chip" data-v="nuestros">Los de mi equipo</button><button class="chip" data-v="todos">Todos</button></div></div>
       </div>
       <div class="fila-btns" style="margin-top:12px"><button class="btn rojo" id="ajVerClips">Ver mis clips</button><button class="btn" id="ajCarpetaClips">Abrir carpeta</button></div>
-      <p class="nota" style="margin-top:8px">En un partido, tocá <kbd data-tecla="clip">F9</kbd>: se guardan los últimos 30 segundos.</p>
+      <p class="nota" style="margin-top:8px">En un partido, tocá <kbd data-tecla="clip">F9</kbd>: se guardan los últimos <span data-clip-seg>30</span> segundos.</p>
       </div>
       <div class="cat" data-cat="discord" data-sub="Lo que ve la gente en tu perfil de Discord.">
         <h3>Actividad</h3>
@@ -1238,6 +1246,7 @@ function pintarAjustes() {
   if (typeof pintarCapa === "function") pintarCapa();
   if (typeof pintarYo === "function") { pintarYo(); pintarCuentaDiscord(); }
   document.body.dataset.tema = aj.tema || "noche";
+  if (typeof clipVal !== "undefined") pintarClipsAj();
   if (typeof pintarTeclas === "function") pintarTeclas();
   if (typeof pintarColor === "function") { pintarColor(); pintarKits(); }
   document.querySelectorAll(".tema").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tema === (aj.tema || "noche"))));
@@ -1306,6 +1315,14 @@ $("optFestejo").onchange = (e) => guardar({ festejoGol: e.target.checked });
 $("optNick").onchange = (e) => guardar({ nickManual: e.target.value.trim() });
 document.querySelectorAll("#calidades .preset").forEach((b) => (b.onclick = () => guardar(CALIDADES[b.dataset.calidad])));
 $("optAvisos").onchange = (e) => guardar({ avisosPartido: e.target.checked });
+const clipVal = { clipSeg: () => String(aj.clipSeg || 30), clipCalidad: () => aj.clipCalidad || "720", clipGol: () => aj.clipGol || "no" };
+document.querySelectorAll(".clip-ops .chip").forEach((b) => (b.onclick = () => { const k = b.parentElement.id; guardar({ [k]: k === "clipSeg" ? Number(b.dataset.v) : b.dataset.v }); }));
+$("optClipMarcador").onchange = (e) => guardar({ clipMarcador: e.target.checked });
+function pintarClipsAj() {
+  const no = aj.clips === false; $("optClipMarcador").checked = aj.clipMarcador !== false; $("optClipMarcador").disabled = no;
+  document.querySelectorAll(".clip-ops .chip").forEach((b) => { b.setAttribute("aria-pressed", String(b.dataset.v === clipVal[b.parentElement.id]())); b.disabled = no; });
+  document.querySelectorAll("[data-clip-seg]").forEach((x) => { x.textContent = clipVal.clipSeg(); });
+}
 $("optClips").onchange = (e) => guardar({ clips: e.target.checked });
 $("verClips").onclick = () => abrirVisor();
 $("optArranque").onchange = (e) => guardar({ arrancarConWindows: e.target.checked });
@@ -1587,7 +1604,7 @@ async function pintarVisor() {
   const lista = pestanaVisor === "recientes" ? recientes : clipsCache;
   if (!lista.length) {
     $("visorCuerpo").innerHTML = `<div class="visor-vacio"><div><b>${clipsCache.length ? "Nada en las últimas 24 horas" : "Todavía no tenés clips"}</b>
-      Durante un partido apretá <kbd data-tecla="clip">F9</kbd> y se guardan los últimos 30 segundos.${clipsCache.length ? "<br>Los de antes están en «Todos»." : ""}</div></div>`;
+      Durante un partido apretá <kbd data-tecla="clip">F9</kbd> y se guardan los últimos <span data-clip-seg>30</span> segundos.${clipsCache.length ? "<br>Los de antes están en «Todos»." : ""}</div></div>`;
     return;
   }
   $("visorCuerpo").innerHTML = lista.map((c) => `<article class="clip" data-clip="${esc(c.nombre)}">

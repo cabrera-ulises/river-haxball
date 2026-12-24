@@ -6,7 +6,7 @@
 
 const CAPA_BASE = { toque: "no", toquePos: "arriba", estela: false, halo: false, haloColor: "#ffffff", haloTam: 25,
                     mini: false, miniPos: "abajo-der", miniTam: 220, miniOpacidad: 0.75, lineas: 3, borde: 2, flechas: 1, lado: "no", falseo: false,
-                    fps: 0, graba: false, conexion: "auto", camisetas: null };  // fps 0 = a la par del monitor, 5000 = sin límite · graba = guardar los últimos segundos (clips y repetición)
+                    fps: 0, graba: false, conexion: "auto", camisetas: null, clipSeg: 30 };  // fps 0 = a la par del monitor, 5000 = sin límite · graba = guardar los últimos segundos (clips y repetición)
 
 function capaSala(N, BASE) {
   "use strict";
@@ -252,7 +252,8 @@ function capaSala(N, BASE) {
   // Grabar video todo el tiempo es lo que más pesaba (en una PC sin codificador en la placa lo comprime el procesador).
   // Acá se guardan sólo las posiciones de cada cuadro y, cada medio segundo, cómo está armada la sala (colores, camisetas,
   // zoom). El video se dibuja recién cuando hace falta, con el mismo dibujador de Haxball y la misma cámara.
-  const SEGUNDOS = 31, CADA = 1000 / 60 - 1.5;
+  let SEGUNDOS = 38;  // lo que dura un clip y un poco más (el del gol se arma cuando termina la repetición)
+  const CADA = 1000 / 60 - 1.5;
   let cuadros = [], molde = null, aparte = null, dibujandoAparte = false, vueltaAparte = false, principal = null, armando = false;
 
   const conProto = (o, cambios) => Object.assign(Object.create(Object.getPrototypeOf(o)), o, cambios);
@@ -281,11 +282,12 @@ function capaSala(N, BASE) {
     if (!molde || t - molde.t > 500 || molde.discos.length !== discos.length || molde.jugadores.length !== jugs.length ||
         molde.activos.length !== activos || molde.estadio !== juego[N.estadio] || molde.h !== lienzo.height || molde.w !== lienzo.width ||
         molde.vuelta !== dadoVuelta || molde.zoom !== dib[N.zoom] || molde.alto !== dib[N.alto]) molde = armarMolde(s, dib);
-    const d = new Float32Array(2 + discos.length * 2 + activos * 3);
+    const d = new Float32Array(2 + discos.length * 2 + activos * 3 + 3);
     let i = 0;
     d[i++] = dib[N.camara].x; d[i++] = dib[N.camara].y;
     for (const x of discos) { const p = x[N.pos]; d[i++] = p.x; d[i++] = p.y; }
     for (const j of jugs) if (j[N.disco]) { d[i++] = j[N.patea] ? 1 : 0; d[i++] = j[N.espera1]; d[i++] = j[N.espera2]; }
+    d[i++] = juego[N.golesRojo] | 0; d[i++] = juego[N.golesAzul] | 0; d[i++] = juego[N.tiempo] | 0;
     cuadros.push({ t, molde, d });
     if (cuadros.length > SEGUNDOS * 75) cuadros.splice(0, cuadros.length - SEGUNDOS * 60);  // se tiran de a muchos: cuesta menos
   }
@@ -306,9 +308,9 @@ function capaSala(N, BASE) {
     return l;
   }
   // los cuadros de los últimos `seg` segundos, a `fps` parejos
-  function elegir(seg, fps) {
+  function elegir(seg, fps, antes = 0) {
     if (!cuadros.length) return [];
-    const fin = cuadros[cuadros.length - 1].t, ini = Math.max(cuadros[0].t, fin - seg * 1000), out = [];
+    const fin = cuadros[cuadros.length - 1].t - antes * 1000, ini = Math.max(cuadros[0].t, fin - seg * 1000), out = [];
     let k = 0;
     for (let t = ini; t <= fin; t += 1000 / fps) {
       while (k < cuadros.length - 1 && cuadros[k + 1].t <= t) k++;
@@ -319,17 +321,42 @@ function capaSala(N, BASE) {
   const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // arma el clip: de a un cuadro cada tanto, para que el partido siga sin tirones mientras tanto
-  async function clip(seg, fps) {
+  // el marcador arriba del video, con tus nombres y camisetas (en la sala es parte de la página, no de la cancha)
+  function pintarMarcador(g, w, d) {
+    const [r, a, t] = d.slice(-3), vuelta = kits && kits.para === "mio" && miEquipo === 2, e = w / 1280;
+    const nombre = (x) => String(x || "").slice(0, 14), noms = [nombre(aj.marRojo), nombre(aj.marAzul)], ks = kits ? [kits.rojo, kits.azul] : null;
+    if (vuelta) { noms.reverse(); if (ks) ks.reverse(); }
+    if (kits && kits.para === "mio" && !miEquipo) ks.length = 0;
+    const cols = [0, 1].map((i) => (ks && ks[i] ? ks[i][N.kitColores].map(color) : [i ? "#5689e5" : "#e56e56"]));
+    const partes = [[noms[0], 20], [cols[0]], [String(r), 27], ["-", 22], [String(a), 27], [cols[1]], [noms[1], 20], [`${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`, 20]].filter((p) => p[0].length);
+    g.save(); g.scale(e, e); g.textBaseline = "middle"; g.textAlign = "left";
+    const fuente = (n) => { g.font = `800 ${n + 3}px "River Barlow","Barlow Condensed",Arial,sans-serif`; }, ancho = (p) => { if (p.length < 2) return 18; fuente(p[1]); return g.measureText(p[0]).width; };
+    const AIRE = 12, total = partes.reduce((x, p) => x + ancho(p) + AIRE, 28);
+    let x = 640 - total / 2;
+    g.fillStyle = "rgba(11,11,11,.86)"; g.beginPath(); g.roundRect(x, -12, total, 54, 12); g.fill(); x += 20;
+    for (const p of partes) {
+      const n = ancho(p);
+      if (p.length < 2) { p[0].forEach((c, i) => { g.fillStyle = c; g.fillRect(x + (i * 18) / p[0].length, 12, 18 / p[0].length + 0.4, 18); }); }
+      else { g.fillStyle = "#f4f4f5"; g.fillText(p[0], x, 22); }
+      x += n + AIRE;
+    }
+    g.restore();
+  }
+  // op: alto (720 o 1080), marcador (sí/no), antes (que termine hace tantos segundos)
+  async function clip(seg, fps, op = {}) {
     if (armando) return { ocupado: true };
-    const lista = elegir(seg, fps);
+    const lista = elegir(seg, fps, op.antes || 0);
     if (lista.length < fps) return null;
     armando = true;
     let codificador = null;
     try {
-      const m = lista[lista.length - 1].molde, k = Math.min(1, 1280 / m.w, 720 / m.h);
+      const m = lista[lista.length - 1].molde, grande = op.alto === 1080;
+      // en 1080 se dibuja de nuevo a ese tamaño aunque tu ventana sea más chica: queda nítido
+      const k = grande ? Math.min(1920 / m.w, 1080 / m.h) : Math.min(1, 1280 / m.w, 720 / m.h);
       const w = Math.max(2, Math.round(m.w * k) & ~1), h = Math.max(2, Math.round(m.h * k) & ~1);
-      const pedazos = [];
-      let descripcion = null, error = null;
+      const pedazos = [], codec = grande && fps > 30 ? "avc1.4d002a" : "avc1.4d0028";
+      let descripcion = null, error = null, mezcla = null;
+      if (op.marcador && N.golesRojo) { mezcla = document.createElement("canvas"); mezcla.width = w; mezcla.height = h; try { await document.fonts.load('800 20px "River Barlow"'); } catch { /* va con otra letra */ } }
       codificador = new VideoEncoder({
         output: (p, meta) => {
           if (meta?.decoderConfig?.description) descripcion = new Uint8Array(meta.decoderConfig.description).slice();
@@ -337,9 +364,11 @@ function capaSala(N, BASE) {
           pedazos.push({ datos, tipo: p.type, ts: p.timestamp, dur: Math.round(1e6 / fps) });
         },
         error: (e) => { error = e; } });
-      codificador.configure({ codec: "avc1.4d0028", width: w, height: h, bitrate: 5e6, framerate: fps, avc: { format: "avc" } });
+      codificador.configure({ codec, width: w, height: h, bitrate: grande ? (fps > 30 ? 14e6 : 9e6) : 5e6, framerate: fps, avc: { format: "avc" } });
       for (let i = 0; i < lista.length && !error; i++) {
-        const cuadro = new VideoFrame(dibujarCuadro(lista[i], w, h), { timestamp: Math.round((i * 1e6) / fps) });
+        let dibujo = dibujarCuadro(lista[i], w, h);
+        if (mezcla) { const g = mezcla.getContext("2d"); g.drawImage(dibujo, 0, 0); pintarMarcador(g, w, lista[i].d); dibujo = mezcla; }
+        const cuadro = new VideoFrame(dibujo, { timestamp: Math.round((i * 1e6) / fps) });
         codificador.encode(cuadro, { keyFrame: i % fps === 0 });
         cuadro.close();
         await esperar(4);
@@ -347,7 +376,7 @@ function capaSala(N, BASE) {
       }
       if (error) throw error;
       await codificador.flush();
-      return descripcion && pedazos.length ? { ancho: w, alto: h, descripcion, pedazos } : null;
+      return descripcion && pedazos.length ? { ancho: w, alto: h, codec, descripcion, pedazos } : null;
     } finally {
       armando = false;
       try { if (codificador && codificador.state !== "closed") codificador.close(); } catch { /* ya estaba */ }
@@ -465,6 +494,7 @@ function capaSala(N, BASE) {
         haloTam: num(v.haloTam, 16, 60, 25), miniTam: num(v.miniTam, 120, 480, 220), miniOpacidad: num(v.miniOpacidad, 0.2, 1, 0.75),
         fps: v.fps ? num(v.fps, 60, 5000, 0) : 0, graba: v.graba === true, conexion: v.conexion === "ipv4" ? "ipv4" : "auto",
         lineas: num(v.lineas, 1, 8, 3), borde: num(v.borde, 0.5, 6, 2), flechas: num(v.flechas, 0.5, 3, 1) };
+      SEGUNDOS = num(v.clipSeg, 10, 60, 30) + 8;
       kits = armarKits(v.camisetas);
       if (aj.toque === "no") toque = null;
       fallas = 0;

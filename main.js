@@ -851,12 +851,13 @@ ipcMain.on("clip-datos", (e, clip) => {
     const { Muxer, ArrayBufferTarget } = require("mp4-muxer");
     const ancho = Number(clip.ancho) || 1280, alto = Number(clip.alto) || 720;
     const muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: "avc", width: ancho, height: alto }, fastStart: "in-memory" });
-    const pedazos = (clip.pedazos || []).filter((p) => p && p.datos instanceof Uint8Array).slice(0, 2000);
+    const codec = /^avc1\.[0-9a-f]{6}$/i.test(clip.codec || "") ? clip.codec : "avc1.4d0028";
+    const pedazos = (clip.pedazos || []).filter((p) => p && p.datos instanceof Uint8Array).slice(0, 4000);
     pedazos.forEach((p, i) => muxer.addVideoChunkRaw(p.datos, p.tipo === "key" ? "key" : "delta", Number(p.ts) || 0, Number(p.dur) || 33333,
-      i === 0 ? { decoderConfig: { codec: "avc1.4d0028", codedWidth: ancho, codedHeight: alto, description: clip.descripcion } } : undefined));
+      i === 0 ? { decoderConfig: { codec, codedWidth: ancho, codedHeight: alto, description: clip.descripcion } } : undefined));
     muxer.finalize();
     fs.mkdirSync(carpetaClips(), { recursive: true });
-    const archivo = path.join(carpetaClips(), `River-${fechaRec()}${String(new Date().getSeconds()).padStart(2, "0")}.mp4`);
+    const archivo = path.join(carpetaClips(), `River-${fechaRec()}${String(new Date().getSeconds()).padStart(2, "0")}${clip.gol ? "-gol" : ""}.mp4`);
     fs.writeFileSync(archivo, Buffer.from(muxer.target.buffer));
     segundos = pedazos.length ? Math.round((pedazos[pedazos.length - 1].ts + pedazos[pedazos.length - 1].dur) / 1e6) : 0;
     ok = true;

@@ -3,10 +3,12 @@
 (function (raiz) {
   "use strict";
   const ACCIONES = [
-    ["clip", "F9", "Guardar un clip", "Los últimos 30 segundos."],
+    ["clip", "F9", "Guardar un clip", "Cuánto dura se elige en Clips."],
     ["completa", "F11", "Pantalla completa", ""],
     ["pausar", "KeyP", "Pausar o seguir", "Sólo si sos admin de la sala."],
     ["chat", "", "Escribir en el chat", "Además de Enter y Tab, que son las de Haxball."],
+    ["subir", "PageUp", "Subir el volumen", "Dejala apretada para subir más."],
+    ["bajar", "PageDown", "Bajar el volumen", "También con la ruedita sobre el parlante, arriba a la derecha."],
     ["mudo", "", "Silenciar o volver a oír", "Todo el sonido de Haxball."],
     ["minimapa", "", "Mostrar u ocultar el minimapa", ""],
     ["ping", "", "Mandar mi ping al chat", "Ping, máximo, FPS y paquetes perdidos. También con doble clic en el gráfico."],
