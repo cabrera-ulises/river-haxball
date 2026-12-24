@@ -7,13 +7,13 @@ let ajustes = { marcarVos: true, nickManual: "", festejoGol: true, fuegosBienven
                 silenciados: [], atajosChat: [], clips: true, escala: 1 };
 try { ajustes = ipcRenderer.sendSync("ajustes-ya") || ajustes; } catch { /* se piden de nuevo abajo */ }
 ipcRenderer.invoke("ajustes").then((a) => { ajustes = a; revisar(); }).catch(() => {});
-ipcRenderer.on("ajustes", (e, a) => { ajustes = a; ponerCapa(); ponerEscala(); ponerTema(); setTimeout(() => pedirFotos(true), 300); limpiarVos(); mostrarSilenciados(); revisar(); });
+ipcRenderer.on("ajustes", (e, a) => { ajustes = a; ponerCapa(); ponerEscala(); ponerTema(); ponerMarcador(); setTimeout(() => pedirFotos(true), 300); limpiarVos(); mostrarSilenciados(); revisar(); });
 
 // ---------- la capa de River en la cancha (capa_sala.js): sus ajustes ----------
 // Se dejan antes de que Haxball cargue; si ya está jugando, los toma en el momento.
 function ponerCapa() {
   try {
-    const capa = { ...(ajustes.capa || {}), fps: Number(ajustes.fps) || 0, conexion: ajustes.conexion || "auto", graba: ajustes.clips !== false || ajustes.repeticionGol !== false };
+    const capa = { ...(ajustes.capa || {}), fps: Number(ajustes.fps) || 0, conexion: ajustes.conexion || "auto", camisetas: ajustes.kits || null, graba: ajustes.clips !== false || ajustes.repeticionGol !== false };
     webFrame.executeJavaScript(`window.__riverCapa=${JSON.stringify(capa)};window.__RC&&window.__RC.ajustar(window.__riverCapa);0`).catch(() => {});
   } catch { /* el marco se está cerrando */ }
 }
@@ -125,7 +125,7 @@ const SALAS_CSS = `
   border:1px solid var(--rv-linea)!important;border-radius:9px;color:var(--rv-blanco);font:13px var(--rv-letra);outline:none}
 .rv-pegar input:focus{border-color:var(--rv-rojo)!important}
 .rv-pegar input::placeholder{color:var(--rv-gris2)}
-.rv-pegar button{height:38px;padding:0 14px;border:0;border-radius:9px;background:var(--rv-rojo)!important;color:#fff;font:600 13px var(--rv-letra);cursor:pointer}
+.rv-pegar button{height:38px;padding:0 14px;border:0;border-radius:9px;background:var(--rv-rojo)!important;color:var(--rv-sobre);font:600 13px var(--rv-letra);cursor:pointer}
 .rv-pegar button:hover{background:var(--rv-rojo2)!important}
 
 .rv-barra{display:flex;flex-direction:column;gap:10px;margin-bottom:10px}
@@ -142,7 +142,7 @@ const SALAS_CSS = `
   background:var(--rv-tarjeta2)!important;color:var(--rv-gris);font:600 12.5px var(--rv-letra);border:1px solid transparent;white-space:nowrap}
 .rv-filtros>button:hover{background:var(--rv-hover)!important;color:var(--rv-blanco)}
 .rv-filtros>button::after{content:"";width:7px;height:7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:translateY(-2px) rotate(45deg);opacity:.7}
-.rv-filtros>button.activo{background:rgba(227,6,19,.16)!important;border-color:var(--rv-rojo);color:var(--rv-blanco)}
+.rv-filtros>button.activo{background:rgba(var(--rv-rojo-rgb),.16)!important;border-color:var(--rv-rojo);color:var(--rv-blanco)}
 .rv-filtros>button.activo b{color:#ff6b73;font-weight:700}
 .rv-filtros>button.rv-limpiar{background:none!important;color:var(--rv-gris2);padding:0 6px}
 .rv-raya{width:1px;height:22px;background:var(--rv-linea);margin:0 4px}
@@ -154,7 +154,7 @@ const SALAS_CSS = `
 .rv-menu button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;height:34px;padding:0 10px;
   border-radius:8px!important;color:var(--rv-blanco);font:500 13px var(--rv-letra);background:none!important}
 .rv-menu button:hover{background:var(--rv-tarjeta2)!important}
-.rv-menu button[aria-pressed=true]{background:rgba(227,6,19,.18)!important}
+.rv-menu button[aria-pressed=true]{background:rgba(var(--rv-rojo-rgb),.18)!important}
 .rv-menu button span{flex:1}
 .rv-menu button small{color:var(--rv-gris2);font-size:12px;font-variant-numeric:tabular-nums}
 .rv-menu button[aria-pressed=true] small{color:#ff6b73}
@@ -204,20 +204,20 @@ tr:not(.rv-clave) td[data-hook=pass]::before{content:"·";font-size:16px;color:v
 .rv-acciones button,.rv-boton{all:unset;box-sizing:border-box;cursor:pointer;height:36px;padding:0 14px;border-radius:9px!important;display:inline-flex;
   align-items:center;justify-content:center;gap:7px;background:var(--rv-tarjeta2)!important;color:var(--rv-blanco);font:600 13px var(--rv-letra)}
 .rv-acciones button:hover,.rv-boton:hover{background:var(--rv-hover)!important}
-.rv-acciones .rv-rojo,.rv-boton.rv-rojo{background:var(--rv-rojo)!important;color:#fff;flex:1}
+.rv-acciones .rv-rojo,.rv-boton.rv-rojo{background:var(--rv-rojo)!important;color:var(--rv-sobre);flex:1}
 .rv-acciones .rv-rojo:hover,.rv-boton.rv-rojo:hover{background:var(--rv-rojo2)!important}
 .rv-acciones .rv-fav-btn.activo{color:var(--rv-rojo)}
 .rv-proximo{display:flex;flex-direction:column;gap:3px;padding:12px;border-radius:10px;background:var(--rv-tarjeta);margin-bottom:12px}
 .rv-proximo .rv-vs{font:800 22px/1.1 var(--rv-titulo);letter-spacing:.3px}
 .rv-proximo .rv-cuando{font-size:13px;color:var(--rv-blanco)}
 .rv-proximo .rv-que{font-size:12px;color:var(--rv-gris)}
-.rv-proximo .rv-falta{align-self:flex-start;margin-top:4px;padding:2px 8px;border-radius:10px;background:rgba(227,6,19,.18);color:#ff6b73;font-size:11.5px;font-weight:600}
+.rv-proximo .rv-falta{align-self:flex-start;margin-top:4px;padding:2px 8px;border-radius:10px;background:rgba(var(--rv-rojo-rgb),.18);color:#ff6b73;font-size:11.5px;font-weight:600}
 .rv-subtitulo{margin:0 0 6px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--rv-gris2)}
 .rv-resultados{display:flex;flex-direction:column;gap:4px;margin:0;padding:0;list-style:none}
 .rv-resultados li{display:flex;align-items:center;gap:10px;font-size:13px;padding:5px 0;border-bottom:1px solid var(--rv-tarjeta2)}
 .rv-resultados li:last-child{border-bottom:0}
 .rv-letra{width:20px;height:20px;border-radius:5px;display:grid;place-items:center;font:800 11px var(--rv-letra);color:#fff;flex:none}
-.rv-letra.G{background:var(--rv-verde)}.rv-letra.E{background:#5b5d66}.rv-letra.P{background:var(--rv-rojo)}
+.rv-letra.G{background:var(--rv-verde)}.rv-letra.E{background:#5b5d66}.rv-letra.P{background:var(--rv-rojo);color:var(--rv-sobre)}
 .rv-resultados .rv-score{font-weight:700;font-variant-numeric:tabular-nums}
 .rv-resultados .rv-rival{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--rv-gris)}
 .rv-record{margin-top:10px;font-size:12px;color:var(--rv-gris)}
@@ -244,7 +244,7 @@ tr:not(.rv-clave) td[data-hook=pass]::before{content:"·";font-size:16px;color:v
 .roomlist-view .filters .bool::before{order:2;font:13px var(--rv-letra);color:var(--rv-blanco)}
 .roomlist-view .filters .bool i{order:1;width:15px;height:15px;box-sizing:border-box;border-radius:4px;display:grid!important;place-items:center;
   font-size:10px!important;line-height:1!important;margin:0!important;border:1.5px solid var(--rv-gris2)}
-.roomlist-view .filters .bool i.icon-ok{background:var(--rv-rojo);border-color:var(--rv-rojo);color:#fff}
+.roomlist-view .filters .bool i.icon-ok{background:var(--rv-rojo);border-color:var(--rv-rojo);color:var(--rv-sobre)}
 .roomlist-view .filters .bool i.icon-cancel{color:transparent}
 .roomlist-view .filters .bool i::before{margin:0!important;width:auto!important}
 .roomlist-view .filters [data-hook=fil-pass]::before{content:"Con clave"}
@@ -717,7 +717,7 @@ const SALA_CSS = `
 .room-view>.container>.header-btns{top:24px!important;right:22px!important;gap:8px;display:flex}
 .room-view>.container>.header-btns button{height:34px;padding:0 13px!important;font:600 12.5px var(--rv-letra)!important;letter-spacing:.3px;margin:0!important}
 .room-view>.container>.header-btns [data-hook=leave-btn]{background:transparent!important;box-shadow:inset 0 0 0 1px var(--rv-rojo);color:#ff5a63!important}
-.room-view>.container>.header-btns [data-hook=leave-btn]:hover{background:rgba(227,6,19,.15)!important}
+.room-view>.container>.header-btns [data-hook=leave-btn]:hover{background:rgba(var(--rv-rojo-rgb),.15)!important}
 .room-view>.container>.teams{margin-top:16px!important;gap:10px}
 .room-view>.container>.teams>.player-list-view{flex:1 1 0!important;width:auto!important;min-width:0}
 .room-view .player-list-view>.buttons{display:flex;gap:4px;margin-bottom:6px}
@@ -733,7 +733,7 @@ const SALA_CSS = `
   background:var(--rv-tarjeta);box-shadow:inset 3px 0 0 #5b5d66;box-sizing:border-box}
 .room-view .t-red .player-list-item{box-shadow:inset 3px 0 0 #e56e56}
 .room-view .t-blue .player-list-item{box-shadow:inset 3px 0 0 #5689e5}
-.room-view .player-list-item.river-yo{background:rgba(227,6,19,.12)}
+.room-view .player-list-item.river-yo{background:rgba(var(--rv-rojo-rgb),.12)}
 .room-view .player-list-item [data-hook=name]{flex:1;min-width:0;font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rv-foto-jug{width:22px;height:22px;border-radius:50%;object-fit:cover;flex:none;margin-left:-2px}
 .room-view .player-list-item.admin [data-hook=name]::after{content:" ★";color:var(--rv-ambar);font-size:11px}
@@ -787,7 +787,7 @@ html:not([data-rv-limites=tarjetas]) .room-view>.container>.settings .lbl{color:
 /* pantalla de inicio (elegir nick) */
 .choose-nickname-view>img{display:none!important}
 .rv-inicio{display:flex;flex-direction:column;align-items:center;text-align:center;margin-bottom:22px;font-family:var(--rv-letra)}
-.rv-inicio img{width:92px;height:92px;filter:drop-shadow(0 12px 28px rgba(227,6,19,.35))}
+.rv-inicio img{width:92px;height:92px;filter:drop-shadow(0 12px 28px rgba(var(--rv-rojo-rgb),.35))}
 .rv-inicio h2{margin:12px 0 0;font:800 64px/.95 var(--rv-titulo);letter-spacing:.5px;color:var(--rv-blanco)}
 .rv-inicio h2 span{color:var(--rv-rojo)}
 .rv-inicio p{margin:10px 0 0;color:var(--rv-gris);font-size:15px}
@@ -809,7 +809,7 @@ html:not([data-rv-limites=tarjetas]) .room-view>.container>.settings .lbl{color:
 .rv-inicio-proximo{margin-top:22px;display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:12px;background:rgba(18,18,20,.85);
   border:1px solid var(--rv-linea);font:13px var(--rv-letra);color:var(--rv-gris)}
 .rv-inicio-proximo b{color:var(--rv-blanco);font:800 17px var(--rv-titulo);letter-spacing:.3px}
-.rv-inicio-proximo span.rv-falta{padding:1px 8px;border-radius:9px;background:var(--rv-rojo);color:#fff;font-weight:600;font-size:12px}
+.rv-inicio-proximo span.rv-falta{padding:1px 8px;border-radius:9px;background:var(--rv-rojo);color:var(--rv-sobre);font-weight:600;font-size:12px}
 `;
 
 const TEXTOS_SALA = [
@@ -832,7 +832,7 @@ const SALA_CSS_2 = `
 .room-view>.container>.teams>.tools [data-hook=lock-btn]{box-shadow:inset 0 0 0 1px var(--rv-ambar);color:var(--rv-ambar)!important}
 .room-view>.container>.teams>.spacer{display:none!important}
 .room-view>.container>.teams{margin-top:26px!important}
-.room-view>.container>.controls [data-hook=pause-btn]{background:var(--rv-rojo)!important;color:#fff!important;min-width:150px}
+.room-view>.container>.controls [data-hook=pause-btn]{background:var(--rv-rojo)!important;color:var(--rv-sobre)!important;min-width:150px}
 /* Shift: dar admin, kick y ban al lado de cada jugador */
 .rv-acciones{display:none;gap:4px;margin-left:4px}
 html.rv-shift .room-view .player-list-item .rv-acciones{display:flex}
@@ -841,7 +841,7 @@ html.rv-shift .room-view .player-list-item [data-hook=ping]{display:none!importa
   background:var(--rv-tarjeta2)!important;box-shadow:inset 0 0 0 1px var(--rv-linea);color:var(--rv-gris)!important;min-width:0!important}
 .rv-acciones button:hover{filter:brightness(1.3)}
 .rv-acciones .rv-admin{color:var(--rv-ambar)!important;box-shadow:inset 0 0 0 1px rgba(240,178,50,.5)}
-.rv-acciones .rv-kick,.rv-acciones .rv-ban{color:#ff5a63!important;box-shadow:inset 0 0 0 1px rgba(227,6,19,.5)}
+.rv-acciones .rv-kick,.rv-acciones .rv-ban{color:#ff5a63!important;box-shadow:inset 0 0 0 1px rgba(var(--rv-rojo-rgb),.5)}
 html.rv-auto [data-hook=popups]{opacity:0!important}
 /* salir: la casilla de no volver a preguntar */
 .rv-no-preguntar{display:flex;align-items:center;gap:8px;margin:10px 0 0;font:13px var(--rv-letra);color:var(--rv-gris);cursor:pointer}
@@ -864,8 +864,8 @@ html.rv-auto [data-hook=popups]{opacity:0!important}
 .rv-repe{position:fixed;top:58px;right:12px;z-index:29;width:400px;border-radius:10px;overflow:hidden;background:#000;
   box-shadow:0 10px 30px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.12);animation:rv-repe-entra .25s ease-out}
 .rv-repe canvas{display:block;width:100%;height:auto}
-.rv-repe b{position:absolute;left:10px;top:8px;padding:3px 10px;background:var(--rv-rojo);color:#fff;font:800 13px var(--rv-titulo);letter-spacing:.5px;transform:skewX(-12deg)}
-.rv-repe i{position:absolute;left:0;bottom:0;height:3px;background:var(--rv-rojo)}
+.rv-repe b{position:absolute;left:10px;top:8px;padding:3px 10px;background:var(--rv-rojo);color:var(--rv-sobre);font:800 13px var(--rv-titulo);letter-spacing:.5px;transform:skewX(-12deg)}
+.rv-repe i{position:absolute;left:0;bottom:0;height:3px;background:var(--rv-rojo);color:var(--rv-sobre)}
 .rv-repe.sale{animation:rv-repe-sale .3s ease-in forwards}
 @keyframes rv-repe-entra{from{opacity:0;transform:translateY(-8px)}}
 @keyframes rv-repe-sale{to{opacity:0;transform:translateY(-8px)}}
@@ -1077,7 +1077,7 @@ try {
 // Sólo CSS (colores, bordes, letras): no se mueve ni se tapa nada, así que todo se clickea igual que siempre.
 // También saca la barra de arriba de la página (HaxBall / News / Play / About / Community).
 const TEMA_RIVER = `:root{--rv-negro:#0b0b0b;--rv-fondo:#121214;--rv-tarjeta:#19191c;--rv-tarjeta2:#222226;--rv-hover:#2c2c31;--rv-linea:#2a2a2f;
-  --rv-rojo:#e30613;--rv-rojo2:#b8050f;--rv-blanco:#f4f4f5;--rv-gris:#9b9ea6;--rv-gris2:#6b6e76;--rv-verde:#23a559;--rv-ambar:#f0b232;
+  --rv-rojo:#e30613;--rv-rojo2:#b8050f;--rv-rojo-rgb:227,6,19;--rv-sobre:#fff;--rv-blanco:#f4f4f5;--rv-gris:#9b9ea6;--rv-gris2:#6b6e76;--rv-verde:#23a559;--rv-ambar:#f0b232;
   --rv-letra:"Segoe UI",system-ui,-apple-system,sans-serif;--rv-titulo:"River Barlow","Segoe UI",sans-serif}
 html[data-river-tema=carbon]{--rv-negro:#1a1b1f;--rv-fondo:#202126;--rv-tarjeta:#2a2b31;--rv-tarjeta2:#34353c;--rv-hover:#3d3e46;--rv-linea:#3b3c44}
 html[data-river-tema=noche],html[data-river-tema=rojo]{--rv-negro:#0b0b0b;--rv-fondo:#121214;--rv-tarjeta:#19191c;--rv-tarjeta2:#222226;--rv-hover:#2c2c31;--rv-linea:#2a2a2f}
@@ -1090,13 +1090,13 @@ body{color:var(--rv-blanco)!important;font-family:var(--rv-letra)!important}
 html{--rv-riel:0px}
 body{background:
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 700' fill='none' stroke='%23fff' stroke-opacity='.05' stroke-width='3'%3E%3Crect x='20' y='20' width='1160' height='660' rx='8'/%3E%3Cline x1='600' y1='20' x2='600' y2='680'/%3E%3Ccircle cx='600' cy='350' r='100'/%3E%3Ccircle cx='600' cy='350' r='5' fill='%23fff' fill-opacity='.08'/%3E%3Crect x='20' y='180' width='180' height='340'/%3E%3Crect x='1000' y='180' width='180' height='340'/%3E%3Crect x='20' y='275' width='64' height='150'/%3E%3Crect x='1116' y='275' width='64' height='150'/%3E%3Cpath d='M200 290a75 75 0 0 1 0 120M1000 290a75 75 0 0 0 0 120'/%3E%3C/svg%3E") calc(50% - var(--rv-riel) / 2) 50% / min(88vw,150vh) auto no-repeat fixed,
-  linear-gradient(118deg,transparent 0 44%,rgba(227,6,19,.12) 44% 56%,transparent 56%)
+  linear-gradient(118deg,transparent 0 44%,rgba(var(--rv-rojo-rgb),.12) 44% 56%,transparent 56%)
     calc(var(--rv-riel) / -2) 0 / calc(100% + var(--rv-riel)) 100% no-repeat fixed,
   radial-gradient(ellipse at calc(50% - var(--rv-riel) / 2) 42%,#1b1b1f 0,var(--rv-negro) 72%) fixed!important}
 body>div>[class$="-view"]:not(.game-view){padding-right:var(--rv-riel)!important;box-sizing:border-box!important}
 /* el logo de HaxBall de la pantalla del nick viene corrido 20px a la derecha: al medio */
 .choose-nickname-view>img{left:0!important}
-::selection{background:var(--rv-rojo);color:#fff}
+::selection{background:var(--rv-rojo);color:var(--rv-sobre)}
 
 /* ---------- cuadros (lista de salas, sala, crear sala, ajustes, elegir cancha, etc.) ---------- */
 .dialog,.room-view>.container{background:var(--rv-fondo)!important;border-radius:14px!important;border:1px solid #000!important;
@@ -1124,14 +1124,14 @@ html[data-river-tema=rojo] .dialog,html[data-river-tema=rojo] .room-view>.contai
 /* lo principal, en rojo: entrar, crear, OK, empezar el partido */
 .dialog button[data-hook=join],.dialog button[data-hook=ok],.dialog button[data-hook=play],.create-room-view button[data-hook=create],
 .pick-stadium-view button[data-hook=pick],.kick-player-view button[data-hook=kick],
-.connecting-view button,.disconnected-view button[data-hook=ok]{background:var(--rv-rojo)!important;font-weight:600}
+.connecting-view button,.disconnected-view button[data-hook=ok]{background:var(--rv-rojo)!important;font-weight:600;color:var(--rv-sobre)}
 .dialog button[data-hook=join]:hover,.dialog button[data-hook=ok]:hover,.create-room-view button[data-hook=create]:hover,
 .pick-stadium-view button[data-hook=pick]:hover,.kick-player-view button[data-hook=kick]:hover,
 .dialog button[data-hook=play]:hover,.connecting-view button:hover{background:var(--rv-rojo2)!important}
 .dialog button[data-hook=join]:disabled{background:var(--rv-tarjeta2)!important}
 .room-view button[data-hook=start-btn]{background:var(--rv-verde)!important;font-weight:600}
 .room-view button[data-hook=start-btn]:hover{background:#2bbf68!important}
-.room-view button[data-hook=stop-btn]{background:var(--rv-rojo)!important;font-weight:600}
+.room-view button[data-hook=stop-btn]{background:var(--rv-rojo)!important;font-weight:600;color:var(--rv-sobre)}
 .room-view button[data-hook=stop-btn]:hover{background:var(--rv-rojo2)!important}
 .room-view button[data-hook=start-btn]:disabled,.room-view button[data-hook=stop-btn]:disabled{background:var(--rv-tarjeta2)!important}
 .room-view>.container>.header-btns [data-hook=rec-btn] i{color:var(--rv-gris2)!important}
@@ -1151,7 +1151,7 @@ option{background:var(--rv-fondo)!important;color:var(--rv-blanco)}
 .roomlist-view .list table.header{background:var(--rv-fondo)!important;color:var(--rv-gris)}
 .roomlist-view .list .separator{background:var(--rv-linea)!important}
 .roomlist-view .list tbody tr:hover{background:var(--rv-tarjeta2)!important}
-.roomlist-view .list tbody tr.selected{background:rgba(227,6,19,.2)!important}
+.roomlist-view .list tbody tr.selected{background:rgba(var(--rv-rojo-rgb),.2)!important}
 .roomlist-view .list tbody tr.selected td:first-child{box-shadow:inset 3px 0 0 var(--rv-rojo)}
 .roomlist-view .list tbody tr.old{color:var(--rv-gris2)!important}
 .roomlist-view .list tbody .flashtag{background:var(--rv-rojo2)!important}
@@ -1170,11 +1170,11 @@ option{background:var(--rv-fondo)!important;color:var(--rv-blanco)}
 
 /* ---------- elegir cancha, ubicación, ajustes ---------- */
 .pick-stadium-view .list>.elem:hover,.change-location-view .list>.elem:hover{background:var(--rv-tarjeta2)!important}
-.pick-stadium-view .list>.elem.selected,.change-location-view .list>.elem.selected{background:rgba(227,6,19,.2)!important}
+.pick-stadium-view .list>.elem.selected,.change-location-view .list>.elem.selected{background:rgba(var(--rv-rojo-rgb),.2)!important}
 .pick-stadium-view .list>.elem.custom{color:var(--rv-ambar)!important}
 .pick-stadium-view .list,.change-location-view .list{background:var(--rv-negro);border-radius:10px}
 .settings-view .tabs button{background:var(--rv-tarjeta2)!important}
-.settings-view .tabs .selected{background:var(--rv-rojo)!important}
+.settings-view .tabs .selected{background:var(--rv-rojo)!important;color:var(--rv-sobre)}
 .settings-view .section .inputrow:nth-child(odd){background:var(--rv-tarjeta)!important}
 .settings-view .section .inputrow>:not(:first-child),.settings-view .section select{background:var(--rv-tarjeta2)!important;border-radius:8px!important;border:0!important}
 .settings-view .section .inputrow>:not(:first-child):hover,.settings-view .section select:hover{background:var(--rv-hover)!important}
@@ -1191,28 +1191,39 @@ option{background:var(--rv-fondo)!important;color:var(--rv-blanco)}
 .chatbox-view-contents>.autocompletebox{background:var(--rv-tarjeta2)!important;color:var(--rv-blanco)!important;
   border:1px solid var(--rv-linea)!important;border-radius:8px;overflow:hidden}
 .chatbox-view-contents>.autocompletebox>div:hover{background:var(--rv-hover)!important}
-.chatbox-view-contents>.autocompletebox>div.selected{background:rgba(227,6,19,.35)!important}
+.chatbox-view-contents>.autocompletebox>div.selected{background:rgba(var(--rv-rojo-rgb),.35)!important}
 
 /* ---------- en el partido ---------- */
 .game-view>.buttons{background:var(--rv-fondo)!important;border-bottom-left-radius:12px!important}
 .game-view>[data-hook=popups]{background:rgba(0,0,0,.55)!important}
 .game-state-view .bar{background:var(--rv-negro)!important;border-radius:0 0 12px 12px!important;box-shadow:0 6px 20px rgba(0,0,0,.4)}
 .game-state-view .bar>.scoreboard .teamicon{border-radius:4px!important}
+.game-state-view .bar{zoom:var(--rv-mar-tam,1);text-shadow:0 1px 3px rgba(0,0,0,.65);background:color-mix(in srgb,var(--rv-negro) var(--rv-mar-fondo,100%),transparent)!important;border-color:color-mix(in srgb,rgba(255,255,255,.06) var(--rv-mar-fondo,100%),transparent)!important;box-shadow:0 6px 20px color-mix(in srgb,rgba(0,0,0,.4) var(--rv-mar-fondo,100%),transparent)!important}
+.game-state-view .bar>.scoreboard::before,.game-state-view .bar>.scoreboard::after{font:700 17px/1 var(--rv-titulo);color:var(--rv-blanco);white-space:nowrap;align-self:center}
+.game-state-view .bar>.scoreboard::before{content:var(--rv-mar-rojo,none);margin-right:8px}
+.game-state-view .bar>.scoreboard::after{content:var(--rv-mar-azul,none);margin-left:8px}
+html[data-rv-para=mio][data-rv-equipo="2"] .game-state-view .bar>.scoreboard::before{content:var(--rv-mar-azul,none)}
+html[data-rv-para=mio][data-rv-equipo="2"] .game-state-view .bar>.scoreboard::after{content:var(--rv-mar-rojo,none)}
+html[data-rv-marcador=izq] .game-state-view .bar-container{justify-content:flex-start!important;padding-left:14px!important;box-sizing:border-box!important}
+/* a la derecha está la barra de la sala */
+html[data-rv-marcador=der] .game-state-view .bar-container{justify-content:flex-end!important;padding-right:290px!important;box-sizing:border-box!important}
+html[data-rv-kits=lados] .scoreboard .teamicon.red,html[data-rv-kits=mio][data-rv-equipo="1"] .scoreboard .teamicon.red,html[data-rv-kits=mio][data-rv-equipo="2"] .scoreboard .teamicon.blue{background:var(--rv-kit-rojo)!important}
+html[data-rv-kits=lados] .scoreboard .teamicon.blue,html[data-rv-kits=mio][data-rv-equipo="1"] .scoreboard .teamicon.blue,html[data-rv-kits=mio][data-rv-equipo="2"] .scoreboard .teamicon.red{background:var(--rv-kit-azul)!important}
 .game-state-view.restricted{background:var(--rv-fondo)!important}
 .game-state-view.restricted .bar{background:none!important;box-shadow:none}
 .stats-view{background:rgba(11,11,11,.55)!important;border-radius:8px;font-family:var(--rv-letra)}
 .sound-button-container .sound-slider{background:var(--rv-fondo)!important;border-radius:10px!important}
 .sound-button-container .sound-slider-bar-bg{background:var(--rv-hover)!important}
-.sound-button-container .sound-slider-bar{background:var(--rv-rojo)!important}
+.sound-button-container .sound-slider-bar{background:var(--rv-rojo)!important;color:var(--rv-sobre)}
 .sound-button-container .sound-slider:hover .sound-slider-bar{background:#ff2a36!important}
 
 /* ---------- repeticiones ---------- */
 .replay-controls-view{background:var(--rv-negro)!important}
 .replay-controls-view .timebar .barbg{background:var(--rv-tarjeta2)!important}
-.replay-controls-view .timebar .bar{background:var(--rv-rojo)!important}
+.replay-controls-view .timebar .bar{background:var(--rv-rojo)!important;color:var(--rv-sobre)}
 
 /* ---------- barras y deslizadores ---------- */
-.slider::-webkit-slider-thumb{background:var(--rv-rojo)!important}
+.slider::-webkit-slider-thumb{background:var(--rv-rojo)!important;color:var(--rv-sobre)}
 .slider::-webkit-slider-runnable-track{background:var(--rv-linea)!important}
 .ps__thumb-x,.ps__thumb-y{background-color:var(--rv-hover)!important}
 .thin-scrollbar::-webkit-scrollbar-thumb,.subtle-thin-scrollbar:hover::-webkit-scrollbar-thumb{background:var(--rv-hover)!important}
@@ -1247,11 +1258,31 @@ function avisarCompleta() {
   avisoCompleta = true;
   cartelito("Pantalla completa · F11 para salir");
 }
+// el color propio de la app (color_tema.js, lo calcula main.js)
+function ponerAcento() {
+  const a = ajustes.acento, st = document.documentElement.style;
+  for (const [k, v] of [["rojo", a?.rojo], ["rojo2", a?.rojo2], ["rojo-rgb", a?.rgb], ["sobre", a?.sobre]]) v ? st.setProperty("--rv-" + k, v) : st.removeProperty("--rv-" + k);
+}
+// el marcador de arriba: tamaño, lugar, fondo, nombres de los equipos y los cuadraditos como tus camisetas. Sólo estilo:
+// el marcador sigue siendo el de Haxball. Con «mi equipo y el rival», los colores siguen al equipo en el que estás (data-rv-equipo).
+function ponerMarcador() {
+  const raiz = document.documentElement, st = raiz.style, c = ajustes.capa || {}, k = ajustes.kits || null;
+  const num = (v, a, b, d) => (Number.isFinite(Number(v)) && v !== "" && v != null ? Math.min(b, Math.max(a, Number(v))) : d);
+  const nombre = (v) => String(v || "").replace(/[^\p{L}\p{N} .\-]/gu, "").trim().slice(0, 14);
+  const poner = (n, v) => (v ? st.setProperty("--rv-" + n, v) : st.removeProperty("--rv-" + n));
+  poner("mar-tam", String(num(c.marTam, 0.7, 1.8, 1))); poner("mar-fondo", Math.round(num(c.marFondo, 0, 1, 1) * 100) + "%");
+  for (const [q, v] of [["rojo", nombre(c.marRojo)], ["azul", nombre(c.marAzul)]]) poner("mar-" + q, v ? JSON.stringify(v) : "");
+  poner("kit-rojo", k?.fondoRojo); poner("kit-azul", k?.fondoAzul);
+  raiz.dataset.rvMarcador = ["izq", "der"].includes(c.marPos) ? c.marPos : "centro";
+  raiz.dataset.rvPara = k ? k.para : "no";  // con «mi equipo», el nombre rojo es el tuyo juegues de lo que juegues
+  raiz.dataset.rvKits = k && c.marColores !== false ? k.para : "no";
+}
 function ponerTema() {
   if (!document.head) return;
   document.documentElement.dataset.riverTema = ajustes.tema || "noche";
   const limites = ajustes.limitesSala === "tarjetas" ? "tarjetas" : "clasico";
   if (document.documentElement.dataset.rvLimites !== limites) document.documentElement.dataset.rvLimites = limites;
+  ponerAcento(); ponerMarcador();
   ponerRiel();
   if (cssTemprano || document.getElementById("river-hax-tema")) return;  // ya entró antes de que cargue la página
   const s = document.createElement("style");
@@ -1267,9 +1298,9 @@ function ponerEstilos() {
   const s = document.createElement("style");
   s.id = "river-hax-estilos";
   s.textContent = `
-    .river-vos{display:inline-block;margin-left:6px;padding:0 5px;border-radius:3px;background:#e30613;color:#fff;
+    .river-vos{display:inline-block;margin-left:6px;padding:0 5px;border-radius:3px;background:var(--rv-rojo,#e30613);color:var(--rv-sobre,#fff);
       font:700 10px/15px Arial,sans-serif;letter-spacing:.4px;vertical-align:1px;pointer-events:none;user-select:none}
-    .river-yo{box-shadow:inset 3px 0 0 #e30613}
+    .river-yo{box-shadow:inset 3px 0 0 var(--rv-rojo,#e30613)}
     .river-silenciado{display:none!important}
     .river-nota{color:#9b9ea6!important;font-style:italic}`;
   document.head.appendChild(s);
@@ -1733,9 +1764,11 @@ let cssTemprano = false;
 try {
   const carbon = ajustes.tema === "carbon"
     ? ":root{--rv-negro:#1a1b1f;--rv-fondo:#202126;--rv-tarjeta:#2a2b31;--rv-tarjeta2:#34353c;--rv-hover:#3d3e46;--rv-linea:#3b3c44}" : "";
+  const ac = ajustes.acento;
+  const acentoTemprano = ac ? `:root{--rv-rojo:${ac.rojo};--rv-rojo2:${ac.rojo2};--rv-rojo-rgb:${ac.rgb};--rv-sobre:${ac.sobre}}` : "";
   let rielInicial = 0;
   try { rielInicial = Number(ipcRenderer.sendSync("riel-ya")) || 0; } catch { /* sin barra */ }
-  webFrame.insertCSS([cssFuentes(), TEMA_RIVER, SALAS_CSS, SALA_CSS, SALA_CSS_2, carbon, `html{--rv-riel:${rielInicial}px}`].join("\n"),
+  webFrame.insertCSS([cssFuentes(), TEMA_RIVER, SALAS_CSS, SALA_CSS, SALA_CSS_2, carbon, acentoTemprano, `html{--rv-riel:${rielInicial}px}`].join("\n"),
     { cssOrigin: "author" });
   cssTemprano = true;
 } catch { /* queda el <style> de siempre (ponerTema) */ }

@@ -63,6 +63,7 @@ const RECURSO = (n) => path.join(__dirname, "recursos", n);
 const entrenar = require("./entrenar");
 const parchesJuego = require("./parches_juego");
 const cantos = require("./cantos");
+const camisetas = require("./camisetas"), colorTema = require("./color_tema");
 const ajustesPerfil = require("./ajustes_perfil");
 app.setAppUserModelId?.("ar.rivercamp5.riverhaxball");  // sin esto Windows no muestra las notificaciones
 
@@ -322,7 +323,8 @@ function crearVentana() {
 
 // ---------- lo que piden la interfaz y el juego ----------
 // el juego (Haxball) recibe los ajustes sin las claves de identidad de los perfiles: esas sólo las ve la interfaz de River
-const ajustesParaJuego = () => ({ ...ajustes, perfiles: (ajustes.perfiles || []).map(({ clave, ...resto }) => ({ ...resto, conClave: !!clave })) });
+const kitsParaJuego = () => { const k = camisetas.paraCapa(ajustes.camisetas); if (!k) return null; const l = camisetas.limpiar(ajustes.camisetas); return { ...k, fondoRojo: camisetas.degrade(l.rojo), fondoAzul: camisetas.degrade(l.azul) }; };
+const ajustesParaJuego = () => ({ ...ajustes, acento: colorTema.acento(ajustes.colorTema), kits: kitsParaJuego(), perfiles: (ajustes.perfiles || []).map(({ clave, ...resto }) => ({ ...resto, conClave: !!clave })) });
 const esDelJuego = (e) => juego && e.sender === juego.webContents;
 ipcMain.handle("ajustes", (e) => (esDelJuego(e) ? ajustesParaJuego() : { ...ajustes }));
 ipcMain.handle("reiniciar-app", () => { app.relaunch(); app.exit(0); });
@@ -377,6 +379,7 @@ ipcMain.handle("guardar-ajustes", (e, cambios) => {
   if (["discordPresencia", "discordAppId", "discordMostrarSala"].some((k) => k in cambios)) configurarDiscord();
   if ("arrancarConWindows" in cambios) ponerArranque();
   if ("conexion" in cambios) ponerConexion();
+  if ("camisetas" in cambios) ajustes.camisetas = camisetas.limpiar(ajustes.camisetas);
   if ("cantos" in cambios) { ajustes.cantos = cantos.limpiar(ajustes.cantos); if (!ajustes.cantos.partido && !ajustes.cantos.gol) callar(); }
   aLosMarcos("ajustes", ajustesParaJuego());
   return esDelJuego(e) ? ajustesParaJuego() : { ...ajustes };

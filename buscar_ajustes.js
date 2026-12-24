@@ -4,7 +4,7 @@
   "use strict";
   // cómo le dice la gente a cada cosa, cuando no está escrito en la pantalla (por id del control o data-hx / data-capa)
   const PALABRAS = {
-    temas: "color modo oscuro negro blanco apariencia", elegirFuente: "tipografia font letras", optAnuncios: "publicidad ads propaganda bloquear", optAvisos: "notificaciones recordatorio",
+    colorTema: "acento color propio personalizar", camisetas: "kit uniforme equipo colores remera colors", marTam: "resultado reloj goles tablero", temas: "color modo oscuro negro blanco apariencia", elegirFuente: "tipografia font letras", optAnuncios: "publicidad ads propaganda bloquear", optAvisos: "notificaciones recordatorio",
     optArranque: "inicio automatico prender pc", optParches: "zoom mods", optSalirDirecto: "confirmacion cartel", optRepe: "replay repeticion camara", optFotos: "imagen avatar skin cara",
     optFuegos: "efectos animacion", optFestejo: "efectos animacion celebracion", optPirotecnia: "efectos fuegos", calidades: "graficos calidad efectos", escala: "graficos calidad pixeles fps lag tirones",
     fpsModo: "lag delay tirones fluidez hz hercios ilimitado graficos input", conexionModo: "lag ping host ip vpn hamachi internet red webrtc", view_mode: "zoom camara tamano", extrapolation: "lag delay ping compensar input",

@@ -2,7 +2,7 @@
 // Es una lista cerrada: lo que no está acá (los perfiles con sus claves de Haxball, la cuenta de Discord, carpetas de la PC,
 // salas, silenciados) nunca sale en el archivo ni entra desde uno.
 "use strict";
-const hax = require("./ajustes_haxball"), cantos = require("./cantos");
+const hax = require("./ajustes_haxball"), cantos = require("./cantos"), camisetas = require("./camisetas");
 
 const si = (def) => ({ def, vale: (v) => typeof v === "boolean" });
 const uno = (def, ...ops) => ({ def, vale: (v) => ops.includes(v) });
@@ -12,11 +12,13 @@ const objeto = (def, claves) => ({ def, limpiar: (v) => {
   return Object.fromEntries(Object.entries(v).slice(0, 60).filter(([k, x]) => (claves ? claves.includes(k) && typeof x === "boolean" : /^[a-zA-Z]{2,20}$/.test(k) && simple(x))));
 } });
 const SECCIONES = {
-  general: { app: { tema: uno("noche", "noche", "carbon", "claro", "rojo"), fuente: uno("condensada", "condensada", "rivercamp", "barlow", "sistema", "propia"),
+  general: { app: { tema: uno("noche", "noche", "carbon", "claro", "rojo"), colorTema: { def: "", vale: (v) => v === "" || /^#[0-9a-f]{6}$/i.test(v) }, fuente: uno("condensada", "condensada", "rivercamp", "barlow", "sistema", "propia"),
     fuenteEn: objeto({ menu: true, titulos: true, cancha: true }, ["menu", "titulos", "cancha"]), sinAnuncios: si(true), avisosPartido: si(true),
     arrancarConWindows: si(false), abrirEnInicio: si(true), parchesJuego: si(true), salirSinConfirmar: si(false) } },
   cancha: { app: { fotosCancha: si(true), fuegosBienvenida: si(true), festejoGol: si(true), pirotecnia: si(true), repeticionGol: si(true), barraSala: si(true),
     capa: objeto({}), limitesSala: uno("clasico", "clasico", "tarjetas") } },
+  // al restablecer vuelve lo que se ve, pero el guardarropa queda (unir)
+  camisetas: { app: { camisetas: { def: camisetas.limpiar({}), limpiar: (v) => (v && typeof v === "object" ? camisetas.limpiar(v) : undefined) } } },
   rendimiento: { app: { escala: uno(1, 1, 0.75, 0.5), fps: uno(0, 0, 120, 240, 480, 5000), conexion: uno("auto", "auto", "ipv4", "principal") } },
   juego: { app: {}, haxball: ["view_mode", "extrapolation", "show_indicators", "team_colors", "show_avatars", "low_latency_canvas"] },
   sonido: { app: { cantos: { def: { gol: true, partido: false, volumen: 0.5, segundos: 20 }, limpiar: (v) => {

@@ -6,7 +6,7 @@
 
 const CAPA_BASE = { toque: "no", toquePos: "arriba", estela: false, halo: false, haloColor: "#ffffff", haloTam: 25,
                     mini: false, miniPos: "abajo-der", miniTam: 220, miniOpacidad: 0.75, lineas: 3, borde: 2, flechas: 1, lado: "no", falseo: false,
-                    fps: 0, graba: false, conexion: "auto" };  // fps 0 = a la par del monitor, 5000 = sin límite · graba = guardar los últimos segundos (clips y repetición)
+                    fps: 0, graba: false, conexion: "auto", camisetas: null };  // fps 0 = a la par del monitor, 5000 = sin límite · graba = guardar los últimos segundos (clips y repetición)
 
 function capaSala(N, BASE) {
   "use strict";
@@ -51,6 +51,23 @@ function capaSala(N, BASE) {
       for (const x of Object.values(h)) if (x && x.canvas && x.canvas.width === 64) mios.add(x.canvas);
     }
   }
+  // ---------- las camisetas que elegiste (camisetas.js) ----------
+  // Haxball pregunta en cada cuadro qué camiseta tiene cada jugador: acá se le contesta con la tuya. `suya` es la de la sala.
+  let kits = null, miEquipo = 0;
+  function camiseta(suya, equipo) {
+    if (!kits || fallas >= 3 || (equipo !== 1 && equipo !== 2)) return suya;
+    if (kits.para === "mio") return miEquipo ? (equipo === miEquipo ? kits.rojo : kits.azul) : suya;
+    return equipo === 1 ? kits.rojo : kits.azul;
+  }
+  function mirarEquipo(s) {
+    const j = N.kitEquipo ? s[N.jugadores].find((x) => x[N.id] === yo) : null, eq = j && j[N.equipo] ? j[N.equipo][N.kitEquipo] : 0;
+    if (eq !== miEquipo) { miEquipo = eq; document.documentElement.dataset.rvEquipo = eq; }
+  }
+  function armarKits(k) {
+    if (!k || !N.kitAngulo || !["lados", "mio"].includes(k.para)) return null;
+    const uno = (x) => ({ [N.kitAngulo]: x.a & 255, [N.kitLetra]: x.t & 0xffffff, [N.kitColores]: x.c.slice(0, 3).map((n) => n & 0xffffff) });
+    try { return { para: k.para, rojo: uno(k.rojo), azul: uno(k.azul) }; } catch { return null; }
+  }
   const inicio = cuidado((s, miId, dibujador) => {
     if (dibujador) marcarMio(dibujador, miId);
     if (dibujador === aparte) return;  // es el que arma un clip o la repetición, no la cancha
@@ -59,6 +76,7 @@ function capaSala(N, BASE) {
     if (aj.graba) guardarCuadro(s, dibujador);
     const juego = s[N.juego];
     mirarLado(s);
+    if (kits && kits.para === "mio") mirarEquipo(s);
     if (juego == null) { sala = null; toque = null; rastro = []; intento = null; return; }
     if (aj.falseo && N.teclas) mirarFalseo(s);
     if (sala !== juego[N.fisica]) { sala = juego[N.fisica]; rastro = []; }
@@ -422,7 +440,7 @@ function capaSala(N, BASE) {
   }
 
   window.__RC = {
-    inicio, abajo, arriba, cuadro, cancelar, rapido, clip, repetir, red, espejo, entrada, pateo,
+    inicio, abajo, arriba, cuadro, cancelar, rapido, clip, repetir, red, espejo, entrada, pateo, camiseta,
     graba: () => aj.graba && fallas < 3 && typeof VideoEncoder !== "undefined",
     sinHalo: () => aj.halo && fallas < 3 && !dibujandoAparte,
     lineas: () => aj.lineas, borde: () => aj.borde, flechas: () => aj.flechas,
@@ -439,10 +457,11 @@ function capaSala(N, BASE) {
         haloTam: num(v.haloTam, 16, 60, 25), miniTam: num(v.miniTam, 120, 480, 220), miniOpacidad: num(v.miniOpacidad, 0.2, 1, 0.75),
         fps: v.fps ? num(v.fps, 60, 5000, 0) : 0, graba: v.graba === true, conexion: v.conexion === "ipv4" ? "ipv4" : "auto",
         lineas: num(v.lineas, 1, 8, 3), borde: num(v.borde, 0.5, 6, 2), flechas: num(v.flechas, 0.5, 3, 1) };
+      kits = armarKits(v.camisetas);
       if (aj.toque === "no") toque = null;
       fallas = 0;
     },
-    estado: () => ({ fallas, toque, rastro: rastro.length, yo, aj, dadoVuelta, falseos: aviso, cuadros: cuadros.length, frenado, enPausa: performance.now() < pausaHasta }),
+    estado: () => ({ fallas, toque, rastro: rastro.length, yo, aj, kits, miEquipo, dadoVuelta, falseos: aviso, cuadros: cuadros.length, frenado, enPausa: performance.now() < pausaHasta }),
   };
   window.__RC.ajustar(window.__riverCapa);
 }

@@ -30,6 +30,15 @@ function espejar(js, N) {
   Object.assign(N, { numEquipo: equipo[1], mandarTeclas: teclado[1], ultimasTeclas: teclado[2] });
   return js;
 }
+// Las camisetas: dónde el dibujo del jugador pregunta cuál le toca, y cómo se llaman el ángulo, la letra y los colores
+function cambiarCamisetas(js, N) {
+  const campos = js.match(/\(a,b\)\{if\(a\.([\w$]+)!=b\.\1\|\|a\.([\w$]+)!=b\.\2\)return!1;a=a\.([\w$]+);b=b\.\3;/);
+  if (!campos || !js.includes(`.${campos[1]}/128)`)) return null;
+  const re = /let c=([\w$.]+\.v\(\)\?b\.[\w$]+\[a\.([\w$]+)\.([\w$]+)\]:a\.\2\.[\w$]+),/, sitio = js.match(re);
+  const nuevo = sitio && unaVez(js, re, "let c=window.__RC?window.__RC.camiseta($1,a.$2.$3):$1,");
+  if (nuevo) Object.assign(N, { kitAngulo: campos[1], kitLetra: campos[2], kitColores: campos[3], kitEquipo: sitio[3] });
+  return nuevo;
+}
 // Avisar falseo: hay que saber cuándo una patada mía cuenta de verdad (el sonido de la patada sale justo ahí)
 function escucharPatadas(js, N) {
   const patada = js.match(/&&\(null!=this\.[\w$]+\.([\w$]+)&&this\.[\w$]+\.\1\(d\),d\.[\w$]+=!1,/), tecla = js.match(/0==\(d\.([\w$]+)&16\)&&\(d\.[\w$]+=!1\)/);
@@ -86,6 +95,7 @@ const PARCHES = [
     for (const [re, por] of pasos) { js = unaVez(js, re, por); if (!js) return null; }
     js = espejar(js, N) || js;
     js = escucharPatadas(js, N) || js;
+    js = cambiarCamisetas(js, N) || js;
     return `(${capaSala})(${JSON.stringify(N)},${JSON.stringify(CAPA_BASE)});\n${js}`;
   }],
 ];

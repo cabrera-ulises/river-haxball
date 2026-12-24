@@ -83,7 +83,7 @@ dibuja lo suyo arriba o abajo de la cancha.
 | Guardar también en MP4, duración de clipear | ✅ | F9, 30 s |
 
 ## Tema
-| Temas, acento / fondo / texto propios, logos de fondo | 🟡 | Noche, Carbón, Claro, Rojo; falta el color propio |
+| Temas, acento / fondo / texto propios, logos de fondo | 🟡 | 4 temas y color propio (1.26); faltan fondo y texto propios y logos |
 
 ## Sonido
 | Volumen general, patada, gol, chat, menciones, entrada/salida | ✅ | los de Haxball |
@@ -99,11 +99,11 @@ dibuja lo suyo arriba o abajo de la cancha.
 | Opción | | Notas |
 |---|---|---|
 | Macros (tecla → mensaje) | ⬜ | |
-| Camisetas (guardar, editar, poner a rojo/azul, intercambiar) | ⬜ | |
+| Camisetas (guardar, editar, poner a rojo/azul, intercambiar) | ✅ | Ajustes → Camisetas (1.26): sólo en tu pantalla, por color o «mi equipo y el rival», y copiar o pegar /colors |
 | Mapas (guardar el actual, importar .hbs, nota, exportar, borrar) | 🟡 | los 7 de Entrenar |
 | Misc: idioma, abrir carpeta de preferencias, ver bienvenida, bandera, bloqueados, versión | 🟡 | bandera por perfil, bienvenida |
 | Mostrar sala en Discord / que se unan | ⬜ | |
-| Marcador: colores, tamaño, estilo, escudo, posición | ⬜ | |
+| Marcador: colores, tamaño, estilo, escudo, posición | 🟡 | Ajustes → Cancha (1.26): tamaño, lugar, fondo, nombres y colores de las camisetas; faltan estilos y escudo |
 | Chat: líneas, desvanecer, escala, clásico, ancho, opacidad, posición | 🟡 | alto, opacidad y fondo; falta posición, escala y desvanecer |
 
 ## Fuera de Ajustes

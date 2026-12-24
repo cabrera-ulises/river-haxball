@@ -4,7 +4,7 @@
    el Inicio, así anda en Noche, Carbón, Rojo y Claro. Pisa a los estilos viejos del panel (que quedan en interfaz.html). */
 .panel{
   --p-cielo:radial-gradient(ellipse 60% 40% at 80% -10%,rgba(190,215,255,.12),transparent 70%),
-    radial-gradient(ellipse 50% 60% at 100% 100%,rgba(227,6,19,.10),transparent 70%),linear-gradient(180deg,#06080f 0%,#0b1324 55%,#0e1a2c 100%);
+    radial-gradient(ellipse 50% 60% at 100% 100%,rgba(var(--rojo-rgb),.10),transparent 70%),linear-gradient(180deg,#06080f 0%,#0b1324 55%,#0e1a2c 100%);
   --p-camiseta:repeating-linear-gradient(90deg,var(--fondo) 0 3px,var(--tarjeta) 3px 6px);
   --p-texto:var(--blanco); --p-suave:#b4b7bf; --p-tarjeta:var(--fondo); --p-borde:#000; --p-cats:#d7d9de}
 body[data-tema=claro] .panel{
@@ -37,7 +37,7 @@ body.panel-der .aviso{left:24px;right:auto}
 .panel .cabeza p,.panel.max .cabeza p{margin-top:12px;color:var(--p-suave);font-size:15px;line-height:1.5;max-width:34ch}
 .panel .cerrar{position:fixed;top:calc(var(--barra) + 18px);right:24px;width:42px;height:42px;border-radius:12px;background:var(--fondo);color:var(--p-texto);
   box-shadow:0 4px 0 var(--p-borde);z-index:5}
-.panel .cerrar:hover{background:var(--rojo);color:#fff}
+.panel .cerrar:hover{background:var(--rojo);color:var(--sobre-rojo)}
 
 /* el contenido */
 .panel .cuerpo,.panel.max .cuerpo{grid-column:2;grid-row:1/3;padding:46px max(96px,calc(50% - 460px)) 60px clamp(40px,4vw,80px);overflow-y:auto}
@@ -59,12 +59,38 @@ body.panel-der .aviso{left:24px;right:auto}
   font:800 clamp(20px,1.7vw,26px)/1 var(--f-menu);color:var(--p-cats);gap:12px;transition:color .15s,transform .3s cubic-bezier(.34,1.56,.64,1)}
 .panel .cats button svg{width:18px;height:18px;opacity:.7}
 .panel .cats button:hover{background:none;color:var(--rojo)}
-.panel .cats button[aria-selected=true]{color:#fff;background:none;box-shadow:none;transform:translateX(10px)}
+.panel .cats button[aria-selected=true]{color:var(--sobre-rojo);background:none;box-shadow:none;transform:translateX(10px)}
 .panel .cats button[aria-selected=true]::before{content:"";position:absolute;inset:0 -10px 0 -60px;background:var(--rojo);transform:skewX(-24deg);border-radius:4px;
-  z-index:-1;box-shadow:0 8px 20px rgba(227,6,19,.35);animation:p-banda .35s cubic-bezier(.34,1.56,.64,1) both}
+  z-index:-1;box-shadow:0 8px 20px rgba(var(--rojo-rgb),.35);animation:p-banda .35s cubic-bezier(.34,1.56,.64,1) both}
 .panel .cats hr{border-color:transparent;margin:6px 0}
 
-.panel .btn.rojo{color:#fff}
+.panel .btn.rojo{color:var(--sobre-rojo)}
+/* color propio y camisetas */
+.muestra-color{width:34px;height:34px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(127,127,127,.4)}
+.muestra-color[aria-pressed=true],.muestra-propia.puesto input{outline:3px solid var(--p-texto);outline-offset:2px}
+.muestras{align-items:center;gap:10px!important}
+.muestra-propia{display:flex;align-items:center;gap:8px;margin-left:6px;cursor:pointer;font-size:13px}
+.panel input[type=color]{width:34px;height:34px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;overflow:hidden;flex:none}
+.panel input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.panel input[type=color]::-webkit-color-swatch{border:1px solid rgba(127,127,127,.4);border-radius:50%}
+.kit-lados{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px}
+.kit-lado{flex:1;min-width:190px;display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:14px;background:var(--p-tarjeta);box-shadow:0 3px 0 var(--p-borde);text-align:left;color:var(--p-texto)}
+.kit-lado[aria-pressed=true]{outline:2px solid var(--rojo)}
+.kit-lado b{display:block;font:800 21px/1.1 var(--f-menu)}
+.kit-lado small{color:var(--p-suave);font-size:13px}
+.kit-lados.apagadas canvas{opacity:.45}
+.kit-ropa{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.kit-prenda{position:relative}
+.kit-poner{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 6px 10px;border-radius:12px;background:var(--p-tarjeta);color:var(--p-texto);font-size:12.5px;line-height:1.2;text-align:center;overflow-wrap:anywhere}
+.kit-poner:hover{background:var(--p-tarjeta);box-shadow:0 0 0 1.5px var(--p-suave)}
+.kit-poner[aria-pressed=true]{box-shadow:0 0 0 2px var(--rojo)}
+.kit-borrar{position:absolute;right:4px;top:4px;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;color:var(--p-suave)}
+.kit-borrar:hover{background:var(--rojo);color:var(--sobre-rojo)}
+.kit-borrar svg{width:13px;height:13px}
+.kit-colores{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
+.kit-colores label{display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer}
+.kit-colores small{color:var(--p-suave);font-size:12px}
+
 /* el buscador de Ajustes: mientras buscás se ven, de todas las secciones, sólo las opciones que coinciden */
 .buscar-aj{display:flex;align-items:center;gap:12px;height:48px;margin:0 0 26px;padding:0 14px;border-radius:14px;background:var(--p-tarjeta);box-shadow:0 3px 0 var(--p-borde)}
 .buscar-aj:focus-within{outline:2px solid var(--rojo);outline-offset:2px}
