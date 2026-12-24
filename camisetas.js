@@ -15,6 +15,8 @@
     { n: "Blanca", a: 0, t: "#111111", c: ["#f4f4f5"] },
     { n: "Naranja", a: 0, t: "#111111", c: ["#ff8a1f"] },
     { n: "Violeta", a: 0, t: "#ffffff", c: ["#6d3bd1"] },
+    { n: "Naranja fuerte", a: 0, t: "#111111", c: ["#f5a800"] },  // con la de abajo: las dos que mejor se distinguen con daltonismo
+    { n: "Azul fuerte", a: 0, t: "#ffffff", c: ["#0b4fa8"] },
   ];
   const BASE = { para: "no", rojo: PRESETS[0], azul: PRESETS[3], mias: [] };
   const HEX = /^#[0-9a-f]{6}$/i, copia = (x) => JSON.parse(JSON.stringify(x));

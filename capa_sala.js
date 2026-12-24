@@ -5,7 +5,7 @@
 // Si algo falla 3 veces, la capa se apaga sola y Haxball sigue dibujando como siempre.
 
 const CAPA_BASE = { toque: "no", toquePos: "arriba", estela: false, halo: false, haloColor: "#ffffff", haloTam: 25,
-                    mini: false, miniPos: "abajo-der", miniTam: 220, miniOpacidad: 0.75, lineas: 3, borde: 2, flechas: 1, lado: "no", falseo: false,
+                    mini: false, miniPos: "abajo-der", miniTam: 220, miniOpacidad: 0.75, miniZoom: 1, pelota: "no", pelColor: "#ffffff", pelColor2: "#111111", lineas: 3, borde: 2, flechas: 1, lado: "no", falseo: false,
                     fps: 0, graba: false, conexion: "auto", camisetas: null, clipSeg: 30 };  // fps 0 = a la par del monitor, 5000 = sin límite · graba = guardar los últimos segundos (clips y repetición)
 
 function capaSala(N, BASE) {
@@ -173,10 +173,34 @@ function capaSala(N, BASE) {
     }
   });
 
+  // ---------- la pelota a tu gusto: se dibuja justo encima de la de la sala, del mismo tamaño ----------
+  let dibujoPelota = null, giro = 0, antesPelota = null;
+  function armarPelota() {
+    const l = document.createElement("canvas"), T = 96, m = T / 2, g = l.getContext("2d"); l.width = l.height = T;
+    g.fillStyle = aj.pelColor; g.beginPath(); g.arc(m, m, m, 0, 7); g.fill(); g.save(); g.clip(); g.fillStyle = g.strokeStyle = aj.pelColor2;
+    const punta = (x, y, r, n, adentro, a0) => { g.beginPath(); for (let i = 0; i < n * (adentro ? 2 : 1); i++) { const a = a0 + (i * 2 * Math.PI) / (n * (adentro ? 2 : 1)), q = adentro && i % 2 ? r * adentro : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fill(); };
+    if (aj.pelota === "clasica" || aj.pelota === "estrellas") {
+      const e = aj.pelota === "estrellas";
+      punta(m, m, e ? 19 : 16, 5, e ? 0.42 : 0, -Math.PI / 2);
+      for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5; if (!e) { g.lineWidth = 4; g.beginPath(); g.moveTo(m + Math.cos(a) * 16, m + Math.sin(a) * 16); g.lineTo(m + Math.cos(a) * 34, m + Math.sin(a) * 34); g.stroke(); } punta(m + Math.cos(a) * 42, m + Math.sin(a) * 42, e ? 14 : 14, 5, e ? 0.42 : 0, a + (e ? 0 : Math.PI)); }
+    } else if (aj.pelota === "banda") { g.translate(m, m); g.rotate(-Math.PI / 4); g.fillRect(-T, -T * 0.16, 2 * T, T * 0.32); }
+    g.restore();
+    return l;
+  }
+  function pintarPelota(c, pelota) {
+    const p = pos(pelota), r = pelota[N.radio];
+    dibujoPelota = dibujoPelota || armarPelota();
+    if (antesPelota) { const dx = p.x - antesPelota.x, dy = p.y - antesPelota.y, d = Math.hypot(dx, dy); if (d < 40) giro += (d / r) * 0.35 * (Math.abs(dx) > 0.01 ? Math.sign(dx) : 1); }
+    antesPelota = { x: p.x, y: p.y };
+    c.save(); c.translate(p.x, p.y); c.rotate(giro); c.drawImage(dibujoPelota, -r, -r, 2 * r, 2 * r);
+    c.strokeStyle = "#000"; c.lineWidth = aj.borde; c.beginPath(); c.arc(0, 0, r, 0, 7); c.stroke(); c.restore();
+  }
+
   // arriba de todo: el aro del último toque, el cartel y el minimapa
   const arriba = cuidado((c, s, marcador, chat) => {
-    if (dibujandoAparte) return;
     const pelota = pelotaDe(s);
+    if (aj.pelota !== "no") pintarPelota(c, pelota);  // también en los clips
+    if (dibujandoAparte) return;
     if (toque && (aj.toque === "aro" || aj.toque === "ambos")) {
       c.save();
       c.strokeStyle = toque.color; c.lineWidth = 3;
@@ -228,8 +252,11 @@ function capaSala(N, BASE) {
     c.beginPath(); c.roundRect(x, y, w, h, 8); c.fill();
     c.save();
     c.clip();
-    c.translate(x + w / 2, y + h / 2); c.scale(espejo() ? -k : k, k);
-    c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 1.2 / k;
+    // con zoom, sigue a la pelota sin salirse de la cancha
+    const z = aj.miniZoom, kz = k * z, b = pos(pelotaDe(s)), tope = (v, max) => Math.max(-max, Math.min(max, v));
+    c.translate(x + w / 2, y + h / 2); c.scale(espejo() ? -kz : kz, kz);
+    if (z > 1) c.translate(-tope(b.x, (ancho / 2) * (1 - 1 / z)), -tope(b.y, (alto / 2) * (1 - 1 / z)));
+    c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 1.2 / kz;
     c.beginPath();
     for (const seg of est[N.segmentos]) {
       if (!seg[N.segVisible]) continue;
@@ -240,9 +267,9 @@ function capaSala(N, BASE) {
     }
     c.stroke();
     const punto = (d, r, relleno, borde) => {
-      c.beginPath(); c.arc(pos(d).x, pos(d).y, r / k, 0, 2 * Math.PI);
+      c.beginPath(); c.arc(pos(d).x, pos(d).y, r / kz, 0, 2 * Math.PI);
       c.fillStyle = relleno; c.fill();
-      if (borde) { c.strokeStyle = borde; c.lineWidth = 1.5 / k; c.stroke(); }
+      if (borde) { c.strokeStyle = borde; c.lineWidth = 1.5 / kz; c.stroke(); }
     };
     for (const j of jugadoresEnCancha(s)) punto(j[N.disco], j[N.id] === yo ? 5 : 4, color(j[N.equipo][N.color]), j[N.id] === yo ? "#fff" : null);
     const pelota = pelotaDe(s);
@@ -494,12 +521,14 @@ function capaSala(N, BASE) {
         miniPos: /^(arriba|abajo)(-izq|-der)?$/.test(v.miniPos) ? v.miniPos : BASE.miniPos,
         lado: ["no", "izq", "der"].includes(v.lado) ? v.lado : "no", falseo: v.falseo === true,
         haloColor: /^#[0-9a-f]{6}$/i.test(v.haloColor) ? v.haloColor : BASE.haloColor,
-        haloTam: num(v.haloTam, 16, 60, 25), miniTam: num(v.miniTam, 120, 480, 220), miniOpacidad: num(v.miniOpacidad, 0.2, 1, 0.75),
+        haloTam: num(v.haloTam, 16, 60, 25), miniTam: num(v.miniTam, 120, 480, 220), miniOpacidad: num(v.miniOpacidad, 0.2, 1, 0.75), miniZoom: num(v.miniZoom, 1, 4, 1),
+        pelota: ["no", "lisa", "clasica", "estrellas", "banda"].includes(v.pelota) ? v.pelota : "no", pelColor: /^#[0-9a-f]{6}$/i.test(v.pelColor) ? v.pelColor : BASE.pelColor, pelColor2: /^#[0-9a-f]{6}$/i.test(v.pelColor2) ? v.pelColor2 : BASE.pelColor2,
         fps: v.fps ? num(v.fps, 60, 5000, 0) : 0, graba: v.graba === true, conexion: v.conexion === "ipv4" ? "ipv4" : "auto",
         lineas: num(v.lineas, 1, 8, 3), borde: num(v.borde, 0.5, 6, 2), flechas: num(v.flechas, 0.5, 3, 1) };
       SEGUNDOS = num(v.clipSeg, 10, 60, 30) + 8;
       kits = armarKits(v.camisetas);
       if (aj.toque === "no") toque = null;
+      dibujoPelota = null;
       fallas = 0;
     },
     estado: () => ({ fallas, toque, rastro: rastro.length, yo, aj, kits, miEquipo, dadoVuelta, falseos: aviso, cuadros: cuadros.length, frenado, enPausa: performance.now() < pausaHasta }),

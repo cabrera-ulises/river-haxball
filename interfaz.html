@@ -31,7 +31,7 @@
 :root{
   --f-titulos:"Oswald River","Barlow Condensed",sans-serif; --f-menu:"Oswald River","Barlow Condensed",sans-serif;
   --negro:#0b0b0b; --fondo:#121214; --tarjeta:#19191c; --tarjeta2:#222226; --linea:#2a2a2f;
-  --rojo:#e30613; --rojo2:#b8050f; --rojo-rgb:227,6,19; --sobre-rojo:#fff; --riel-rojo:#c4050f; --blanco:#f4f4f5; --gris:#9b9ea6; --gris2:#6b6e76;
+  --rojo:#e30613; --rojo2:#b8050f; --rojo-rgb:227,6,19; --sobre-rojo:#fff; --riel-rojo:#c4050f; --blanco:#f4f4f5; --gris:#9b9ea6; --gris2:#7f838c;
   --verde:#23a559; --ambar:#f0b232; --riel:0px; --barra:56px; --panel:400px; --r:12px;
 }
 *{box-sizing:border-box}
@@ -673,7 +673,7 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
         <button role="tab" data-ir="clips"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Clips</button>
         <button role="tab" data-ir="discord"><svg viewBox="0 0 24 24"><path d="M7 7.5c3.3-1.3 6.7-1.3 10 0l1.6 8.5c-1.4 1.2-3 1.9-4.6 2.2l-.9-1.6M7 7.5L5.4 16c1.4 1.2 3 1.9 4.6 2.2l.9-1.6"/><circle cx="9.6" cy="12.5" r="1" fill="currentColor"/><circle cx="14.4" cy="12.5" r="1" fill="currentColor"/></svg>Discord</button>
         <button role="tab" data-ir="teclas"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg>Teclas y macros</button>
-        <hr>
+        <hr role="presentation">
         <button role="tab" data-ir="avanzado"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 01-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 005.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/></svg>Avanzado</button>
         <button data-ir-panel="bot" id="catBot"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg>River Bot</button>
       </div>
@@ -784,6 +784,7 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
         <div class="opcion-col" id="camisetas"><span class="txt"><b>Qué camisetas ver</b><small>Sólo cambia lo que ves vos. Con «mi equipo y el rival», tu equipo siempre se ve igual, juegues de rojo o de azul.</small></span>
           <div class="elegir" id="kitPara" role="group" aria-label="Qué camisetas ver"><button class="chip" data-para="no">Las de la sala</button><button class="chip" data-para="lados">Rojo y azul</button><button class="chip" data-para="mio">Mi equipo y el rival</button></div>
           <p class="nota" id="kitNota" style="margin:10px 0 0" hidden></p></div>
+        <div class="opcion"><span class="txt"><b>Colores fáciles de distinguir</b><small>Naranja contra azul oscuro: los dos equipos se separan bien aunque tengas daltonismo.</small></span><button class="btn chico" id="kitDaltonico">Ponerlos</button></div>
       </div>
       <div class="kit-lados" id="kitLados"></div>
         <h3>Guardarropa</h3>
@@ -1193,6 +1194,10 @@ const CAPA = [
   { k: "miniPos", def: "abajo-der", t: "Dónde va el minimapa", ops: LUGARES, si: (c) => c.mini },
   { k: "miniTam", def: 220, t: "Tamaño del minimapa", min: 120, max: 480, paso: 10, u: " px", si: (c) => c.mini },
   { k: "miniOpacidad", def: 0.75, t: "Opacidad del minimapa", min: 0.2, max: 1, paso: 0.05, pct: true, si: (c) => c.mini },
+  { k: "miniZoom", def: 1, t: "Zoom del minimapa", d: "Más de 1x sigue a la pelota.", min: 1, max: 4, paso: 0.25, u: "x", si: (c) => c.mini },
+  { k: "pelota", def: "no", t: "Pelota", d: "Cómo la ves vos, en todas las salas y en tus clips.", ops: [["no", "La de la sala"], ["lisa", "Lisa"], ["clasica", "Clásica"], ["estrellas", "Estrellas"], ["banda", "Con banda"]] },
+  { k: "pelColor", def: "#ffffff", t: "Color de la pelota", color: true, si: (c) => c.pelota !== "no" },
+  { k: "pelColor2", def: "#111111", t: "Color del dibujo", color: true, si: (c) => !["no", "lisa"].includes(c.pelota) },
   { k: "lineas", def: 3, t: "Grosor de las líneas de la cancha", min: 1, max: 8, paso: 0.5 },
   { k: "borde", def: 2, t: "Grosor del borde de los jugadores", min: 0.5, max: 6, paso: 0.5 },
   { k: "estadio", en: "estadioOpciones", def: "no", t: "Estadio alrededor", d: "Carteles LED en el borde de la cancha y, si la cámara llega a ver más allá del mapa, las tribunas llenas. En los goles festejan. En una PC justa, dejalo en No.",
@@ -2170,6 +2175,7 @@ function pintarKits() {
   if (!$("kitAngulo").matches(":active")) $("kitAngulo").value = k.a % 180;
   $("kitAngulo").disabled = k.c.length < 2; $("kitAnguloV").textContent = `${k.a}°`;
 }
+$("kitDaltonico").onclick = async () => { const antes = kitsAj(), de = (n) => Camisetas.PRESETS.find((x) => x.n === n); await guardarKits({ para: "lados", rojo: de("Naranja fuerte"), azul: de("Azul fuerte") }); avisar("Listo: naranja contra azul.", "Deshacer", () => guardarKits(antes)); };
 document.querySelectorAll("#kitPara .chip").forEach((b) => (b.onclick = () => guardarKits({ para: b.dataset.para })));
 $("kitAngulo").oninput = () => { $("kitAnguloV").textContent = `${$("kitAngulo").value}°`; };
 $("kitAngulo").onchange = () => ponerKit({ ...kitsAj()[kitLado], a: Number($("kitAngulo").value), n: "Sin guardar" });

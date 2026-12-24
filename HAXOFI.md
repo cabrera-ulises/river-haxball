@@ -23,7 +23,7 @@ dibuja lo suyo arriba o abajo de la cancha.
 | Colores de equipo personalizados | ✅ | team_colors de Haxball |
 | Mostrar avatares | ✅ | |
 | Foto de perfil en el avatar (Discord) | ⬜ | |
-| Modo daltonismo | ⬜ | |
+| Modo daltonismo | ✅ | Ajustes → Camisetas → Colores fáciles de distinguir (1.34) |
 | Discos 3D, arcos 3D | ⬜ | |
 | Huellas en la cancha | ⬜ | |
 | Estela de la pelota | ✅ | en Entrenar y en salas (1.20) |
@@ -65,13 +65,13 @@ dibuja lo suyo arriba o abajo de la cancha.
 ## Pelota
 | Opción | | Notas |
 |---|---|---|
-| Color, aplicar a todas | ⬜ | |
-| Patrón (sin patrón, clásica, estrellas, imagen propia) | ⬜ | |
+| Color, aplicar a todas | ✅ | Ajustes → Cancha → Pelota (1.34), en todas las salas y en los clips |
+| Patrón (sin patrón, clásica, estrellas, imagen propia) | 🟡 | lisa, clásica, estrellas y con banda (1.34); falta imagen propia |
 | Borde de la pelota, pelota en 3D | ⬜ | |
 | Avisar falseo (borde rojo) | ✅ | en Entrenar y en salas (1.23): borde rojo cuando la patada no le contó al host |
 
 ## Minimapa
-| Mostrar, tamaño, zoom, seguir la pelota, rotación/espejo, minimalista, opacidad, refresco, posición | 🟡 | en salas (1.20): mostrar, tamaño, opacidad y 6 lugares; faltan zoom, seguir la pelota y rotación |
+| Mostrar, tamaño, zoom, seguir la pelota, rotación/espejo, minimalista, opacidad, refresco, posición | 🟡 | en salas (1.20): mostrar, tamaño, opacidad y 6 lugares; zoom y seguir la pelota (1.34); falta la rotación |
 
 ## Clips
 | Opción | | Notas |
