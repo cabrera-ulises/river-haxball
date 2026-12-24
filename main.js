@@ -63,7 +63,7 @@ const RECURSO = (n) => path.join(__dirname, "recursos", n);
 const entrenar = require("./entrenar");
 const parchesJuego = require("./parches_juego");
 const cantos = require("./cantos");
-const camisetas = require("./camisetas"), colorTema = require("./color_tema");
+const camisetas = require("./camisetas"), colorTema = require("./color_tema"), teclas = require("./teclas");
 const ajustesPerfil = require("./ajustes_perfil");
 app.setAppUserModelId?.("ar.rivercamp5.riverhaxball");  // sin esto Windows no muestra las notificaciones
 
@@ -248,16 +248,20 @@ function nombrarSala(nombre) {
 // F9 y F11. En el juego los atiende su propio marco (preload-juego.js) y avisa por "atajo": el juego NO tiene
 // before-input-event, porque con eso cada tecla pasaba primero por este proceso y llegaba con delay.
 function atajo(tecla) {
-  if (tecla === "F9") return aLosMarcos("clip");
+  if (tecla === "clip" || tecla === "F9") return aLosMarcos("clip");
   // se le pregunta a la ventana si está en pantalla completa (con una variable propia se desincronizaba si salías con Esc
   // o desde Windows, y el F11 siguiente parecía no hacer nada)
-  if (tecla === "F11" && ventana && !ventana.isDestroyed?.()) { pantallaCompleta = !ventana.isFullScreen(); ventana.setFullScreen(pantallaCompleta); acomodar(); }
+  if ((tecla === "completa" || tecla === "F11") && ventana && !ventana.isDestroyed?.()) { pantallaCompleta = !ventana.isFullScreen(); ventana.setFullScreen(pantallaCompleta); acomodar(); }
 }
 function atajos(evento, tecla) {  // sólo en la barra y el panel de River (no en el juego)
-  if (tecla.type !== "keyDown" || (tecla.key !== "F9" && tecla.key !== "F11")) return;
+  if (tecla.type !== "keyDown" || esperandoTecla || !/^F\d/.test(tecla.code) || tecla.alt) return;  // las otras se escriben
+  const que = teclas.mapa(ajustes.teclas, [])[tecla.code]?.a;
+  if (que !== "clip" && que !== "completa") return;
   evento.preventDefault();
-  if (!tecla.isAutoRepeat) atajo(tecla.key);
+  if (!tecla.isAutoRepeat) atajo(que);
 }
+let esperandoTecla = false;  // en Ajustes están eligiendo una tecla: F9 y F11 también se pueden elegir
+ipcMain.on("esperando-tecla", (e, si) => { if (interfaz && e.sender === interfaz.webContents) esperandoTecla = !!si; });
 // la barra de la sala (adentro de Haxball) abre los paneles de River
 ipcMain.on("abrir-panel-juego", (e, nombre) => { if (["perfiles", "ajustes", "jugar", "sala"].includes(nombre)) interfaz?.webContents.send("abrir-panel", nombre); });
 ipcMain.on("atajo", (e, tecla) => { if (juego && e.sender === juego.webContents) atajo(String(tecla)); });
@@ -324,7 +328,7 @@ function crearVentana() {
 // ---------- lo que piden la interfaz y el juego ----------
 // el juego (Haxball) recibe los ajustes sin las claves de identidad de los perfiles: esas sólo las ve la interfaz de River
 const kitsParaJuego = () => { const k = camisetas.paraCapa(ajustes.camisetas); if (!k) return null; const l = camisetas.limpiar(ajustes.camisetas); return { ...k, fondoRojo: camisetas.degrade(l.rojo), fondoAzul: camisetas.degrade(l.azul) }; };
-const ajustesParaJuego = () => ({ ...ajustes, acento: colorTema.acento(ajustes.colorTema), kits: kitsParaJuego(), perfiles: (ajustes.perfiles || []).map(({ clave, ...resto }) => ({ ...resto, conClave: !!clave })) });
+const ajustesParaJuego = () => ({ ...ajustes, acento: colorTema.acento(ajustes.colorTema), kits: kitsParaJuego(), mapaTeclas: teclas.mapa(ajustes.teclas, ajustes.macros), perfiles: (ajustes.perfiles || []).map(({ clave, ...resto }) => ({ ...resto, conClave: !!clave })) });
 const esDelJuego = (e) => juego && e.sender === juego.webContents;
 ipcMain.handle("ajustes", (e) => (esDelJuego(e) ? ajustesParaJuego() : { ...ajustes }));
 ipcMain.handle("reiniciar-app", () => { app.relaunch(); app.exit(0); });
@@ -379,9 +383,12 @@ ipcMain.handle("guardar-ajustes", (e, cambios) => {
   if (["discordPresencia", "discordAppId", "discordMostrarSala"].some((k) => k in cambios)) configurarDiscord();
   if ("arrancarConWindows" in cambios) ponerArranque();
   if ("conexion" in cambios) ponerConexion();
+  if ("teclas" in cambios) ajustes.teclas = teclas.limpiarTeclas(ajustes.teclas);
+  if ("macros" in cambios) ajustes.macros = teclas.limpiarMacros(ajustes.macros);
   if ("camisetas" in cambios) ajustes.camisetas = camisetas.limpiar(ajustes.camisetas);
   if ("cantos" in cambios) { ajustes.cantos = cantos.limpiar(ajustes.cantos); if (!ajustes.cantos.partido && !ajustes.cantos.gol) callar(); }
   aLosMarcos("ajustes", ajustesParaJuego());
+  if (esDelJuego(e)) interfaz?.webContents.send("ajustes", ajustes);  // que el panel no se quede con lo viejo y lo pise
   return esDelJuego(e) ? ajustesParaJuego() : { ...ajustes };
 });
 ipcMain.handle("abrir-carpeta", () => { fs.mkdirSync(carpetaBase(), { recursive: true }); return shell.openPath(carpetaBase()); });

@@ -449,7 +449,7 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
         <button data-vp="todos" role="tab">Todos<b id="cuentaTodos"></b></button>
       </div>
       <span class="espacio"></span>
-      <span class="nota">F9 en un partido guarda los últimos 30 s</span>
+      <span class="nota"><kbd data-tecla="clip">F9</kbd> en un partido guarda los últimos 30 s</span>
       <button class="btn" id="visorCarpeta">Abrir carpeta</button>
       <button class="cerrar-visor" id="visorCerrar" title="Cerrar (Esc)" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </header>
@@ -478,7 +478,7 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
     <ul class="pasos">
       <li><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0115 0"/></svg><span><b>Armá tu perfil</b><small>Nick, avatar, bandera y foto. Si tenés más de un nick, cambiás con un clic.</small></span></li>
       <li><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span><b>Elegí una sala</b><small>Arriba de la lista filtrás por las salas 24/7, la modalidad (futsal, real…) y el formato (x3, x4…).</small></span></li>
-      <li><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg><span><b>Guardá tus jugadas</b><small>En un partido tocá <kbd>F9</kbd> y se guardan los últimos 30 segundos. Los ves en Clips.</small></span></li>
+      <li><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg><span><b>Guardá tus jugadas</b><small>En un partido tocá <kbd data-tecla="clip">F9</kbd> y se guardan los últimos 30 segundos. Los ves en Clips.</small></span></li>
     </ul>
     <div class="fila-btns">
       <button class="btn rojo" id="bienPerfil">Armar mi perfil</button>
@@ -669,7 +669,7 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
         <button role="tab" data-ir="chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat</button>
         <button role="tab" data-ir="clips"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Clips</button>
         <button role="tab" data-ir="discord"><svg viewBox="0 0 24 24"><path d="M7 7.5c3.3-1.3 6.7-1.3 10 0l1.6 8.5c-1.4 1.2-3 1.9-4.6 2.2l-.9-1.6M7 7.5L5.4 16c1.4 1.2 3 1.9 4.6 2.2l.9-1.6"/><circle cx="9.6" cy="12.5" r="1" fill="currentColor"/><circle cx="14.4" cy="12.5" r="1" fill="currentColor"/></svg>Discord</button>
-        <button role="tab" data-ir="teclas"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg>Teclas</button>
+        <button role="tab" data-ir="teclas"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg>Teclas y macros</button>
         <hr>
         <button role="tab" data-ir="avanzado"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 01-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 005.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/></svg>Avanzado</button>
         <button data-ir-panel="bot" id="catBot"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg>River Bot</button>
@@ -890,11 +890,11 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
       <div class="cat" data-cat="clips" data-sub="Guardá las jugadas con una tecla.">
         <h3>Clips</h3>
       <div class="tarjeta" style="padding:4px 16px">
-        <label class="opcion"><span class="txt"><b>Clips con F9</b><small>Guarda los últimos 30 segundos de la cancha en un MP4 (Documentos\River Haxball\Clips). Usa un poco de procesador mientras estás en una sala.</small></span>
+        <label class="opcion"><span class="txt"><b>Guardar clips</b><small>Guarda los últimos 30 segundos de la cancha en un MP4 (Documentos\River Haxball\Clips). Usa un poco de procesador mientras estás en una sala.</small></span>
           <span class="switch"><input type="checkbox" id="optClips"><span></span></span></label>
       </div>
       <div class="fila-btns" style="margin-top:12px"><button class="btn rojo" id="ajVerClips">Ver mis clips</button><button class="btn" id="ajCarpetaClips">Abrir carpeta</button></div>
-      <p class="nota" style="margin-top:8px">En un partido, tocá <kbd>F9</kbd>: se guardan los últimos 30 segundos.</p>
+      <p class="nota" style="margin-top:8px">En un partido, tocá <kbd data-tecla="clip">F9</kbd>: se guardan los últimos 30 segundos.</p>
       </div>
       <div class="cat" data-cat="discord" data-sub="Lo que ve la gente en tu perfil de Discord.">
         <h3>Actividad</h3>
@@ -906,9 +906,13 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
       </div>
       <div class="tarjeta" style="margin-top:12px;display:flex;align-items:center;gap:12px"><span class="nota" style="flex:1">Para usar tu foto de Discord como avatar, vinculá tu cuenta en Perfiles.</span><button class="btn chico" data-ir-panel="perfiles">Ir a Perfiles</button></div>
       </div>
-      <div class="cat" data-cat="teclas" data-sub="Atajos de teclado de River Haxball.">
+      <div class="cat" data-cat="teclas" data-sub="Tus teclas de River Haxball y mensajes con una tecla.">
+        <h3>Macros</h3>
+      <p class="nota" style="margin:-4px 0 10px">Una tecla que manda un mensaje al chat mientras jugás. También sirve para comandos, como <code>/extrapolation 30</code>.</p>
+      <div class="tarjeta tk-macros" id="tkMacros"></div>
         <h3>Teclas</h3>
-      <div class="atajos"><kbd>F11</kbd><span>Pantalla completa</span><kbd>Esc</kbd><span>Cerrar el panel</span><kbd>F9</kbd><span>Clip de los últimos 30 segundos</span><kbd>Doble clic</kbd><span>En el gráfico de ping (abajo a la derecha): manda tu ping, el máximo, los FPS y los paquetes perdidos al chat</span></div>
+      <p class="nota" style="margin:-4px 0 10px">Tocá la tecla y apretá la nueva, sola o con Alt. Las de moverse y patear están en Controles. En Entrenar, pantalla completa es siempre F11.</p>
+      <div class="tarjeta" style="padding:0 16px" id="tkAcciones"></div>
       </div>
       <div class="cat" data-cat="avanzado" data-sub="Para cuando algo no anda o te lo pide alguien del club.">
         <h3>Tu clave de Haxball</h3>
@@ -946,6 +950,7 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
 <script src="buscar_ajustes.js"></script>
 <script src="color_tema.js"></script>
 <script src="camisetas.js"></script>
+<script src="teclas.js"></script>
 
 <script>
 const $ = (id) => document.getElementById(id);
@@ -1035,6 +1040,7 @@ function abrir(nombre, lado) {
 let catAjustes = "general";
 function irCat(k) {
   if (!document.querySelector(`.cat[data-cat="${k}"]`)) k = "general";
+  if (tkEspera !== null) esperarTecla(null);
   if ($("buscarAj").value) { $("buscarAj").value = ""; buscarAj(); }
   catAjustes = k;
   document.querySelectorAll(".cats [data-ir]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.ir === k)));
@@ -1045,6 +1051,7 @@ function irCat(k) {
 document.querySelectorAll(".cats [data-ir]").forEach((b) => (b.onclick = () => irCat(b.dataset.ir)));
 document.querySelectorAll("[data-ir-panel]").forEach((b) => (b.onclick = () => abrir(b.dataset.irPanel)));
 function cerrar() {
+  try { esperarTecla(null); } catch {}
   try { hxEsperaTecla = null; } catch {} // si estaba esperando una tecla para Controles y cerraste, no se come la próxima
   if (document.activeElement && document.activeElement !== document.body && $("panel").contains(document.activeElement)) document.activeElement.blur();
   abierta = null;
@@ -1215,6 +1222,7 @@ function pintarAjustes() {
   if (typeof pintarCapa === "function") pintarCapa();
   if (typeof pintarYo === "function") { pintarYo(); pintarCuentaDiscord(); }
   document.body.dataset.tema = aj.tema || "noche";
+  if (typeof pintarTeclas === "function") pintarTeclas();
   if (typeof pintarColor === "function") { pintarColor(); pintarKits(); }
   document.querySelectorAll(".tema").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tema === (aj.tema || "noche"))));
   $("optAvisos").checked = aj.avisosPartido !== false; $("optClips").checked = aj.clips !== false; $("optArranque").checked = !!aj.arrancarConWindows; $("optInicio").checked = aj.abrirEnInicio !== false; $("optSalirDirecto").checked = !!aj.salirSinConfirmar; $("optParches").checked = aj.parchesJuego !== false; $("optRepe").checked = aj.repeticionGol !== false; $("optBarraSala").checked = aj.barraSala !== false;
@@ -1562,7 +1570,7 @@ async function pintarVisor() {
   const lista = pestanaVisor === "recientes" ? recientes : clipsCache;
   if (!lista.length) {
     $("visorCuerpo").innerHTML = `<div class="visor-vacio"><div><b>${clipsCache.length ? "Nada en las últimas 24 horas" : "Todavía no tenés clips"}</b>
-      Durante un partido apretá <kbd>F9</kbd> y se guardan los últimos 30 segundos.${clipsCache.length ? "<br>Los de antes están en «Todos»." : ""}</div></div>`;
+      Durante un partido apretá <kbd data-tecla="clip">F9</kbd> y se guardan los últimos 30 segundos.${clipsCache.length ? "<br>Los de antes están en «Todos»." : ""}</div></div>`;
     return;
   }
   $("visorCuerpo").innerHTML = lista.map((c) => `<article class="clip" data-clip="${esc(c.nombre)}">
@@ -1780,12 +1788,11 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("bien
 
 /* ---------- ajustes de Haxball (Juego, Sonido, Controles y el chat): se leen de Haxball y se aplican recargándolo ---------- */
 let hxValores = null, hxCambios = {}, hxEsperaTecla = null, hxError = "";
-const HX_ACCIONES = [["Up", "Arriba"], ["Down", "Abajo"], ["Left", "Izquierda"], ["Right", "Derecha"], ["Kick", "Patear"]];
+const HX_ACCIONES = [["Up", "Arriba"], ["Down", "Abajo"], ["Left", "Izquierda"], ["Right", "Derecha"], ["Kick", "Patear"], ["ToggleChat", "Ocultar el chat"]];
 const HX_DEFECTO = { ArrowUp: "Up", KeyW: "Up", ArrowDown: "Down", KeyS: "Down", ArrowLeft: "Left", KeyA: "Left", ArrowRight: "Right",
   KeyD: "Right", KeyX: "Kick", Space: "Kick", ControlLeft: "Kick", ControlRight: "Kick", ShiftLeft: "Kick", ShiftRight: "Kick", Numpad0: "Kick" };
 const hxVal = (k) => (k in hxCambios ? hxCambios[k] : hxValores ? hxValores[k] : undefined);
-const hxNombreTecla = (c) => ({ ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→", Space: "Espacio", ControlLeft: "Ctrl izq", ControlRight: "Ctrl der",
-  ShiftLeft: "Shift izq", ShiftRight: "Shift der", Numpad0: "Num 0", Enter: "Enter", Tab: "Tab", AltLeft: "Alt" }[c] || c.replace(/^Key/, "").replace(/^Digit/, "").replace(/^Numpad/, "Num "));
+const hxNombreTecla = (c) => Teclas.nombre(c);
 function hxTexto(k, v) {
   if (k === "extrapolation") return `${v} ms`;
   if (k === "sound_volume" || k === "chat_opacity") return `${Math.round(v * 100)}%`;
@@ -1840,7 +1847,7 @@ async function leerHx() {
   hxError = "";
   const r = await river.haxballAjustes("leer").catch(() => null);
   if (r && r.ok) { hxValores = r.valores; hxCambios = {}; } else { hxValores = null; hxError = (r && r.mensaje) || "No pude leer los ajustes de Haxball."; }
-  pintarHx();
+  pintarHx(); if (typeof pintarTeclas === "function") pintarTeclas();
 }
 async function aplicarHx() {
   const r = await river.haxballAjustes("aplicar", hxCambios).catch(() => null);
@@ -1869,9 +1876,78 @@ document.addEventListener("keydown", (e) => {
   } else hxCambiar("player_keys", n);
   hxEsperaTecla = null; pintarHx();
 }, true);
-document.querySelectorAll('.cats [data-ir="juego"], .cats [data-ir="sonido"], .cats [data-ir="controles"], .cats [data-ir="chat"]')
+document.querySelectorAll('.cats [data-ir="juego"], .cats [data-ir="sonido"], .cats [data-ir="controles"], .cats [data-ir="teclas"], .cats [data-ir="chat"]')
   .forEach((b) => b.addEventListener("click", () => { if (!hxValores || !Object.keys(hxCambios).length) leerHx(); }));
 pintarHx();
+
+/* ---------- teclas y macros (teclas.js) ---------- */
+let tkEspera = null;  // la que se está eligiendo: el id de la acción o el número del macro
+const teclasAj = () => Teclas.limpiarTeclas(aj.teclas), macrosAj = () => Teclas.limpiarMacros(aj.macros);
+const guardarTeclas = (cambios) => { Object.assign(aj, cambios); return guardar(cambios); };
+function esperarTecla(cual) { if (cual === tkEspera) return; tkEspera = cual; river.esperandoTecla(cual !== null); pintarTeclas(); }
+// quién más usa esa tecla: { texto } para avisar, y `juego` si es de moverse o patear (gana Haxball)
+function usoTecla(t, salvo) {
+  if (!t) return null;
+  const j = t.startsWith("Alt+") ? null : (hxVal("player_keys") || HX_DEFECTO)[t];
+  if (j) return { juego: true, texto: `La usás para ${HX_ACCIONES.find((a) => a[0] === j)[1].toLowerCase()}` };
+  const a = Object.entries(teclasAj()).find(([id, x]) => x === t && id !== salvo); if (a) return { accion: a[0], texto: `Es la de «${Teclas.ACCIONES.find((x) => x[0] === a[0])[2]}»` };
+  const m = macrosAj().findIndex((x, i) => x.tecla === t && i !== salvo); return m >= 0 ? { macro: m, texto: "Ya la usa otro macro" } : null;
+}
+function botonTecla(t, cual, dicho) {
+  const b = document.createElement("button"), espera = tkEspera === cual; b.className = "tk-tecla" + (espera ? " esperando" : "") + (t ? "" : " vacia");
+  b.textContent = espera ? "Apretá una tecla…" : t ? Teclas.nombre(t) : "Elegir"; b.title = espera ? "Esc cancela" : "Cambiar la tecla"; b.dataset.cual = cual;
+  b.setAttribute("aria-label", espera ? "Apretá una tecla. Esc cancela" : `${dicho}: ${t ? Teclas.nombre(t) : "sin tecla"}. Cambiar`);
+  b.onclick = () => { esperarTecla(espera ? null : cual); enfocarTecla(cual); };
+  return b;
+}
+const enfocarTecla = (cual) => document.querySelector(`.tk-tecla[data-cual="${cual}"]`)?.focus();
+const botonX = (dicho, hacer) => { const x = document.createElement("button"); x.className = "tk-x"; x.innerHTML = SVG_X; x.title = dicho; x.setAttribute("aria-label", dicho); x.onclick = hacer; return x; };
+function pintarTeclas() {
+  const t = teclasAj(), m = macrosAj();
+  document.querySelectorAll("kbd[data-tecla]").forEach((k) => { k.textContent = t[k.dataset.tecla] ? Teclas.nombre(t[k.dataset.tecla]) : "la tecla que elijas en Ajustes"; });
+  $("tkAcciones").replaceChildren(...Teclas.ACCIONES.map(([id, , titulo, d]) => {
+    const f = document.createElement("div"); f.className = "opcion"; f.dataset.accion = id;
+    const uso = usoTecla(t[id], id), s = document.createElement("span"); s.className = "txt"; s.innerHTML = `<b>${titulo}</b>${uso?.juego ? `<small class="tk-mal">${uso.texto}: elegí otra.</small>` : d ? `<small>${d}</small>` : ""}`;
+    f.append(s, botonTecla(t[id], id, titulo)); if (t[id]) f.append(botonX(`Dejar «${titulo}» sin tecla`, () => guardarTeclas({ teclas: { ...teclasAj(), [id]: "" } })));
+    return f;
+  }));
+  // si estás escribiendo un macro no se rearma la lista (se perdería el cursor)
+  if ($("tkMacros").contains(document.activeElement) && document.activeElement.matches("input") && $("tkMacros").querySelectorAll("input").length === m.length) return;
+  const filas = m.map((x, i) => {
+    const f = document.createElement("div"); f.className = "opcion tk-macro";
+    const e = document.createElement("input"); e.className = "entrada"; e.maxLength = 140; e.value = x.texto; e.placeholder = "El mensaje. Ej.: ¡Buen partido!"; e.setAttribute("aria-label", `Mensaje del macro ${i + 1}`);
+    e.onchange = () => { const l = macrosAj(); l[i].texto = e.value; guardarTeclas({ macros: l }); };
+    const c = document.createElement("span"); c.className = "txt"; c.append(e);
+    const uso = usoTecla(x.tecla, i), zoom = /^Digit\d$/.test(x.tecla) ? `Con el ${x.tecla.slice(5)} ya no cambiás el zoom.` : "";
+    if (uso || zoom) { const n = document.createElement("small"); n.textContent = uso ? uso.texto + ": elegí otra." : zoom; if (uso) n.className = "tk-mal"; c.append(n); }
+    f.append(botonTecla(x.tecla, i, `Tecla del macro ${i + 1}`), c, botonX("Borrar el macro", async () => { esperarTecla(null); const antes = macrosAj(); await guardarTeclas({ macros: antes.filter((_, j) => j !== i) }); avisar("Macro borrado.", "Deshacer", () => guardarTeclas({ macros: antes })); }));
+    return f;
+  });
+  const mas = document.createElement("button"); mas.className = "btn"; mas.id = "tkMas"; mas.textContent = "Agregar un macro"; mas.disabled = m.length >= 40;
+  mas.onclick = async () => { const n = macrosAj().length; await guardarTeclas({ macros: [...macrosAj(), { tecla: "", texto: "" }] }); esperarTecla(n); enfocarTecla(n); };
+  $("tkMacros").replaceChildren(...filas, mas);
+}
+document.addEventListener("keydown", async (e) => {
+  if (tkEspera === null) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (e.repeat) return;
+  const cual = tkEspera, soltar = () => { esperarTecla(null); enfocarTecla(cual); };
+  if (e.code === "Escape") return soltar();
+  if (/^Alt(Left|Right)$/.test(e.code)) return;  // Alt y después la tecla
+  const t = Teclas.deEvento(e);
+  if (!Teclas.valida(t)) return avisar(Teclas.MOD.test(e.code) ? "Ctrl y Shift no se pueden: en Haxball sirven para patear. Probá con otra o con Alt." : `${Teclas.nombre(t)} no se puede: ya la usa Haxball o Windows.`);
+  const uso = usoTecla(t, cual);
+  if (uso?.juego) return avisar(`${uso.texto}. Elegí otra, o cambiala en Controles.`);
+  // si estaba en otra cosa, se muda
+  const teclas = teclasAj(), macros = macrosAj();
+  if (uso?.accion) teclas[uso.accion] = ""; else if (uso) macros[uso.macro].tecla = "";
+  if (typeof cual === "number") { if (!macros[cual]) return soltar(); macros[cual].tecla = t; } else teclas[cual] = t;
+  tkEspera = null; river.esperandoTecla(false);
+  await guardarTeclas({ teclas, macros }); if (uso) avisar(`${Teclas.nombre(t)} ya no es la de ${uso.accion ? `«${Teclas.ACCIONES.find((x) => x[0] === uso.accion)[2]}»` : "el otro macro"}.`.replace("de el", "del"));
+  if (typeof cual === "number" && !macros[cual].texto) $("tkMacros").querySelectorAll("input")[cual]?.focus(); else enfocarTecla(cual);
+}, true);
+document.addEventListener("pointerdown", (e) => { if (tkEspera !== null && !e.target.closest(".tk-tecla")) esperarTecla(null); }, true);
+addEventListener("blur", () => { if (tkEspera !== null) esperarTecla(null); });
 
 /* ---------- el color de la app (color_tema.js) ---------- */
 const COLORES_APP = [["", "Rojo River"], ["#ff7a1a", "Naranja"], ["#f5c400", "Amarillo"], ["#22a65a", "Verde"], ["#18a9c4", "Turquesa"], ["#3b7bff", "Azul"], ["#8b5cf6", "Violeta"], ["#ec4899", "Rosa"], ["#a1a1aa", "Gris"]];
@@ -1973,7 +2049,7 @@ river.ajustesFabrica().then((f) => {
     const cat = document.querySelector(`.cat[data-cat="${k}"]`); if (!cat) continue;
     const z = document.createElement("div"); z.className = "fila-btns de-fabrica";
     const b = document.createElement("button"); b.className = "btn chico"; b.textContent = `Restablecer ${NOMBRE_CAT(k)}`; b.title = "Vuelve esta sección a como viene de fábrica";
-    b.onclick = () => ponerAjustes(s.app.camisetas ? { camisetas: { ...s.app.camisetas, mias: kitsAj().mias } } : s.app, s.haxball, `${NOMBRE_CAT(k)} quedó como viene de fábrica.`);
+    b.onclick = () => ponerAjustes(s.app.macros ? { teclas: s.app.teclas } : s.app.camisetas ? { camisetas: { ...s.app.camisetas, mias: kitsAj().mias } } : s.app, s.haxball, `${NOMBRE_CAT(k)} quedó como viene de fábrica.`);
     z.append(b); const ap = cat.querySelector(":scope > .hx-aplicar:last-child"); if (ap) ap.before(z); else cat.append(z);
   }
   buscarAj();

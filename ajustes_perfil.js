@@ -2,7 +2,7 @@
 // Es una lista cerrada: lo que no está acá (los perfiles con sus claves de Haxball, la cuenta de Discord, carpetas de la PC,
 // salas, silenciados) nunca sale en el archivo ni entra desde uno.
 "use strict";
-const hax = require("./ajustes_haxball"), cantos = require("./cantos"), camisetas = require("./camisetas");
+const hax = require("./ajustes_haxball"), cantos = require("./cantos"), camisetas = require("./camisetas"), teclas = require("./teclas");
 
 const si = (def) => ({ def, vale: (v) => typeof v === "boolean" });
 const uno = (def, ...ops) => ({ def, vale: (v) => ops.includes(v) });
@@ -29,6 +29,8 @@ const SECCIONES = {
   chat: { app: { marcarVos: si(true), atajosChat: { def: [{ atajo: "/e", texto: "/extrapolation" }, { atajo: ";vr", texto: "VAMOS RIVER" }], limpiar: (v) => (Array.isArray(v)
     ? v.filter((a) => a && typeof a.atajo === "string" && typeof a.texto === "string" && a.texto.trim() && /^\S{1,30}$/.test(a.atajo)).slice(0, 100).map((a) => ({ atajo: a.atajo, texto: a.texto.slice(0, 140) })) : undefined) } },
     haxball: ["chat_height", "chat_focus_height", "chat_opacity", "chat_bg_mode"] },
+  teclas: { app: { teclas: { def: teclas.limpiarTeclas({}), limpiar: (v) => (v && typeof v === "object" ? teclas.limpiarTeclas(v) : undefined) },
+    macros: { def: [], limpiar: (v) => (Array.isArray(v) ? teclas.limpiarMacros(v) : undefined) } } },
   clips: { app: { clips: si(true) } },
   discord: { app: { discordPresencia: si(true), discordMostrarSala: si(false) } },
 };

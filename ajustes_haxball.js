@@ -22,7 +22,7 @@ const AJUSTES = {
   chat_bg_mode: { tipo: "opcion", def: "compact", opciones: ["compact", "full"] },
   player_keys: { tipo: "teclas" },
 };
-const ACCIONES = ["Up", "Down", "Left", "Right", "Kick"];
+const ACCIONES = ["Up", "Down", "Left", "Right", "Kick", "ToggleChat"];  // ToggleChat: mostrar u ocultar el chat
 const TECLAS_HAXBALL = { ArrowUp: "Up", KeyW: "Up", ArrowDown: "Down", KeyS: "Down", ArrowLeft: "Left", KeyA: "Left",
   ArrowRight: "Right", KeyD: "Right", KeyX: "Kick", Space: "Kick", ControlLeft: "Kick", ControlRight: "Kick",
   ShiftLeft: "Kick", ShiftRight: "Kick", Numpad0: "Kick" };

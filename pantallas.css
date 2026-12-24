@@ -91,6 +91,21 @@ body.panel-der .aviso{left:24px;right:auto}
 .kit-colores label{display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer}
 .kit-colores small{color:var(--p-suave);font-size:12px}
 
+/* teclas y macros */
+.tk-tecla{flex:none;min-width:64px;min-height:36px;padding:6px 12px;border-radius:8px;background:var(--p-fondo-tecla,rgba(127,127,127,.14));box-shadow:0 2px 0 var(--p-borde);color:var(--p-texto);font:600 14px "Segoe UI",sans-serif;text-align:center}
+.tk-tecla:hover{outline:1.5px solid var(--p-suave)}
+.tk-tecla.vacia{background:none;box-shadow:none;border:1px dashed var(--p-suave);color:var(--p-suave);font-weight:400}
+.tk-tecla.esperando{background:var(--rojo);border:0;color:var(--sobre-rojo)}
+.tk-x{flex:none;width:32px;height:32px;display:grid;place-items:center;border-radius:8px;color:var(--p-suave)}
+.tk-x:hover{background:rgba(127,127,127,.18);color:var(--p-texto)}
+.tk-x svg{width:13px;height:13px}
+.panel small.tk-mal{color:var(--p-texto);font-weight:600}
+.panel small.tk-mal::before{content:"⚠ "}
+.panel .tk-macros{padding:6px 16px 16px}
+.tk-macro .txt{flex:1;min-width:0}
+.tk-macro .entrada{width:100%}
+.tk-macros>#tkMas{margin-top:12px}
+
 /* el buscador de Ajustes: mientras buscás se ven, de todas las secciones, sólo las opciones que coinciden */
 .buscar-aj{display:flex;align-items:center;gap:12px;height:48px;margin:0 0 26px;padding:0 14px;border-radius:14px;background:var(--p-tarjeta);box-shadow:0 3px 0 var(--p-borde)}
 .buscar-aj:focus-within{outline:2px solid var(--rojo);outline-offset:2px}

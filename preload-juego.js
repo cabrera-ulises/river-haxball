@@ -1256,7 +1256,7 @@ function avisarCompleta() {
   if (!completa) { avisoCompleta = false; return; }
   if (avisoCompleta || !enCancha) return;
   avisoCompleta = true;
-  cartelito("Pantalla completa · F11 para salir");
+  cartelito(teclaDe("completa") ? `Pantalla completa · ${teclaDe("completa")} para salir` : "Pantalla completa");
 }
 // el color propio de la app (color_tema.js, lo calcula main.js)
 function ponerAcento() {
@@ -1557,7 +1557,7 @@ function barraSala() {
     const botones = [
       ["menu", "Menú de la sala (Esc)", () => document.querySelector('.game-view [data-hook="menu"]')?.click()],
       ["rec", "Grabar la rec", () => document.querySelector('.room-view [data-hook="rec-btn"]')?.click()],
-      ["clip", "Clip de los últimos 30 s (F9)", () => ipcRenderer.send("atajo", "F9")],
+      ["clip", "Clip de los últimos 30 s", () => ipcRenderer.send("atajo", "clip")],
       ["entrenar", "Entrenar contra la IA", () => ipcRenderer.invoke("entrenar").catch(() => {})],
       ["perfiles", "Perfiles", () => ipcRenderer.send("abrir-panel-juego", "perfiles")],
       ["ajustes", "Ajustes", () => ipcRenderer.send("abrir-panel-juego", "ajustes")],
@@ -1572,6 +1572,8 @@ function barraSala() {
   const lugar = document.querySelector(".game-view > .buttons");
   if (!lugar) return barra.remove();
   if (barra.parentElement !== lugar) lugar.appendChild(barra);
+  const bClip = barra.querySelector('[data-id="clip"]'), tClip = "Clip de los últimos 30 s" + (teclaDe("clip") ? ` (${teclaDe("clip")})` : "");
+  if (bClip.dataset.t !== tClip) { bClip.dataset.t = tClip; bClip.setAttribute("aria-label", tClip); }
   barra.hidden = ajustes.barraSala === false;
   lugar.classList.toggle("rv-con-barra", !barra.hidden);
   const rec = document.querySelector('.room-view [data-hook="rec-btn"]');
@@ -1978,21 +1980,28 @@ function paquetesPerdidos(vista) {
     return rojas;
   } catch { return null; }
 }
-document.addEventListener("dblclick", (e) => {
-  const vista = e.target.closest?.(".stats-view");
+// manda un mensaje como si lo escribieras; si estabas escribiendo otro, queda como estaba
+function mandarAlChat(texto) {
+  const campo = document.querySelector('.game-view [class*="chatbox"] [data-hook="input"]');
+  if (!campo || !texto) return false;
+  const antes = campo.value;
+  campo.value = texto;
+  // el Enter del chat de Haxball (no tiene botón de mandar); pasa por los atajos y /silenciar como si lo escribieras
+  campo.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, cancelable: true }));
+  if (campo.value) campo.focus({ preventScroll: true });  // si no salió, queda escrito y lo mandás con Enter
+  else campo.value = antes;
+  return true;
+}
+document.addEventListener("dblclick", (e) => mandarPing(e.target.closest?.(".stats-view")), true);
+function mandarPing(vista) {
   if (!vista) return;
   const dato = (hook) => vista.querySelector(`[data-hook="${hook}"]`)?.textContent.trim();
   const ping = dato("ping"), max = dato("max-ping"), fps = dato("fps"), perdidos = paquetesPerdidos(vista);
   const partes = ping ? [`Ping ${ping}`, max && `máx ${max}`, fps && `FPS ${fps}`] : [vista.innerText.replace(/\s+/g, " ").trim()];
   if (perdidos !== null) partes.push(`paquetes perdidos ${perdidos}`);
   const texto = partes.filter(Boolean).join(" · ").slice(0, 140);
-  const campo = document.querySelector(ENTRADA_CHAT);
-  if (!campo || !texto) return;
-  campo.value = texto;
-  const mandar = document.querySelector('[data-hook="send"]');
-  if (mandar) mandar.click();
-  else campo.focus();  // si Haxball no tiene el botón, queda escrito y lo mandás con Enter
-}, true);
+  mandarAlChat(texto);
+}
 
 
 // ---------- quién hizo el gol: lo que anuncia la sala en el chat ----------
@@ -2141,13 +2150,49 @@ function revisarClips() {
 }
 setInterval(revisarClips, 2000);
 
-// F9 (clip) y F11 (pantalla completa) se atienden acá, en el marco del juego: así las teclas del juego no tienen que
+// Tus teclas y macros (teclas.js; main.js manda la lista ya armada) se atienden acá, en el marco del juego: así las teclas del juego no tienen que
 // pasar por el proceso principal de la app antes de llegar (eso metía delay en cada tecla).
 window.addEventListener("keydown", (e) => {
-  if (e.key !== "F9" && e.key !== "F11") return;
-  e.preventDefault();
-  if (!e.repeat) ipcRenderer.send("atajo", e.key);
+  if (!e.isTrusted || e.metaKey) return;
+  const tecla = (e.altKey ? "Alt+" : "") + e.code, mapa = ajustes.mapaTeclas || { F9: { a: "clip" }, F11: { a: "completa" } };
+  let que = mapa[tecla];
+  const t = e.target, escribe = !!t && (t.isContentEditable || (t.matches?.("input,textarea,select") && !/^(checkbox|radio|range|button)$/.test(t.type)));
+  if (escribe && !(/^F\d/.test(tecla) && (que?.a === "clip" || que?.a === "completa"))) return;
+  const enJuego = !!document.querySelector(".game-view");
+  // si la pausa está en otra tecla, la P de Haxball no pausa más
+  if (!que) { if (tecla !== "KeyP" || !enJuego || teclaDeHaxball("KeyP")) return; que = { a: "" }; }
+  else if (!e.altKey && teclaDeHaxball(e.code)) return;  // la usás para jugar: gana Haxball
+  if (!enJuego && que.a !== "clip" && que.a !== "completa" && que.a !== "ajustes") return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (e.repeat) return;
+  if (que.m) return mandarMacro(que.m);
+  try { HACER[que.a]?.(); } catch { /* Haxball cambió ese botón */ }
 }, true);
+const teclaDe = (accion) => { const t = Object.entries(ajustes.mapaTeclas || {}).find(([, x]) => x.a === accion)?.[0]; return t ? t.replace("Alt+", "Alt + ").replace(/(Key|Digit)(?=.$)/, "") : ""; };
+function teclaDeHaxball(codigo) {  // las de moverse y patear, como las tiene guardadas Haxball ahora
+  try { const t = JSON.parse(localStorage.getItem("player_keys")); if (t && typeof t === "object") return Object.hasOwn(t, codigo); } catch { /* las de siempre */ }
+  return /^(Arrow\w+|Key[WASDX]|Space|Control\w+|Shift\w+|Numpad0)$/.test(codigo);
+}
+const tocar = (hook) => { const b = document.querySelector(`.game-view [data-hook="${hook}"]`); b?.click(); return !!b; };
+const HACER = {
+  clip: () => ipcRenderer.send("atajo", "clip"), completa: () => ipcRenderer.send("atajo", "completa"),
+  ajustes: () => ipcRenderer.send("abrir-panel-juego", "ajustes"),
+  // la misma P de siempre: Haxball ya sabe si sos admin
+  pausar: () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "p", code: "KeyP", keyCode: 80, which: 80, bubbles: true, cancelable: true })),
+  chat: () => document.querySelector('.game-view [class*="chatbox"] [data-hook="input"]')?.focus({ preventScroll: true }),
+  mudo: () => tocar("sound-btn"), menu: () => tocar("menu"),
+  minimapa: () => { const capa = { ...(ajustes.capa || {}), mini: !ajustes.capa?.mini }; ajustes.capa = capa; ponerCapa(); guardarAjuste({ capa }); },
+  ping: () => mandarPing(document.querySelector(".stats-view")),
+  salir: () => { if (!document.querySelector('.room-view [data-hook="leave-btn"]')) tocar("menu"); setTimeout(() => tocar("leave-btn"), 60); },
+};
+// Haxball echa por mandar muchos mensajes seguidos: como mucho uno cada 0,7 segundos y 4 cada 6
+let macrosHechos = [];
+function mandarMacro(texto) {
+  const ahora = Date.now(); macrosHechos = macrosHechos.filter((x) => ahora - x < 6000);
+  if (macrosHechos.length && ahora - macrosHechos.at(-1) < 700) return;
+  if (macrosHechos.length >= 4) return cartelito("Muchos mensajes seguidos: esperá unos segundos");
+  if (mandarAlChat(texto)) macrosHechos.push(ahora);
+}
 
 function cartelito(texto, boton) {
   if (!document.body) return;
