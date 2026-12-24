@@ -7,6 +7,8 @@
 // Lo que ve es exactamente lo mismo que fila_de() en dataset_juego.py (está probado en tests/paridad_ia).
 (function (raiz) {
   const ARRIBA = 1, ABAJO = 2, IZQ = 4, DER = 8, PATEA = 16;
+  // Math.hypot es varias veces más lenta y acá se llama miles de veces por segundo
+  const hypot = (x, y) => Math.sqrt(x * x + y * y);
 
   // Qué cambia con la dificultad: cuánto tarda en reaccionar (cuadros), cuánto "duda" al elegir (temperatura),
   // cada cuánto se equivoca a propósito y cuánto le cuesta decidirse a patear.
@@ -33,7 +35,7 @@
     const riv = otros.filter((o) => !o[0]).sort(porDist).slice(0, 2);
     const com = otros.filter((o) => o[0]).sort(porDist).slice(0, 1);
     while (riv.length < 2) riv.push([false, 0, 0, 0, 0]);
-    const f = [X0, y, VX0, vy, BX, by, BVX, bvy, BX - X0, by - y, Math.hypot(BX - X0, by - y), Math.hypot(bvx, bvy)];
+    const f = [X0, y, VX0, vy, BX, by, BVX, bvy, BX - X0, by - y, hypot(BX - X0, by - y), hypot(bvx, bvy)];
     for (const r of riv) f.push(r[1], r[2], r[3], r[4]);
     f.push(com.length ? com[0][1] : 0, com.length ? com[0][2] : 0);
     f.push(c.p.length);
@@ -99,8 +101,8 @@
         // pelota parada en el medio y nadie sacaba nunca. Si la pelota está quieta y soy el más cerca de mi equipo,
         // voy a buscarla (el que no saca no puede entrar al círculo, así que no molesta).
         const c = cuadro, yo = c.p.find((q) => q[0] === pid);
-        if (yo && Math.hypot(c.b[2], c.b[3]) < 0.05) {
-          const d = (q) => Math.hypot(c.b[0] - q[2], c.b[1] - q[3]);
+        if (yo && hypot(c.b[2], c.b[3]) < 0.05) {
+          const d = (q) => hypot(c.b[0] - q[2], c.b[1] - q[3]);
           if (!c.p.some((q) => q[1] === yo[1] && q[0] !== pid && d(q) < d(yo))) {
             const s = yo[1] === 2 ? -1 : 1, dx = (c.b[0] - yo[2]) * s, dy = c.b[1] - yo[3];
             dir = (dy < -4 ? 0 : dy > 4 ? 2 : 1) * 3 + (dx < -4 ? 0 : dx > 4 ? 2 : 1);
@@ -147,6 +149,11 @@
     tiroUmbral: 0.035,
     reaccion: 6,      // cuántos cuadros tarda en reaccionar el que ataja/corta (para calcular la chance de gol) // chance de gol mínima para patear al arco (0–1)
     mano: -99,        // solo contra el arquero: la lleva y define al palo libre cuando le gana por este margen en px (-99 = no)
+    pulso: 0,         // puntería fina en tiros, pases y centros: cuántos px de error acepta en el destino (0 = como antes)
+    pulsoP: 0,        // lo mismo para pases y centros
+    apura: 0,         // cuánto se afloja esa exigencia por cada cuadro que tarda en acomodarse (0.05 = 5%)
+    deLejos: 0,       // con pulso: igual prueba los tiros de antes si lo presionan (1) o siempre (2)
+    tiroM: -12,       // con pulso: tira si le gana por este margen (px) al rival que mejor tapa
     conduce: 0.5,     // cuánto vale llevarla al espacio frente a pasarla
     gambeta: 0.6,     // cuánto buscan el amague cuando el defensor se tira a un lado
     cambio: 0.5,      // cuánto buscan el cambio de frente al compañero solo del otro lado
@@ -230,10 +237,10 @@
 
     // teclas para ir hacia (tx, ty) en coordenadas "atacando para +x", frenando al llegar
     function irA(yo, tx, ty, llegar = 18) {
-      const dx = tx - yo.x, dy = ty - yo.y, d = Math.hypot(dx, dy);
+      const dx = tx - yo.x, dy = ty - yo.y, d = hypot(dx, dy);
       const vmax = 2.6, v = d < llegar ? (vmax * d) / llegar : vmax;
       const ax = (d > 0.01 ? (dx / d) * v : 0) - yo.vx, ay = (d > 0.01 ? (dy / d) * v : 0) - yo.vy;
-      const m = Math.hypot(ax, ay);
+      const m = hypot(ax, ay);
       if (m < 0.08) return [0, 0];
       return [Math.abs(ax) > m * 0.38 ? Math.sign(ax) : 0, Math.abs(ay) > m * 0.38 ? Math.sign(ay) : 0];
     }
@@ -242,14 +249,14 @@
     const codificar = ([mx, my, patea], s) => (my < 0 ? ARRIBA : 0) | (my > 0 ? ABAJO : 0) | ((mx * s) < 0 ? IZQ : 0) | ((mx * s) > 0 ? DER : 0) | (patea ? PATEA : 0);
     // llevar la pelota hacia (ax, ay): ponerse detrás, empujar y patear si hace falta
     function conducir(yo, b, ax, ay, patear) {
-      const ux0 = ax - b[0], uy0 = ay - b[1], un = Math.hypot(ux0, uy0) || 1, ux = ux0 / un, uy = uy0 / un;
+      const ux0 = ax - b[0], uy0 = ay - b[1], un = hypot(ux0, uy0) || 1, ux = ux0 / un, uy = uy0 / un;
       const atras = campo.rJug + campo.rPel + 4, px = b[0] - ux * atras, py = b[1] - uy * atras;
-      const dB = Math.hypot(yo.x - b[0], yo.y - b[1]);
+      const dB = hypot(yo.x - b[0], yo.y - b[1]);
       const rel = ((yo.x - b[0]) * ux + (yo.y - b[1]) * uy) / (dB || 1);
       let tx = px, ty = py;
       if (rel > -0.2 && dB < atras + 40) { const lado = (yo.x - b[0]) * -uy + (yo.y - b[1]) * ux > 0 ? 1 : -1;
         tx = b[0] - ux * atras * 0.6 - uy * lado * (atras + 6); ty = b[1] - uy * atras * 0.6 + ux * lado * (atras + 6); }
-      else if (Math.hypot(yo.x - px, yo.y - py) < 10) { tx = b[0] + ux * 40; ty = b[1] + uy * 40; }
+      else if (hypot(yo.x - px, yo.y - py) < 10) { tx = b[0] + ux * 40; ty = b[1] + uy * 40; }
       const [mx, my] = irA(yo, tx, ty, 6);
       const alineado = (((b[0] - yo.x) * ux + (b[1] - yo.y) * uy) / (dB || 1)) > 0.9;
       return [mx, my, patear && alineado && dB < alcance + 2];
@@ -260,17 +267,17 @@
     function marcaDe(c, pid, eq, b, mios, suyos, ordenMios) {
       if (cacheMarca && cacheMarca.c === c && cacheMarca.eq === eq) return cacheMarca.m.get(pid) || null;
       const m = new Map(), presiona = ordenMios[0] ? ordenMios[0].id : null;
-      const conPelota = suyos.slice().sort((a, z) => Math.hypot(a.x - b[0], a.y - b[1]) - Math.hypot(z.x - b[0], z.y - b[1]))[0];
-      const peligrosos = suyos.filter((r) => r !== conPelota && (r.x < L * 0.25 || Math.hypot(r.x - b[0], r.y - b[1]) < L * 0.6));
+      const conPelota = suyos.slice().sort((a, z) => hypot(a.x - b[0], a.y - b[1]) - hypot(z.x - b[0], z.y - b[1]))[0];
+      const peligrosos = suyos.filter((r) => r !== conPelota && (r.x < L * 0.25 || hypot(r.x - b[0], r.y - b[1]) < L * 0.6));
       const marcadores = mios.filter((q) => q.id !== presiona && (puestos.get(q.id) || [])[0] !== "arq");
       const pares = [];
-      for (const q of marcadores) for (const r of peligrosos) pares.push([Math.hypot(q.x - r.x, q.y - r.y) + Math.max(0, r.x - q.x) * 0.5, q, r]);
+      for (const q of marcadores) for (const r of peligrosos) pares.push([hypot(q.x - r.x, q.y - r.y) + Math.max(0, r.x - q.x) * 0.5, q, r]);
       pares.sort((a, z) => a[0] - z[0]);
       const usadosR = new Set();
       for (const [, q, r] of pares) {
         if (m.has(q.id) || usadosR.has(r)) continue;
         // del lado de nuestro arco, un poco hacia la pelota (para cortar el pase)
-        const gx = -L - r.x, gy = -r.y, gn = Math.hypot(gx, gy) || 1, bx = b[0] - r.x, by = b[1] - r.y, bn = Math.hypot(bx, by) || 1;
+        const gx = -L - r.x, gy = -r.y, gn = hypot(gx, gy) || 1, bx = b[0] - r.x, by = b[1] - r.y, bn = hypot(bx, by) || 1;
         const d = campo.rJug * 2 + 6;
         m.set(q.id, [r.x + (gx / gn) * d * 0.7 + (bx / bn) * d * 0.5, r.y + (gy / gn) * d * 0.7 + (by / bn) * d * 0.5]);
         usadosR.add(r);
@@ -281,7 +288,7 @@
     // ======== LIBRO DE TEORÍA (ver analizador/ia/TEORIA.md) ========
     // chance de gol de un tiro desde p: cuánto arco se ve libre (sin rivales tapando), la distancia y el mejor punto
     function chanceDeGol(p, suyos) {
-      const d = Math.hypot(L - p[0], p[1]);
+      const d = hypot(L - p[0], p[1]);
       if (p[0] > L - 5) return { xg: 0, y: 0 };
       let mejor = { libre: 0, y: 0 };
       const pasos = 9;
@@ -299,35 +306,64 @@
       const xg = abierto * angulo * Math.exp(-d / 330) * clamp((mejor.libre + P.reaccion) / 12, 0, 1);
       return { xg, y: mejor.y };
     }
-    // si la toco ahora, ¿a dónde sale? La patada empuja en la dirección jugador→pelota y se suma a lo que traía. Devuelve
-    // dónde cruza la línea de su arco y el margen (px) que le queda al rival que mejor llega; null si no entra
-    function siPateo(yo, b, suyos) {
-      const d = Math.hypot(b[0] - yo.x, b[1] - yo.y) || 1, k = campo.fuerza * 1.5;
-      const vx = b[2] + ((b[0] - yo.x) / d) * k, vy = b[3] + ((b[1] - yo.y) / d) * k, falta = L - b[0];
-      if (vx < 1 || falta <= 0) return null;
-      const y = b[1] + (vy / vx) * falta;
-      if (Math.abs(y) > campo.arcoY - campo.rPel - 3 || falta > vx * 85) return null; // afuera, o se muere en el camino
+    // una pelota que sale con (vx, vy) hacia su arco: por cuántos px le gana al rival que mejor llega a taparla
+    function margenTiro(b, vx, vy, suyos) {
       let margen = 200;
       for (let t = 2, av = 0; t < 120; t += 2) {
         av = (1 - Math.pow(0.99, t)) / 0.01;
         const x = b[0] + vx * av, yy = b[1] + vy * av;
-        for (const r of suyos) margen = Math.min(margen, Math.hypot(x - r.x - r.vx * Math.min(t, 8), yy - r.y - r.vy * Math.min(t, 8)) - campo.rJug - campo.rPel - Math.max(0, t - 5) * 1.9);
+        for (const r of suyos) margen = Math.min(margen, hypot(x - r.x - r.vx * Math.min(t, 8), yy - r.y - r.vy * Math.min(t, 8)) - campo.rJug - campo.rPel - Math.max(0, t - 5) * 1.9);
         if (x > L) break;
       }
-      return { y, margen };
+      return margen;
+    }
+    // el mejor tiro posible desde acá, si lo apunto bien: { y, margen }
+    function mejorTiro(b, suyos) {
+      let mejor = null;
+      if (b[0] > L - 8) return null;
+      for (let k = -3; k <= 3; k++) {
+        const y = (k / 3) * (campo.arcoY - campo.rPel - 8), dx = L + 6 - b[0], dy = y - b[1], n = hypot(dx, dy) || 1;
+        const v = campo.fuerza * 1.5 + Math.max(0, (b[2] * dx + b[3] * dy) / n);
+        if (n > v * 75) continue;
+        const m = margenTiro(b, (dx / n) * v, (dy / n) * v, suyos) - Math.abs(k); // a igual margen, más al medio
+        if (!mejor || m > mejor.margen) mejor = { y, margen: m };
+      }
+      return mejor;
+    }
+    // cómo moverme para que la patada (sumada a lo que trae la pelota) salga justo hacia (tx, ty). null si no estoy atrás
+    function acomodarme(yo, b, tx, ty) {
+      const wx = tx - b[0], wy = ty - b[1], wn = hypot(wx, wy) || 1, ex = wx / wn, ey = wy / wn, k = campo.fuerza * 1.5;
+      const dx = b[0] - yo.x, dy = b[1] - yo.y, d = hypot(dx, dy) || 1;
+      if (d > alcance + 25 || (dx * ex + dy * ey) / d < 0.35) return null;
+      const lat = clamp((-b[2] * ey + b[3] * ex) / k, -0.6, 0.6), ad = Math.sqrt(1 - lat * lat);
+      const nx = ex * ad + ey * lat, ny = ey * ad - ex * lat;
+      const corrido = (yo.x - b[0]) * -ny + (yo.y - b[1]) * nx, f = Math.abs(corrido) > 5 ? 0.35 : 1, c = clamp(-corrido / 5, -1, 1);
+      const vx = b[2] + (dx / d) * k, vy = b[3] + (dy / d) * k, vn = hypot(vx, vy) || 1;
+      const va = (vx * ex + vy * ey) / vn; // hacia el destino
+      return { m: [nx * f - ny * c, ny * f + nx * c].map((v) => (Math.abs(v) < 0.3 ? 0 : v)), error: va > 0.1 ? Math.abs((vx * ey - vy * ex) / vn / va) * wn : 999, toca: d < alcance + 2 };
+    }
+    // si la toco ahora, ¿a dónde sale? La patada empuja en la dirección jugador→pelota y se suma a lo que traía. Devuelve
+    // dónde cruza la línea de su arco y el margen (px) que le queda al rival que mejor llega; null si no entra
+    function siPateo(yo, b, suyos) {
+      const d = hypot(b[0] - yo.x, b[1] - yo.y) || 1, k = campo.fuerza * 1.5;
+      const vx = b[2] + ((b[0] - yo.x) / d) * k, vy = b[3] + ((b[1] - yo.y) / d) * k, falta = L - b[0];
+      if (vx < 1 || falta <= 0) return null;
+      const y = b[1] + (vy / vx) * falta;
+      if (Math.abs(y) > campo.arcoY - campo.rPel - 3 || falta > vx * 85) return null; // afuera, o se muere en el camino
+      return { y, margen: margenTiro(b, vx, vy, suyos) };
     }
     // mano a mano: adelante de la pelota queda uno solo (el arquero) y los demás no llegan. De lejos el tiro muere en sus
     // manos: se lleva hacia el palo que deja más libre y se define cuando el tiro entra y él no llega
     const ladoMano = new Map();
     function manoAMano(pid, yo, b, suyos) {
       const adelante = suyos.filter((r) => r.x > b[0] - 10);
-      if (b[0] < 0 || adelante.length > 1 || suyos.some((r) => r.x <= b[0] - 10 && Math.hypot(r.x - b[0], r.y - b[1]) < 130)) return null;
-      const dB = Math.hypot(b[0] - yo.x, b[1] - yo.y);
+      if (b[0] < 0 || adelante.length > 1 || suyos.some((r) => r.x <= b[0] - 10 && hypot(r.x - b[0], r.y - b[1]) < 130)) return null;
+      const dB = hypot(b[0] - yo.x, b[1] - yo.y);
       if (dB > alcance + 25 || yo.x > b[0] - 4) return null; // todavía no la tengo adelante: lo de siempre
-      const arq = adelante[0], d = Math.hypot(L - b[0], b[1]), dA = arq ? Math.hypot(arq.x - b[0], arq.y - b[1]) : 999;
+      const arq = adelante[0], d = hypot(L - b[0], b[1]), dA = arq ? hypot(arq.x - b[0], arq.y - b[1]) : 999;
       const linea = (y) => { // qué tan lejos queda el arquero de la línea a ese punto
         if (!arq) return 0;
-        const vx = L - b[0], vy = y - b[1], n = Math.hypot(vx, vy) || 1;
+        const vx = L - b[0], vy = y - b[1], n = hypot(vx, vy) || 1;
         return Math.abs(((arq.x + arq.vx * 6 - b[0]) * vy - (arq.y + arq.vy * 6 - b[1]) * vx) / n);
       };
       const palo = campo.arcoY * 0.72;
@@ -335,7 +371,7 @@
       if (!lado || linea(-lado * palo) > linea(lado * palo) + 12) { lado = linea(palo) > linea(-palo) ? 1 : -1; ladoMano.set(pid, lado); }
       const t = siPateo(yo, b, suyos), tira = !!t && dB < alcance + 2 && (t.margen > P.mano || dA < 48 || d < 80);
       // cómo pararme para que la patada (sumada a lo que trae la pelota) salga justo a ese palo
-      const k = campo.fuerza * 1.5, wx = L + 6 - b[0], wy = lado * palo - b[1], wn = Math.hypot(wx, wy) || 1, ex = wx / wn, ey = wy / wn;
+      const k = campo.fuerza * 1.5, wx = L + 6 - b[0], wy = lado * palo - b[1], wn = hypot(wx, wy) || 1, ex = wx / wn, ey = wy / wn;
       const lat = clamp((-b[2] * ey + b[3] * ex) / k, -0.6, 0.6), ad = Math.sqrt(1 - lat * lat); // tapa la deriva de costado
       const nx = ex * ad + ey * lat, ny = ey * ad - ex * lat;
       const corrido = (yo.x - b[0]) * -ny + (yo.y - b[1]) * nx; // cuánto estoy fuera de esa línea
@@ -348,7 +384,7 @@
     // de un costado, sale para el otro (gambeta / amague)
     function conduccion(p, suyos, presionado) {
       let mejor = { valor: -Infinity, x: p[0] + 100, y: p[1], espacio: 0, gambeta: false };
-      const encima = suyos.filter((r) => Math.hypot(r.x - p[0], r.y - p[1]) < 75 && r.x > p[0] - 25);
+      const encima = suyos.filter((r) => hypot(r.x - p[0], r.y - p[1]) < 75 && r.x > p[0] - 25);
       for (let a = -90; a <= 90; a += 18) {
         const rad = (a * Math.PI) / 180, dx = Math.cos(rad), dy = Math.sin(rad);
         const tx = p[0] + dx * 95, ty = p[1] + dy * 95;
@@ -358,7 +394,7 @@
         for (const r of suyos) {
           const rx = r.x + r.vx * 10, ry = r.y + r.vy * 10;
           const k = clamp(((rx - p[0]) * dx + (ry - p[1]) * dy) / 95, 0, 1);
-          espacio = Math.min(espacio, Math.hypot(p[0] + dx * 95 * k - rx, p[1] + dy * 95 * k - ry) - campo.rJug);
+          espacio = Math.min(espacio, hypot(p[0] + dx * 95 * k - rx, p[1] + dy * 95 * k - ry) - campo.rJug);
         }
         // avanzar pesa más que el espacio: el espacio sirve para no chocar, no para irse de costado
         let v = dx * 100 + Math.min(espacio, 60) * 0.9 - Math.abs(ty) * 0.03;
@@ -380,7 +416,7 @@
       return 0;
     }
     let libreDeSuyos = [];
-    const libreDe = (q) => Math.min(140, ...libreDeSuyos.map((r) => Math.hypot(r.x - q.x, r.y - q.y)));
+    const libreDe = (q) => Math.min(140, ...libreDeSuyos.map((r) => hypot(r.x - q.x, r.y - q.y)));
     // ---- pases: al pie o filtrado, solo si llega ----
     // la pelota pateada sale a ~VP px/cuadro y frena un poco; un jugador corre a ~2.4 px/cuadro
     const VP = 7.5, FRENO = 0.99; // medido en partidos: la pelota sale a ~7,5 px por cuadro (mediana) y frena 1% por cuadro
@@ -396,7 +432,7 @@
         if (r === sinContar) continue;
         const k = clamp(((r.x - b[0]) * vx + (r.y - b[1]) * vy) / L2, 0.04, 1);
         const px = b[0] + vx * k, py = b[1] + vy * k;
-        const llegaR = Math.max(0, Math.hypot(r.x + r.vx * 4 - px, r.y + r.vy * 4 - py) - campo.rJug - campo.rPel) / 2.4;
+        const llegaR = Math.max(0, hypot(r.x + r.vx * 4 - px, r.y + r.vy * 4 - py) - campo.rJug - campo.rPel) / 2.4;
         peor = Math.min(peor, llegaR - tPelota(Math.sqrt(L2) * k));
       }
       return peor;
@@ -406,7 +442,7 @@
       let mejor = null;
       for (const q of mios) {
         if (q.id === pid) continue;
-        const d0 = Math.hypot(q.x - b[0], q.y - b[1]);
+        const d0 = hypot(q.x - b[0], q.y - b[1]);
         // cambio de frente: el pase largo al compañero del otro lado, si está solo
         const cambio = Math.abs(q.y - b[1]) > H * 0.9 && d0 <= 680 && P.cambio > 0;
         if ((d0 > 520 && !cambio) || d0 < 45) continue;
@@ -414,7 +450,7 @@
         const t0 = tPelota(d0);
         const pie = [q.x + q.vx * Math.min(t0, 40) * 0.8, q.y + q.vy * Math.min(t0, 40) * 0.8];
         // filtrada: al espacio adelante (hacia el arco rival), adonde él llega antes que cualquier rival
-        const fdx = L - q.x, fdy = -q.y * 0.5, fn = Math.hypot(fdx, fdy) || 1;
+        const fdx = L - q.x, fdy = -q.y * 0.5, fn = hypot(fdx, fdy) || 1;
         // primero al pie; la filtrada solo si al pie está marcado (o el camino está tapado)
         const opciones = [["pie", pie]];
         let pieSeguro = false;
@@ -424,16 +460,16 @@
         }
         for (const [tipo, [tx, ty]] of opciones) {
           if (tipo === "filtrada" && pieSeguro) break;
-          const d = Math.hypot(tx - b[0], ty - b[1]), tb = tPelota(d);
+          const d = hypot(tx - b[0], ty - b[1]), tb = tPelota(d);
           if (tb > 140) continue;
           // al pie el compañero va a buscarla: se encuentran antes, en el punto M del camino
           let mx0 = tx, my0 = ty;
           if (tipo === "pie") { const tm = d / (4.6 + 2.4), k = Math.min(1, (2.4 * tm) / (d || 1)); mx0 = tx + (b[0] - tx) * k; my0 = ty + (b[1] - ty) * k; }
-          const dm = Math.hypot(mx0 - b[0], my0 - b[1]), tbm = tPelota(dm);
+          const dm = hypot(mx0 - b[0], my0 - b[1]), tbm = tPelota(dm);
           const camino = margenCamino(b, mx0, my0, suyos);
           // en el punto de encuentro: ¿llega primero mi compañero?
-          const llegaYo = Math.max(0, Math.hypot(q.x - mx0, q.y - my0) - campo.rJug) / 2.4;
-          const llegaEl = Math.min(...suyos.map((r) => Math.max(0, Math.hypot(r.x - mx0, r.y - my0) - campo.rJug - 4) / 2.4), 999);
+          const llegaYo = Math.max(0, hypot(q.x - mx0, q.y - my0) - campo.rJug) / 2.4;
+          const llegaEl = Math.min(...suyos.map((r) => Math.max(0, hypot(r.x - mx0, r.y - my0) - campo.rJug - 4) / 2.4), 999);
           const recibe = Math.max(tbm, llegaYo) - llegaEl; // < 0: él llega antes
           if (tipo === "filtrada" && llegaYo > tb + 5) continue; // tiene que llegar cuando llega la pelota
           // la filtrada además pide que ningún rival llegue al tramo donde la pelota sigue de largo
@@ -453,6 +489,7 @@
     }
     // el que pasa sigue para la devolución (pared): pid -> cuántas decisiones le quedan
     const devolucion = new Map();
+    const acomodando = new Map(); // cuántos cuadros lleva acomodándose para patear
     const traba = new Map(), ladoRodeo = new Map(); // 50/50 trabados y lado por el que rodea la pelota
     const estadoEq = new Map(); // por equipo: si la teníamos y cuándo la perdimos (contrapresión)
     // ¿la pelota va derecho a nuestro arco? devuelve el punto del camino donde cada uno la puede cortar
@@ -464,15 +501,15 @@
     }
     let tiroRival = 0; // cuadros desde que un rival tocó la pelota (los tiros de los compañeros o los pases atrás no cuentan)
     function cortarTiro(yo, b, mios, suyos) {
-      const ultimo = [...mios, ...suyos].sort((a, z) => Math.hypot(a.x - b[0], a.y - b[1]) - Math.hypot(z.x - b[0], z.y - b[1]))[0];
-      if (ultimo && Math.hypot(ultimo.x - b[0], ultimo.y - b[1]) < alcance + 4) tiroRival = mios.includes(ultimo) ? 999 : 0; else tiroRival++;
-      if (tiroRival > 90 || Math.hypot(b[2], b[3]) < 3.2) return null;
+      const ultimo = [...mios, ...suyos].sort((a, z) => hypot(a.x - b[0], a.y - b[1]) - hypot(z.x - b[0], z.y - b[1]))[0];
+      if (ultimo && hypot(ultimo.x - b[0], ultimo.y - b[1]) < alcance + 4) tiroRival = mios.includes(ultimo) ? 999 : 0; else tiroRival++;
+      if (tiroRival > 90 || hypot(b[2], b[3]) < 3.2) return null;
       const ca = caminoAlArco(b);
       if (!ca) return null;
       // para cada uno: el punto del camino más cercano y si llega antes que la pelota
       const plan = (q) => {
         const vx = -L - b[0], vy = ca.y - b[1], k = clamp(((q.x - b[0]) * vx + (q.y - b[1]) * vy) / (vx * vx + vy * vy || 1), 0, 1);
-        const px = b[0] + vx * k, py = b[1] + vy * k, d = Math.hypot(q.x - px, q.y - py);
+        const px = b[0] + vx * k, py = b[1] + vy * k, d = hypot(q.x - px, q.y - py);
         return { px, py, d, margen: ca.t * k - d / 2.4 };
       };
       const mio = plan(yo);
@@ -489,13 +526,13 @@
     function jugadaDeSaque(c, b, mios, suyos, atras) {
       const libre = (tx, ty, margen = 30) => suyos.every((r) => {
         const vx = tx - b[0], vy = ty - b[1], t = clamp(((r.x - b[0]) * vx + (r.y - b[1]) * vy) / (vx * vx + vy * vy || 1), 0, 1);
-        return Math.hypot(b[0] + vx * t - r.x, b[1] + vy * t - r.y) > margen;
+        return hypot(b[0] + vx * t - r.x, b[1] + vy * t - r.y) > margen;
       });
       const sorteo = (k) => (((c.goles || 0) + 1) * k) % 1; // el mismo para todo el equipo en ese saque
       const n = mios.length;
       // el palo más libre (el que queda más lejos de los rivales)
       const palos = [1, -1].map((l) => [L + 8, l * campo.arcoY * 0.75]).filter(([x, y]) => libre(x, y, 22));
-      palos.sort((p1, p2) => Math.min(...suyos.map((r) => Math.hypot(r.x - p2[0], r.y - p2[1])), 1e9) - Math.min(...suyos.map((r) => Math.hypot(r.x - p1[0], r.y - p1[1])), 1e9));
+      palos.sort((p1, p2) => Math.min(...suyos.map((r) => hypot(r.x - p2[0], r.y - p2[1])), 1e9) - Math.min(...suyos.map((r) => hypot(r.x - p1[0], r.y - p1[1])), 1e9));
       // la pared: del lado con menos rivales, en diagonal hacia adelante (rebota y la controla)
       const ladoPared = suyos.filter((r) => r.y > 0).length > suyos.filter((r) => r.y < 0).length ? -1 : 1;
       const paredes = [ladoPared, -ladoPared].map((l) => [b[0] + Math.min(260, L * 0.35), l * (H + 10)]).filter(([x, y]) => libre(x, y));
@@ -519,17 +556,17 @@
     function saque(c, pid, eq, yo, b, mios, puesto, suyos = []) {
       esperaSaque++;
       const nuestro = c.saca === eq;
-      const conRol = (r) => mios.filter((q) => (puestos.get(q.id) || [])[0] === r).sort((a, z) => Math.hypot(a.x, a.y) - Math.hypot(z.x, z.y));
+      const conRol = (r) => mios.filter((q) => (puestos.get(q.id) || [])[0] === r).sort((a, z) => hypot(a.x, a.y) - hypot(z.x, z.y));
       const frac = (((c.goles || 0) + 1) * 0.6180339) % 1; // el mismo sorteo para todo el equipo
       // saca un volante para que pique el 9 solo si el 9 está cerca del medio (si el 9 sos vos y estás lejos, no)
       const nueve0 = conRol("del")[0];
-      const modoMedio = nuestro && frac < P.saqueMedio && conRol("med").length > 0 && !!nueve0 && Math.hypot(nueve0.x - b[0], nueve0.y - b[1]) < 220;
-      let sacador = nuestro ? (modoMedio ? conRol("med")[0] : conRol("del")[0] || conRol("med")[0] || mios.slice().sort((a, z) => Math.hypot(a.x - b[0], a.y - b[1]) - Math.hypot(z.x - b[0], z.y - b[1]))[0]) : null;
+      const modoMedio = nuestro && frac < P.saqueMedio && conRol("med").length > 0 && !!nueve0 && hypot(nueve0.x - b[0], nueve0.y - b[1]) < 220;
+      let sacador = nuestro ? (modoMedio ? conRol("med")[0] : conRol("del")[0] || conRol("med")[0] || mios.slice().sort((a, z) => hypot(a.x - b[0], a.y - b[1]) - hypot(z.x - b[0], z.y - b[1]))[0]) : null;
       // si al que le toca sacar no va (por ejemplo vos, que estás de arquero), a los 2 s saca el que esté más cerca
       // (salvo que hayas dicho «go»: ahí te esperan)
       let reemplazo = false;
-      if (sacador && esperaSaque > 120 && Math.hypot(sacador.x - b[0], sacador.y - b[1]) > 90 && !activa(ordenes.go)) {
-        sacador = mios.slice().sort((a, z) => Math.hypot(a.x - b[0], a.y - b[1]) - Math.hypot(z.x - b[0], z.y - b[1]))[0];
+      if (sacador && esperaSaque > 120 && hypot(sacador.x - b[0], sacador.y - b[1]) > 90 && !activa(ordenes.go)) {
+        sacador = mios.slice().sort((a, z) => hypot(a.x - b[0], a.y - b[1]) - hypot(z.x - b[0], z.y - b[1]))[0];
         reemplazo = true;
       }
       const nueve = conRol("del")[0];
@@ -537,7 +574,7 @@
         const listos = esperaSaque > P.saqueEspera;
         if (reemplazo) return listos ? conducir(yo, b, b[0] + 200, b[1], false) : [...irA(yo, b[0] - campo.rJug - campo.rPel - 6, b[1], 8), false]; // la lleva él
         if (modoMedio && nueve) return conducir(yo, b, Math.max(nueve.x + 170, b[0] + 120), nueve.y * 0.6, listos);  // se la tira adelante al 9
-        const atras = mios.filter((q) => q.id !== pid).sort((a, z) => Math.hypot(a.x - b[0], a.y - b[1]) - Math.hypot(z.x - b[0], z.y - b[1]))[0];
+        const atras = mios.filter((q) => q.id !== pid).sort((a, z) => hypot(a.x - b[0], a.y - b[1]) - hypot(z.x - b[0], z.y - b[1]))[0];
         if (!listos) return [...irA(yo, b[0] - campo.rJug - campo.rPel - 6, b[1], 8), false];
         const jugada = jugadaDeSaque(c, b, mios, suyos, atras);
         return conducir(yo, b, jugada[0], jugada[1], jugada[2]);
@@ -575,7 +612,7 @@
       // el lugar que deja el que va a la pelota: el más cerca de la pelota (ese lo "ocupa" él)
       if (presiona != null) {
         let k = -1, d = Infinity;
-        libres.forEach((L2, i) => { if (L2.rol === "arq" && L2.dueño !== presiona) return; const dd = Math.hypot(L2.pos[0] - b[0], L2.pos[1] - b[1]); if (dd < d) { d = dd; k = i; } });
+        libres.forEach((L2, i) => { if (L2.rol === "arq" && L2.dueño !== presiona) return; const dd = hypot(L2.pos[0] - b[0], L2.pos[1] - b[1]); if (dd < d) { d = dd; k = i; } });
         if (k >= 0) libres.splice(k, 1);
       }
       for (const q of mios) if (q.id !== presiona) jug.push(q);
@@ -590,7 +627,7 @@
       const LINEA = { arq: 0, def: 1, med: 2, del: 3 };
       const salto = (q, L2) => { const a = LINEA[(puestos.get(q.id) || ["med"])[0]] ?? 2, z = LINEA[L2.rol] ?? 2; return z - a; };
       jug.forEach((q) => libres.forEach((L2, i) => { const j = salto(q, L2);
-        pares.push([Math.hypot(q.x - L2.pos[0], q.y - L2.pos[1]) * P.rota + (L2.dueño === q.id ? 0 : 60 + (1 - P.rota) * 2000)
+        pares.push([hypot(q.x - L2.pos[0], q.y - L2.pos[1]) * P.rota + (L2.dueño === q.id ? 0 : 60 + (1 - P.rota) * 2000)
           + (Math.abs(j) >= 2 ? 6000 : j === 1 ? 90 : j === -1 ? 40 : 0), q.id, i]); }));
       pares.sort((a, z) => a[0] - z[0]);
       const usados = new Set();
@@ -608,10 +645,10 @@
         let linea = 90, cerca = 130;
         for (const q of suyos) {
           const vx = x - b[0], vy = y - b[1], t = clamp(((q.x - b[0]) * vx + (q.y - b[1]) * vy) / (vx * vx + vy * vy || 1), 0, 1);
-          linea = Math.min(linea, Math.hypot(b[0] + vx * t - q.x, b[1] + vy * t - q.y));
-          cerca = Math.min(cerca, Math.hypot(q.x - x, q.y - y));
+          linea = Math.min(linea, hypot(b[0] + vx * t - q.x, b[1] + vy * t - q.y));
+          cerca = Math.min(cerca, hypot(q.x - x, q.y - y));
         }
-        const v = linea * 1.2 + cerca * 0.6 - Math.hypot(x - tx, y - ty) * 0.35 + (x - tx) * 0.1;
+        const v = linea * 1.2 + cerca * 0.6 - hypot(x - tx, y - ty) * 0.35 + (x - tx) * 0.1;
         if (v > valor) { valor = v; mejor = [x, y]; }
       }
       return mejor;
@@ -628,7 +665,7 @@
       const b = [c.b[0] * s, c.b[1], c.b[2] * s, c.b[3]];
       const mios = c.p.filter((q) => q[1] === eq).map(loc), suyos = c.p.filter((q) => q[1] !== eq).map(loc);
       libreDeSuyos = suyos;
-      const dist = (a, x, y) => Math.hypot(a.x - x, a.y - y);
+      const dist = (a, x, y) => hypot(a.x - x, a.y - y);
       const pel = prever(b, P.previsor);
       // quién llega primero a la pelota (en cuadros, más o menos)
       const llega = (q) => dist(q, pel[0], pel[1]) / 2.4;
@@ -683,14 +720,17 @@
         const pT = dB < 90 ? prever(b, Math.min(P.previsor, dB / 2.6)) : pel;
         const tiro = chanceDeGol(pT, suyos);
         // ---- 1. tiro: si la chance de gol alcanza (perdiendo y con poco tiempo, alcanza con menos) ----
-        const tiroViejo = Math.hypot(L - pel[0], pel[1]) <= P.tiro && ang >= P.angulo; // la regla simple de antes
-        const quiereTirar = P.tiroXg >= 1 ? tiro.xg > P.tiroUmbral * (1 - 0.35 * g) && Math.hypot(L - pT[0], pT[1]) <= P.tiro * 1.25
-          : P.tiroXg <= 0 ? tiroViejo : (tiro.xg > P.tiroUmbral * (1 - 0.35 * g) && Math.hypot(L - pT[0], pT[1]) <= P.tiro * 1.25) || (tiroViejo && azar() > P.tiroXg);
+        const tiroViejo = hypot(L - pel[0], pel[1]) <= P.tiro && ang >= P.angulo; // la regla simple de antes
+        const quiereTirar0 = P.tiroXg >= 1 ? tiro.xg > P.tiroUmbral * (1 - 0.35 * g) && hypot(L - pT[0], pT[1]) <= P.tiro * 1.25
+          : P.tiroXg <= 0 ? tiroViejo : (tiro.xg > P.tiroUmbral * (1 - 0.35 * g) && hypot(L - pT[0], pT[1]) <= P.tiro * 1.25) || (tiroViejo && azar() > P.tiroXg);
+        const fino = P.pulso > 0 ? mejorTiro(b, suyos) : null;
+        const quiereTirar = P.pulso > 0 ? !!fino && b[0] > 0 && (fino.margen > P.tiroM || hypot(L - b[0], b[1]) < 130 || (quiereTirar0 && (P.deLejos > 1 || (P.deLejos > 0 && presionado)))) : quiereTirar0;
         const solo = P.mano > -50 ? manoAMano(pid, yo, b, suyos) : null;
         if (solo) { ax = solo.x; ay = solo.y; quiero = solo.tira ? "tirar" : "avanzar"; }
         else if (quiereTirar) {
           ax = L + 20; ay = tiro.xg > 0 ? tiro.y : 0; quiero = "tirar";
-          if (Math.abs(P.palo) > 0.25 && tiro.xg > P.tiroUmbral * 1.5) { const lado = Math.sign(pel[1]) || 1; ay = (P.palo < 0 ? lado : -lado) * campo.arcoY * 0.6; } // 1er o 2do palo
+          if (fino) ay = fino.y;
+          else if (Math.abs(P.palo) > 0.25 && tiro.xg > P.tiroUmbral * 1.5) { const lado = Math.sign(pel[1]) || 1; ay = (P.palo < 0 ? lado : -lado) * campo.arcoY * 0.6; } // 1er o 2do palo
         } else if (pel[0] > L - P.fondo && Math.abs(pel[1]) > campo.arcoY * 1.1 && ang < P.angulo * 2.5) {
           // ---- 2. centro atrás desde el fondo, sin ángulo: al compañero que llega (o al punto del penal) ----
           const llega = mios.filter((q) => q.id !== pid && q.x > L - 320 && Math.abs(q.y) < campo.arcoY * 2.2).sort((q1, q2) => libreDe(q2) - libreDe(q1))[0];
@@ -698,7 +738,7 @@
         } else {
           // ---- 3. pase (al pie, filtrada, atrás o cambio de frente) contra 4. conducir al espacio / gambeta ----
           const tapado = suyos.some((q) => q.x > pel[0] && q.x - pel[0] < 70 && Math.abs(q.y - pel[1]) < 40);
-          const viene = Math.hypot(b[2], b[3]) > 2.4 && dB < alcance + 30 && azar() < P.primera * 0.25; // de primera
+          const viene = hypot(b[2], b[3]) > 2.4 && dB < alcance + 30 && azar() < P.primera * 0.25; // de primera
           const enMiTercio = fx < P.despeje && presionado && azar() >= P.salir;
           const pase = !enMiTercio && (dB < alcance + 40 || viene || activa(ordenes.toca)) ? elegirPase(pid, b, mios, suyos, presionado, g) : null;
           const conduce = conduccion(pel, suyos, presionado);
@@ -728,7 +768,7 @@
         // aguantar: si un rival la tiene dominada y yo no llego primero, no me tiro; me paro entre él y el arco
         const conLaPelota = suyos.filter((q) => dist(q, b[0], b[1]) < alcance + 6).sort((a, z) => dist(a, b[0], b[1]) - dist(z, b[0], b[1]))[0];
         if (conLaPelota && P.aguanta > 0 && rol !== "arq" && !quien && dB > alcance - 1 && dist(conLaPelota, b[0], b[1]) < dB) {
-          const gx = -L - b[0], gy = -b[1] * 0.6, gn = Math.hypot(gx, gy) || 1;
+          const gx = -L - b[0], gy = -b[1] * 0.6, gn = hypot(gx, gy) || 1;
           const sep = campo.rJug + campo.rPel + 6 + P.aguanta * 34;
           const qx = b[0] + (gx / gn) * sep, qy = b[1] + (gy / gn) * sep;
           // si la pelota se le despegó (o viene hacia mí), ahí sí voy a buscarla
@@ -740,7 +780,7 @@
         }
         // 50/50: pelota quieta entre yo y un rival. Si sigue trabada, la toco ya (si no sale para mi arco) en vez de
         // temblar al lado esperando el ángulo perfecto
-        const trabada = dB < alcance + 3 && Math.hypot(b[2], b[3]) < 1.6 && suyos.some((q) => dist(q, b[0], b[1]) < alcance + 6);
+        const trabada = dB < alcance + 3 && hypot(b[2], b[3]) < 1.6 && suyos.some((q) => dist(q, b[0], b[1]) < alcance + 6);
         const tr = (traba.get(pid) || 0) + (trabada ? 1 : -traba.get(pid) || 0);
         traba.set(pid, trabada ? tr : 0);
         if (trabada && tr > 12) {
@@ -755,7 +795,7 @@
         // ponerse detrás de la pelota mirando hacia (ax, ay). Cerca de la pelota se apunta a donde va a estar cuando la
         // toque (no 20 cuadros después): si no, la patada sale torcida
         const pc = dB < 90 && P.apunta > 0 ? prever(b, Math.min(P.previsor, dB / 2.6)) : pel;
-        const ux0 = ax - pc[0], uy0 = ay - pc[1], un = Math.hypot(ux0, uy0) || 1, ux = ux0 / un, uy = uy0 / un;
+        const ux0 = ax - pc[0], uy0 = ay - pc[1], un = hypot(ux0, uy0) || 1, ux = ux0 / un, uy = uy0 / un;
         const atras = campo.rJug + campo.rPel + P.detras;
         const px = pc[0] - ux * atras, py = pc[1] - uy * atras;
         // ¿estoy del lado correcto? (detrás de la pelota respecto al objetivo)
@@ -776,7 +816,7 @@
         [mx, my] = irA(yo, tx, ty, 6);
         if (solo) [mx, my] = solo.m;
         // precisión: en un pase, patea recién cuando el error en el compañero es chico (más lejos, más fino)
-        const dObj = Math.hypot(ax - pel[0], ay - pel[1]);
+        const dObj = hypot(ax - pel[0], ay - pel[1]);
         // con un rival encima no hay tiempo de afinar: alcanza con lo de siempre
         // con un rival encima afina menos, pero nunca más de ~30 px de error en el compañero
         const esPase = quiero === "pasar" || quiero === "filtrar";
@@ -785,9 +825,17 @@
           : Math.max(P.alinear, Math.cos(Math.atan(30 / Math.max(dObj, 40))));
         // la patada sale en la dirección jugador→pelota, sumada a lo que ya traía la pelota: miro la dirección que va a salir
         const kx = (b[0] - yo.x) / (dB || 1) * campo.fuerza + b[2] * 0.5, ky = (b[1] - yo.y) / (dB || 1) * campo.fuerza + b[3] * 0.5;
-        const alineado = P.apunta > 0 ? (kx * ux + ky * uy) / (Math.hypot(kx, ky) || 1) > necesita : (((b[0] - yo.x) * ux + (b[1] - yo.y) * uy) / (dB || 1)) > necesita;
+        const alineado = P.apunta > 0 ? (kx * ux + ky * uy) / (hypot(kx, ky) || 1) > necesita : (((b[0] - yo.x) * ux + (b[1] - yo.y) * uy) / (dB || 1)) > necesita;
         if (solo) patea = solo.tira;
         else if (dB < alcance + 2 && alineado && quiero !== "avanzar" && quiero !== "gambeta") patea = true;
+        // puntería fina: me acomodo y pateo recién cuando sale adonde quiero (con un rival encima acepto más error)
+        const pulso = quiero === "tirar" ? P.pulso : ["pasar", "filtrar", "cambiar", "centro"].includes(quiero) ? P.pulsoP * 1.5 : 0;
+        const apunto = pulso > 0 && !solo ? acomodarme(yo, b, ax, ay) : null;
+        if (pulso > 0 && !solo) {
+          patea = false;
+          const va = dB < alcance + 8 ? (acomodando.get(pid) || 0) + 1 : 0; acomodando.set(pid, va);
+          if (apunto) { [mx, my] = apunto.m; patea = apunto.toca && apunto.error < pulso * (rivalMasCerca < 7 ? 2.5 : 1) * (1 + P.apura * va); }
+        } else acomodando.delete(pid);
         // si un rival está por sacármela: en mi campo la saco; si no, solo si sale para adelante y no se la regalo a otro
         if (!patea && !solo && dB < alcance + 1 && rivalMasCerca < 8) {
           const dirx = (b[0] - yo.x) / (dB || 1), diry = (b[1] - yo.y) / (dB || 1);
@@ -801,7 +849,7 @@
       } else if (rol === "arq") {
         // parado sobre la línea entre la pelota y el centro del arco (tapa el ángulo); achica (sale hacia la pelota)
         // cuanto más cerca viene un rival con la pelota y nadie lo frena, sin pasarse para que no lo piquen
-        const pf = prever(b, 6), gx = pf[0] + L, gy = pf[1], dg = Math.hypot(gx, gy) || 1;
+        const pf = prever(b, 6), gx = pf[0] + L, gy = pf[1], dg = hypot(gx, gy) || 1;
         const rivalLleva = suyos.some((q) => dist(q, b[0], b[1]) < alcance + 10);
         const solo = rivalLleva && !mios.some((q) => q.id !== pid && q.x < b[0] && Math.abs(q.y - b[1]) < 90 && q.x > -L + 20);
         const cerca = clamp((L * 1.1 - dg) / (L * 0.8), 0, 1);           // 0 lejos, 1 encima del arco
@@ -892,7 +940,7 @@
           let ex = 0, ey = 0;
           for (const q of mios) {
             if (q.id === pid) continue;
-            const qx = q.x + q.vx * 12, qy = q.y + q.vy * 12, d = Math.hypot(tx - qx, ty - qy);
+            const qx = q.x + q.vx * 12, qy = q.y + q.vy * 12, d = hypot(tx - qx, ty - qy);
             if (d < lejos) { const k = (lejos - d) / lejos; ex += ((tx - qx) / (d || 1)) * k * lejos * 0.7; ey += ((ty - qy) / (d || 1)) * k * lejos * 0.7; }
           }
           tx += ex; ty += ey;
