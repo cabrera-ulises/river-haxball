@@ -229,6 +229,7 @@ function pintarEquipos() {
   $("filaForm").hidden = op.tuyos < 2; $("filaPuesto").hidden = op.tuyos < 2; $("filaFormRival").hidden = op.rivales < 2;
 }
 pintarEquipos();
+puente?.mapas?.().then((l) => { if (l?.length) MAPAS.push(...l); if (!MAPAS.some((m) => m[0] === op.mapa)) op.mapa = "x5_novato"; pintarEquipos(); }).catch(() => {});  // los de Ajustes → Mapas
 const aj = { estela: false, toque: false, teclas: true, mini: true, fps: false, nombres: true, sinSaltos: false, ocultarFalseo: false,
   avisarFalseo: false, cadaFrame: true, ultimoToque: false, lugarToque: "sc", ...leer("extras", {}) };
 document.querySelectorAll(".chips[data-op]").forEach((g) => {
@@ -566,7 +567,8 @@ async function empezar() {
     const api = apiHaxball();
     const nivel = op.nivel;
     const mapa = (recursos.canchas && recursos.canchas[op.mapa]) || null;
-    const estadio = api.Utils.parseStadium(mapa ? mapa.texto : recursos.cancha);
+    const propio = String(op.mapa).startsWith("mio:") ? await puente.mapas(op.mapa.slice(4)) : null;
+    const estadio = api.Utils.parseStadium(propio || (mapa ? mapa.texto : recursos.cancha));
     const lienzo = $("lienzo");
     lienzo.width = innerWidth * (devicePixelRatio || 1); lienzo.height = innerHeight * (devicePixelRatio || 1);
     const Dibujador = window.__dibujadorHaxball.exports;

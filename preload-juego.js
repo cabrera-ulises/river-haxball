@@ -7,7 +7,7 @@ let ajustes = { marcarVos: true, nickManual: "", festejoGol: true, fuegosBienven
                 silenciados: [], atajosChat: [], clips: true, escala: 1 };
 try { ajustes = ipcRenderer.sendSync("ajustes-ya") || ajustes; } catch { /* se piden de nuevo abajo */ }
 ipcRenderer.invoke("ajustes").then((a) => { ajustes = a; revisar(); }).catch(() => {});
-ipcRenderer.on("ajustes", (e, a) => { ajustes = a; ponerCapa(); ponerEscala(); ponerTema(); ponerMarcador(); setTimeout(() => pedirFotos(true), 300); limpiarVos(); mostrarSilenciados(); revisar(); });
+ipcRenderer.on("ajustes", (e, a) => { ajustes = a; ponerCapa(); ponerEscala(); ponerTema(); ponerMarcador(); ponerChat(); setTimeout(() => pedirFotos(true), 300); limpiarVos(); mostrarSilenciados(); revisar(); });
 
 // ---------- la capa de River en la cancha (capa_sala.js): sus ajustes ----------
 // Se dejan antes de que Haxball cargue; si ya está jugando, los toma en el momento.
@@ -1172,6 +1172,9 @@ option{background:var(--rv-fondo)!important;color:var(--rv-blanco)}
 .pick-stadium-view .list>.elem:hover,.change-location-view .list>.elem:hover{background:var(--rv-tarjeta2)!important}
 .pick-stadium-view .list>.elem.selected,.change-location-view .list>.elem.selected{background:rgba(var(--rv-rojo-rgb),.2)!important}
 .pick-stadium-view .list>.elem.custom{color:var(--rv-ambar)!important}
+.rv-mis-mapas{margin:0 0 12px;font-family:var(--rv-letra)}.rv-mis-mapas p{margin:0 0 6px;color:var(--rv-gris);font-size:13px}
+.rv-mis-mapas>div{display:flex;flex-wrap:wrap;gap:6px;max-height:112px;overflow-y:auto}
+.rv-mis-mapas button{width:auto!important;margin:0!important;padding:6px 10px!important;font-size:13px!important;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .pick-stadium-view .list,.change-location-view .list{background:var(--rv-negro);border-radius:10px}
 .settings-view .tabs button{background:var(--rv-tarjeta2)!important}
 .settings-view .tabs .selected{background:var(--rv-rojo)!important;color:var(--rv-sobre)}
@@ -1192,6 +1195,17 @@ option{background:var(--rv-fondo)!important;color:var(--rv-blanco)}
   border:1px solid var(--rv-linea)!important;border-radius:8px;overflow:hidden}
 .chatbox-view-contents>.autocompletebox>div:hover{background:var(--rv-hover)!important}
 .chatbox-view-contents>.autocompletebox>div.selected{background:rgba(var(--rv-rojo-rgb),.35)!important}
+
+/* tamaño de la letra, ancho y lugar del chat (Ajustes → Chat). Sin elegir nada, queda como el de Haxball */
+.chatbox-view-contents>.log>.log-contents{zoom:var(--rv-chat-letra,1)}
+html[data-rv-chat-ancho] .game-view .chatbox-view{width:var(--rv-chat-ancho)!important;max-width:calc(100% - 20px)!important;flex:0 1 auto!important}
+html[data-rv-chat-pos=izq] .game-view>.bottom-section{justify-content:flex-start!important}
+html[data-rv-chat-pos=izq] .game-view>.bottom-section .stats-view{flex:0 0 auto!important;margin-right:8px!important}
+html[data-rv-chat-pos=izq] .game-view>.bottom-section .chatbox-view{margin-left:0!important;margin-right:auto!important}
+html[data-rv-chat-pos=der] .game-view>.bottom-section .chatbox-view{margin-left:auto!important;margin-right:0!important}
+html[data-rv-chat-pos] .game-view>.bottom-section .bottom-spacer{display:none!important}
+.game-view .chatbox-view{transition:opacity .15s}
+html.rv-chat-quieto .game-view:not(.showing-room-view) .chatbox-view:not(:hover):not(:focus-within){opacity:0;transition:opacity .7s}
 
 /* ---------- en el partido ---------- */
 .game-view>.buttons{background:var(--rv-fondo)!important;border-bottom-left-radius:12px!important}
@@ -1277,12 +1291,27 @@ function ponerMarcador() {
   raiz.dataset.rvPara = k ? k.para : "no";  // con «mi equipo», el nombre rojo es el tuyo juegues de lo que juegues
   raiz.dataset.rvKits = k && c.marColores !== false ? k.para : "no";
 }
+let chatQuieto = 0, chatApagaVa;
+function ponerChat() {
+  const raiz = document.documentElement, c = ajustes.capa || {}, letra = Number(c.chatLetra);
+  raiz.style.setProperty("--rv-chat-letra", String(letra >= 0.7 && letra <= 2 ? letra : 1));
+  const ancho = { angosto: "420px", medio: "640px", ancho: "960px", todo: "100%" }[c.chatAncho];
+  if (ancho) { raiz.dataset.rvChatAncho = "1"; raiz.style.setProperty("--rv-chat-ancho", ancho); } else delete raiz.dataset.rvChatAncho;
+  if (["izq", "der"].includes(c.chatPos)) raiz.dataset.rvChatPos = c.chatPos; else delete raiz.dataset.rvChatPos;
+  if (chatApagaVa !== c.chatApaga) { chatApagaVa = c.chatApaga; moverChat(); }  // esto corre seguido: no hay que reiniciar la cuenta cada vez
+}
+// el chat que se esconde solo: vuelve con cada mensaje, al escribir o con el mouse encima
+function moverChat() {
+  clearTimeout(chatQuieto); document.documentElement.classList.remove("rv-chat-quieto");
+  const seg = Number(ajustes.capa?.chatApaga);
+  if (seg >= 1 && seg <= 60) chatQuieto = setTimeout(() => document.documentElement.classList.add("rv-chat-quieto"), seg * 1000);
+}
 function ponerTema() {
   if (!document.head) return;
   document.documentElement.dataset.riverTema = ajustes.tema || "noche";
   const limites = ajustes.limitesSala === "tarjetas" ? "tarjetas" : "clasico";
   if (document.documentElement.dataset.rvLimites !== limites) document.documentElement.dataset.rvLimites = limites;
-  ponerAcento(); ponerMarcador();
+  ponerAcento(); ponerMarcador(); ponerChat();
   ponerRiel();
   if (cssTemprano || document.getElementById("river-hax-tema")) return;  // ya entró antes de que cargue la página
   const s = document.createElement("style");
@@ -1641,6 +1670,7 @@ function revisar() {
   try { ponerEstilos(); revisarSala(); marcarYo(); revisarGoles(); esconderSilenciados(); } catch { /* que nunca rompa el juego */ }
   try { mejorarSalas(); } catch { /* la lista de Haxball queda como viene */ }
   try { mejorarPartido(); } catch { /* la sala de Haxball queda como viene */ }
+  try { misMapasEnHaxball(); } catch { /* la ventana de elegir estadio queda como viene */ }
   try { mejorarHerramientas(); revisarSalir(); barraSala(); } catch { /* quedan los de Haxball */ }
   try { if (document.querySelector(".game-view, .roomlist-view")) pedirFotos(); } catch { /* sin fotos */ }
   try { avisarCancha(); } catch { /* la barra queda como está */ }
@@ -2004,6 +2034,52 @@ function mandarPing(vista) {
 }
 
 
+// ---------- mapas guardados (Ajustes → Mapas) ----------
+// Para poner uno se usa la ventana «Pick a stadium» de Haxball, como si eligieras el archivo a mano: Haxball lo revisa y la
+// sala decide (hay que ser admin y que no haya un partido en juego).
+const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+async function cargarEnHaxball(nombre, texto) {
+  const campo = document.querySelector('.pick-stadium-view [data-hook="file"]');
+  if (!campo) return { ok: false, mensaje: "Haxball no abrió la ventana de estadios." };
+  const dt = new DataTransfer(); dt.items.add(new File([texto], nombre + ".hbs", { type: "application/json" }));
+  campo.files = dt.files; campo.dispatchEvent(new Event("change", { bubbles: true }));
+  for (let k = 0; k < 20; k++) { await dormir(60); if (!campo.isConnected) break; }
+  if (campo.isConnected) return { ok: false, mensaje: "Haxball no tomó el mapa." };
+  const cartel = [...document.querySelectorAll(".dialog h1")].find((h) => /error loading/i.test(h.textContent));
+  return cartel ? { ok: false, mensaje: "Haxball dice que ese mapa tiene un error." } : { ok: true };
+}
+async function ponerMapa(nombre, texto) {
+  let boton = document.querySelector('.room-view [data-hook="stadium-pick"]');
+  if (!boton) { tocar("menu"); await dormir(120); boton = document.querySelector('.room-view [data-hook="stadium-pick"]'); }
+  if (!boton) return { ok: false, mensaje: "Entrá primero a una sala." };
+  if (!boton.getClientRects().length) return { ok: false, mensaje: "Para cambiar el mapa tenés que ser admin de la sala." };
+  if (boton.disabled) return { ok: false, mensaje: "Pará el partido y probá de nuevo: con el partido en juego no se puede cambiar el mapa." };
+  boton.click(); await dormir(60);
+  return cargarEnHaxball(nombre, texto);
+}
+ipcRenderer.on("poner-mapa", async (e, { id, nombre, texto }) => {
+  if (!document.querySelector(".game-view")) return;  // contesta el marco de la sala
+  let r; try { r = await ponerMapa(nombre, texto); } catch { r = { ok: false, mensaje: "No pude poner el mapa." }; }
+  ipcRenderer.send("mapa-respuesta", id, r);
+});
+ipcRenderer.on("leer-mapa", async (e, { id }) => {
+  if (!document.querySelector(".game-view")) return;
+  ipcRenderer.send("mapa-respuesta", id, await pedirCapa("window.__RC?window.__RC.mapa():{error:'sala'}").catch(() => ({ error: "sala" })));
+});
+// en la ventana de Haxball para elegir estadio, los tuyos arriba de la lista
+async function misMapasEnHaxball() {
+  const v = document.querySelector(".pick-stadium-view");
+  if (!v || v.dataset.rv) return;
+  v.dataset.rv = "1";
+  const lista = await ipcRenderer.invoke("mapas", "nombres").catch(() => null), donde = v.querySelector(".splitter");
+  if (!Array.isArray(lista) || !lista.length || !donde || !v.isConnected) return;
+  const caja = document.createElement("div"); caja.className = "rv-mis-mapas"; caja.innerHTML = "<p>Tus mapas</p><div></div>";
+  caja.lastChild.append(...lista.map(({ archivo, nombre }) => { const b = document.createElement("button"); b.type = "button"; b.textContent = nombre; b.title = "Poner este mapa";
+    b.addEventListener("click", async () => { b.disabled = true; const t = await ipcRenderer.invoke("mapas", "texto", archivo).catch(() => null);
+      const r = typeof t === "string" ? await cargarEnHaxball(nombre, t) : { ok: false, mensaje: "Ese mapa ya no está en la carpeta." }; if (!r.ok) { b.disabled = false; cartelito(r.mensaje); } }); return b; }));
+  donde.before(caja);
+}
+
 // ---------- quién hizo el gol: lo que anuncia la sala en el chat ----------
 // La sala de River Camp anuncia «⚽ GOL de X · asistencia de Y · 51 km/h»; muchas salas de ligas anuncian algo parecido.
 // Sólo se leen los anuncios de la sala, no lo que escriben los jugadores.
@@ -2045,7 +2121,9 @@ function vigilarChat() {
   const log = document.querySelector('[data-hook="log-contents"]');
   if (!log || log.dataset.riverGoles) return;
   log.dataset.riverGoles = "1";
+  document.querySelector('.game-view [class*="chatbox"] [data-hook="input"]')?.addEventListener("blur", moverChat);
   new MutationObserver((cambios) => {
+    if (ajustes.capa?.chatApaga && cambios.some((c) => c.addedNodes.length)) moverChat();
     for (const c of cambios) for (const n of c.addedNodes) if (n.nodeType === 1 && n.tagName === "P") revisarAnuncioDeGol(n);
   }).observe(log, { childList: true });
 }

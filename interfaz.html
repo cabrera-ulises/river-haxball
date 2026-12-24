@@ -662,6 +662,7 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
         <button role="tab" data-ir="general"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>General</button>
         <button role="tab" data-ir="cancha"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.2"/></svg>Cancha</button>
         <button role="tab" data-ir="camisetas"><svg viewBox="0 0 24 24"><path d="M8.5 4L3 7l2 4 2-1v10h10V10l2 1 2-4-5.5-3a3.5 3.5 0 01-7 0z"/></svg>Camisetas</button>
+        <button role="tab" data-ir="mapas"><svg viewBox="0 0 24 24"><path d="M9 5L3.5 7.5v12L9 17l6 2.5 5.5-2.5v-12L15 7.5z"/><path d="M9 5v12M15 7.5v12"/></svg>Mapas</button>
         <button role="tab" data-ir="rendimiento"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1116 0"/><path d="M12 18l4-6"/></svg>Rendimiento</button>
         <button role="tab" data-ir="juego"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.5"/></svg>Juego</button>
         <button role="tab" data-ir="sonido"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10H4z"/><path d="M16.5 9a4 4 0 010 6M19 6.5a7.5 7.5 0 010 11"/></svg>Sonido</button>
@@ -794,6 +795,12 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
           <div class="fila-btns"><button class="btn" id="kitCopiar">Copiar /colors</button><input class="entrada" id="kitPegar" placeholder="/colors red 45 111111 FFFFFF E30613 FFFFFF" aria-label="Pegar un comando /colors" spellcheck="false" style="flex:1;min-width:200px"></div></div>
       </div>
       </div>
+      <div class="cat" data-cat="mapas" data-sub="Tus mapas, a un clic de la sala.">
+        <h3>Tus mapas</h3>
+      <div class="fila-btns"><button class="btn rojo" id="mapaSala">Guardar el de la sala</button><button class="btn" id="mapaImportar">Importar .hbs…</button><button class="btn" id="mapaCarpeta">Abrir carpeta</button></div>
+      <p class="nota" style="margin:10px 0 12px">Para ponerlos en una sala tenés que ser admin y no puede haber un partido en juego. También aparecen en la ventana de estadios de Haxball y en Entrenar.</p>
+      <div class="mapas" id="misMapas"></div>
+      </div>
       <div class="cat" data-cat="rendimiento" data-sub="FPS y resolución, si el juego anda lento o con delay.">
         <h3>Rendimiento</h3>
       <div class="tarjeta" style="padding:0 16px">
@@ -874,6 +881,8 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
           <div class="elegir hx-chips" data-hx="chat_bg_mode" role="group" aria-label="Fondo del chat"><button class="chip" data-v="compact">Compacto</button><button class="chip" data-v="full">Completo</button></div></div>
       </div>
       <div class="hx-aplicar"></div>
+        <h3>Cómo se ve el chat</h3>
+      <div class="tarjeta" style="padding:0 16px" id="chatOpciones"></div>
         <h3>En la sala</h3>
       <div class="tarjeta" style="padding:4px 16px">
         <label class="opcion"><span class="txt"><b>VOS al lado de mi nick</b><small>En la lista de la sala. El clic en tu nick para la SS sigue igual.</small></span>
@@ -1159,6 +1168,10 @@ const CAPA = [
   { k: "marRojo", en: "marcadorOpciones", def: "", t: "Nombre del equipo rojo", texto: "RIV", d: "Aparece al lado de los goles; vacío, no se muestra. Si en Camisetas elegiste «Mi equipo y el rival», este es el tuyo y el otro el del rival." },
   { k: "marAzul", en: "marcadorOpciones", def: "", t: "Nombre del equipo azul", texto: "RAC" },
   { k: "marColores", en: "marcadorOpciones", def: true, t: "Cuadraditos con tus camisetas", d: "Si elegiste camisetas propias, el marcador usa esos colores." },
+  { k: "chatLetra", en: "chatOpciones", def: 1, t: "Tamaño de la letra del chat", min: 0.8, max: 1.8, paso: 0.05, pct: true },
+  { k: "chatAncho", en: "chatOpciones", def: "no", t: "Ancho del chat", ops: [["no", "El de Haxball"], ["angosto", "Angosto"], ["medio", "Medio"], ["ancho", "Ancho"], ["todo", "Todo"]] },
+  { k: "chatPos", en: "chatOpciones", def: "centro", t: "Dónde va el chat", ops: [["izq", "Izquierda"], ["centro", "Al medio"], ["der", "Derecha"]] },
+  { k: "chatApaga", en: "chatOpciones", def: "no", t: "Esconder el chat solo", d: "Si nadie habla, desaparece. Vuelve con cada mensaje, al escribir o con el mouse encima.", ops: [["no", "Nunca"], ["5", "A los 5 s"], ["10", "A los 10 s"], ["20", "A los 20 s"]] },
   { k: "flechas", def: 1, t: "Tamaño de las flechas", d: "Las que marcan a los que quedaron fuera de la pantalla.", min: 0.5, max: 3, paso: 0.25, pct: true },
 ];
 const capaDe = () => ({ ...Object.fromEntries(CAPA.map((o) => [o.k, o.def])), ...(aj.capa || {}) });
@@ -1172,7 +1185,7 @@ const filaCapa = (o) => {
   if (o.texto) return `<label class="opcion" data-capa="${o.k}">${txt}<input class="entrada" maxlength="14" placeholder="${o.texto}" spellcheck="false" style="width:150px"></label>`;
   return `<label class="opcion" data-capa="${o.k}">${txt}<span class="switch"><input type="checkbox"><span></span></span></label>`;
 };
-for (const id of ["capaOpciones", "marcadorOpciones"]) $(id).innerHTML = CAPA.filter((o) => (o.en || "capaOpciones") === id).map(filaCapa).join("");
+for (const id of ["capaOpciones", "marcadorOpciones", "chatOpciones"]) $(id).innerHTML = CAPA.filter((o) => (o.en || "capaOpciones") === id).map(filaCapa).join("");
 for (const o of CAPA) {
   const fila = document.querySelector(`[data-capa="${o.k}"]`), campo = fila.querySelector("input");
   if (o.ops) fila.querySelectorAll(".chip").forEach((b) => (b.onclick = () => guardarCapa(o.k, b.dataset.v)));
@@ -1880,6 +1893,53 @@ document.querySelectorAll('.cats [data-ir="juego"], .cats [data-ir="sonido"], .c
   .forEach((b) => b.addEventListener("click", () => { if (!hxValores || !Object.keys(hxCambios).length) leerHx(); }));
 pintarHx();
 
+/* ---------- mapas (mapas.js) ---------- */
+let mapasCache = null;
+function dibujarMapa(c, d) {
+  const W = c.width, H = c.height, g = c.getContext("2d"), e = Math.min(W / (d.w * 2), H / (d.h * 2)) * 0.96;
+  g.fillStyle = d.fondo; g.fillRect(0, 0, W, H); g.translate(W / 2, H / 2); g.scale(e, e); g.lineWidth = Math.max(3, 1.6 / e);
+  if (d.cancha) { g.strokeStyle = "rgba(255,255,255,.55)"; const [w, h, r, k] = d.cancha; g.beginPath(); g.roundRect(-w, -h, w * 2, h * 2, r); g.moveTo(0, -h); g.lineTo(0, h); if (k) { g.moveTo(k, 0); g.arc(0, 0, k, 0, 7); } g.stroke(); }
+  for (const [x0, y0, x1, y1, cur, col] of d.lineas) {
+    g.strokeStyle = col; g.beginPath();
+    if (!cur) { g.moveTo(x0, y0); g.lineTo(x1, y1); }
+    else { // el arco que pasa por los dos puntos con ese ángulo, como lo hace Haxball
+      let [ax, ay, bx, by, a] = [x0, y0, x1, y1, (cur * Math.PI) / 180]; if (a < 0) { a = -a; [ax, ay, bx, by] = [bx, by, ax, ay]; }
+      const t = 1 / Math.tan(a / 2), mx = (bx - ax) / 2, my = (by - ay) / 2, cx = ax + mx - my * t, cy = ay + my + mx * t;
+      g.arc(cx, cy, Math.hypot(ax - cx, ay - cy), Math.atan2(ay - cy, ax - cx), Math.atan2(by - cy, bx - cx));
+    }
+    g.stroke();
+  }
+  g.strokeStyle = "#ffffff"; g.beginPath(); for (const [x0, y0, x1, y1] of d.arcos) { g.moveTo(x0, y0); g.lineTo(x1, y1); } g.stroke();
+  g.strokeStyle = "#000"; for (const [x, y, r, col] of d.discos) { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke(); }
+}
+async function pintarMapas(foco) {
+  const r = await river.mapas("listar"); mapasCache = r.ok ? r.mapas : [];
+  if (!mapasCache.length) { $("misMapas").innerHTML = '<p class="nota mapas-nada">Todavía no guardaste ninguno. Entrá a una sala con un mapa que te guste y tocá «Guardar el de la sala», o importá un .hbs.</p>'; return buscarAj(); }
+  $("misMapas").replaceChildren(...mapasCache.map((m) => {
+    const f = document.createElement("div"); f.className = "mapa opcion-col"; f.dataset.archivo = m.archivo; f.dataset.palabras = `${m.nombre.replace(/_/g, " ")} ${m.nota} mapa estadio`;
+    const c = document.createElement("canvas"); c.width = 440; c.height = 220; c.setAttribute("aria-hidden", "true"); if (m.dibujo) try { dibujarMapa(c, m.dibujo); } catch { /* sin dibujo */ }
+    const nom = document.createElement("input"); nom.className = "mapa-nombre"; nom.value = m.nombre; nom.maxLength = 80; nom.spellcheck = false; nom.setAttribute("aria-label", "Nombre del mapa");
+    nom.onchange = async () => { const x = await river.mapas("renombrar", m.archivo, nom.value); if (!x.ok) avisar(x.mensaje || "No pude cambiarle el nombre."); pintarMapas(); };
+    const nota = document.createElement("input"); nota.className = "mapa-nota"; nota.value = m.nota; nota.maxLength = 200; nota.placeholder = "Agregar una nota"; nota.setAttribute("aria-label", `Nota de ${m.nombre}`);
+    nota.onchange = () => river.mapas("nota", m.archivo, nota.value);
+    const err = document.createElement("small"); err.className = "tk-mal"; err.textContent = m.error || ""; err.hidden = !m.error;
+    const b = document.createElement("button"); b.className = "btn chico rojo"; b.textContent = "Poner en la sala"; b.disabled = !!m.error;
+    b.onclick = async () => { b.disabled = true; const x = await river.mapas("poner", m.archivo); b.disabled = false; if (x.ok) { avisar(`Pusiste «${m.nombre}».`); cerrar(); } else avisar(x.mensaje); };
+    const q = botonX(`Mandar ${m.nombre} a la papelera`, () => {
+      if (!q.classList.contains("seguro")) { q.classList.add("seguro"); q.textContent = "¿Borrar?"; setTimeout(() => { if (q.isConnected) { q.classList.remove("seguro"); q.innerHTML = SVG_X; } }, 3000); return; }
+      river.mapas("borrar", m.archivo).then((x) => { avisar(x.ok ? `«${m.nombre}» está en la papelera de Windows.` : x.mensaje); pintarMapas(); }); });
+    const pie = document.createElement("div"); pie.className = "mapa-pie"; pie.append(b, q); f.append(c, nom, nota, err, pie); return f;
+  }));
+  buscarAj();
+  if (foco) { const e = [...$("misMapas").children].find((x) => x.dataset.archivo === foco); e?.scrollIntoView({ block: "center" }); e?.classList.add("nuevo"); }
+}
+$("mapaSala").onclick = async () => { const r = await river.mapas("de-la-sala"); if (!r.ok) return avisar(r.mensaje); avisar(r.repetido ? "Ese mapa ya lo tenías." : "Mapa guardado."); pintarMapas(r.archivo); };
+$("mapaImportar").onclick = async () => { const r = await river.mapas("importar"); if (r.ok) { avisar((r.hechos === 1 ? "Mapa importado." : `${r.hechos} mapas importados.`) + (r.mensaje ? " " + r.mensaje : "")); pintarMapas(); } else if (r.mensaje) avisar(r.mensaje); };
+$("mapaCarpeta").onclick = () => river.mapas("carpeta");
+document.querySelector('.cats [data-ir="mapas"]').addEventListener("click", () => pintarMapas());
+$("buscarAj").addEventListener("focus", () => { if (!mapasCache) pintarMapas(); }, { once: true });
+addEventListener("focus", () => { if (abierta === "ajustes" && catAjustes === "mapas") pintarMapas(); });  // por si copió algo en la carpeta
+
 /* ---------- teclas y macros (teclas.js) ---------- */
 let tkEspera = null;  // la que se está eligiendo: el id de la acción o el número del macro
 const teclasAj = () => Teclas.limpiarTeclas(aj.teclas), macrosAj = () => Teclas.limpiarMacros(aj.macros);
@@ -2049,7 +2109,9 @@ river.ajustesFabrica().then((f) => {
     const cat = document.querySelector(`.cat[data-cat="${k}"]`); if (!cat) continue;
     const z = document.createElement("div"); z.className = "fila-btns de-fabrica";
     const b = document.createElement("button"); b.className = "btn chico"; b.textContent = `Restablecer ${NOMBRE_CAT(k)}`; b.title = "Vuelve esta sección a como viene de fábrica";
-    b.onclick = () => ponerAjustes(s.app.macros ? { teclas: s.app.teclas } : s.app.camisetas ? { camisetas: { ...s.app.camisetas, mias: kitsAj().mias } } : s.app, s.haxball, `${NOMBRE_CAT(k)} quedó como viene de fábrica.`);
+    // las opciones del chat se guardan junto con las de la cancha: cada sección vuelve las suyas
+    const conCapa = () => { const chat = (x) => x.startsWith("chat"), c = Object.entries(aj.capa || {}).filter(([x]) => (k === "chat" ? !chat(x) : chat(x))); return { ...s.app, capa: Object.fromEntries(c) }; };
+    b.onclick = () => ponerAjustes(k === "chat" || k === "cancha" ? conCapa() : s.app.macros ? { teclas: s.app.teclas } : s.app.camisetas ? { camisetas: { ...s.app.camisetas, mias: kitsAj().mias } } : s.app, s.haxball, `${NOMBRE_CAT(k)} quedó como viene de fábrica.`);
     z.append(b); const ap = cat.querySelector(":scope > .hx-aplicar:last-child"); if (ap) ap.before(z); else cat.append(z);
   }
   buscarAj();

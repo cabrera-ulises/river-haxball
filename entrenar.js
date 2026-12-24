@@ -158,6 +158,11 @@ function registrar(opciones) {
     let combinado = cerebro; try { combinado = entrenador.cerebroCombinado(cerebro); } catch {}
     return { modelo, cerebro: combinado, canchas, cancha: canchaTexto, estilo, perfil: ctx.perfil() || {} };
   });
+  // tus mapas guardados (los que tienen dos arcos)
+  ipcMain.handle("entrenar-mapas", (e, archivo) => {
+    if (!deLaVista(e)) return null;
+    try { const m = ctx.mapas(); return archivo ? m.abrir(m.texto(archivo)).json : m.listar().filter((x) => x.jugadores).map((x) => ["mio:" + x.archivo, x.nombre.slice(0, 40), x.jugadores]); } catch { return archivo ? null : []; }
+  });
   ipcMain.handle("entrenar-archivos-haxball", async (e) => (deLaVista(e) ? await ctx.archivosHaxball().catch(() => null) : null));
   // tus teclas y tu extrapolación de Haxball, para jugar igual que en las salas
   ipcMain.handle("entrenar-preferencias", async (e) => (deLaVista(e) ? (await ctx.haxball().catch(() => null)) : null));

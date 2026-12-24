@@ -53,7 +53,14 @@ function capaSala(N, BASE) {
   }
   // ---------- las camisetas que elegiste (camisetas.js) ----------
   // Haxball pregunta en cada cuadro qué camiseta tiene cada jugador: acá se le contesta con la tuya. `suya` es la de la sala.
-  let kits = null, miEquipo = 0;
+  let kits = null, miEquipo = 0, ultimaSala = null;
+  // el mapa de la sala como texto .hbs, con la misma función con la que Haxball lo exporta. Si el que lo hizo no deja
+  // guardarlo, Haxball lanza un error y acá tampoco se guarda.
+  function mapa() {
+    const s = ultimaSala, e = s && ((s[N.juego] && s[N.juego][N.estadio]) || s[N.estadio]);
+    if (!e || !N.exportar) return { error: "sala" };
+    try { return { texto: e[N.exportar]() }; } catch { return { error: "protegido" }; }
+  }
   function camiseta(suya, equipo) {
     if (!kits || fallas >= 3 || (equipo !== 1 && equipo !== 2)) return suya;
     if (kits.para === "mio") return miEquipo ? (equipo === miEquipo ? kits.rojo : kits.azul) : suya;
@@ -69,6 +76,7 @@ function capaSala(N, BASE) {
     try { return { para: k.para, rojo: uno(k.rojo), azul: uno(k.azul) }; } catch { return null; }
   }
   const inicio = cuidado((s, miId, dibujador) => {
+    if (dibujador !== aparte || !aparte) ultimaSala = s;
     if (dibujador) marcarMio(dibujador, miId);
     if (dibujador === aparte) return;  // es el que arma un clip o la repetición, no la cancha
     enPantalla = dibujador;
@@ -440,7 +448,7 @@ function capaSala(N, BASE) {
   }
 
   window.__RC = {
-    inicio, abajo, arriba, cuadro, cancelar, rapido, clip, repetir, red, espejo, entrada, pateo, camiseta,
+    inicio, abajo, arriba, cuadro, cancelar, rapido, clip, repetir, red, espejo, entrada, pateo, camiseta, mapa,
     graba: () => aj.graba && fallas < 3 && typeof VideoEncoder !== "undefined",
     sinHalo: () => aj.halo && fallas < 3 && !dibujandoAparte,
     lineas: () => aj.lineas, borde: () => aj.borde, flechas: () => aj.flechas,

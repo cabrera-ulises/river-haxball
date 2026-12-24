@@ -63,7 +63,7 @@ const RECURSO = (n) => path.join(__dirname, "recursos", n);
 const entrenar = require("./entrenar");
 const parchesJuego = require("./parches_juego");
 const cantos = require("./cantos");
-const camisetas = require("./camisetas"), colorTema = require("./color_tema"), teclas = require("./teclas");
+const camisetas = require("./camisetas"), colorTema = require("./color_tema"), teclas = require("./teclas"), mapas = require("./mapas");
 const ajustesPerfil = require("./ajustes_perfil");
 app.setAppUserModelId?.("ar.rivercamp5.riverhaxball");  // sin esto Windows no muestra las notificaciones
 
@@ -336,6 +336,7 @@ ipcMain.on("ajustes-ya", (e) => { e.returnValue = ajustesParaJuego(); });  // el
 ipcMain.handle("version", () => app.getVersion());
 // modo Entrenar: partido contra la IA de River en una ventana aparte, con el nick y el avatar del perfil activo
 entrenar.registrar({
+  mapas: () => misMapas,
   atajo: (tecla) => atajo(tecla),
   ventana: () => ventana,
   alCambiar: () => acomodar(),  // al abrir o cerrar la cancha de Entrenar, Haxball se esconde o vuelve
@@ -1133,6 +1134,46 @@ async function leerAjustesHaxball(marco) {
   return crudos ? ajustesHaxball.leer(crudos) : null;
 }
 // ---------- la configuración en un archivo, para pasarla a otra PC o a otro del club (ajustes_perfil.js dice qué va) ----------
+// ---------- mapas (mapas.js): guardarlos, ponerlos en la sala y usarlos en Entrenar ----------
+let motorMapas = null;
+const misMapas = mapas.crear(path.join(carpetaBase(), "Mapas"), () => (motorMapas ||= entrenar.nucleoHaxball()));
+const pedidosMapa = new Map(); let numPedido = 0;
+// se le pide a todos los marcos y contesta el que está en la sala
+function alMarcoDeLaSala(canal, dato, ms) {
+  return new Promise((listo) => {
+    const id = ++numPedido, fin = (r) => { clearTimeout(t); pedidosMapa.delete(id); listo(r); }, t = setTimeout(() => fin(null), ms);
+    pedidosMapa.set(id, fin); aLosMarcos(canal, { id, ...dato });
+  });
+}
+ipcMain.on("mapa-respuesta", (e, id, r) => { if (esDelJuego(e)) pedidosMapa.get(id)?.(r); });
+const ponerMapa = async (archivo) => (await alMarcoDeLaSala("poner-mapa", { nombre: archivo.replace(/\.[^.]+$/, ""), texto: misMapas.texto(archivo) }, 6000)) || { ok: false, mensaje: "Entrá primero a una sala." };
+ipcMain.handle("mapas", async (e, accion, archivo, dato) => {
+  if (esDelJuego(e) && !["nombres", "texto"].includes(accion)) return { ok: false };
+  try {
+    if (accion === "listar") return { ok: true, mapas: misMapas.listar() };
+    if (accion === "nombres") return misMapas.listar().filter((m) => !m.error).map(({ archivo, nombre }) => ({ archivo, nombre }));
+    if (accion === "texto") return misMapas.texto(archivo);
+    if (accion === "nota") { misMapas.anotar(archivo, dato); return { ok: true }; }
+    if (accion === "renombrar") return { ok: true, archivo: misMapas.renombrar(archivo, dato) };
+    if (accion === "poner") return await ponerMapa(archivo);
+    if (accion === "carpeta") { fs.mkdirSync(path.join(carpetaBase(), "Mapas"), { recursive: true }); shell.openPath(path.join(carpetaBase(), "Mapas")); return { ok: true }; }
+    if (accion === "borrar") { await shell.trashItem(misMapas.ruta(archivo)); return { ok: true }; }  // a la papelera
+    if (accion === "de-la-sala") {
+      const r = await alMarcoDeLaSala("leer-mapa", {}, 3000);
+      if (!r || r.error === "sala") return { ok: false, mensaje: "Entrá primero a una sala." };
+      if (r.error) return { ok: false, mensaje: "El que hizo ese mapa no deja guardarlo." };
+      return { ok: true, ...misMapas.guardar(r.texto) };
+    }
+    if (accion === "importar") {
+      const r = await dialog.showOpenDialog(ventana, { title: "Importar mapas", properties: ["openFile", "multiSelections"], filters: [{ name: "Mapas de Haxball", extensions: ["hbs", "json", "json5"] }] });
+      if (r.canceled) return { ok: false };
+      let hechos = 0; const mal = [];
+      for (const f of r.filePaths.slice(0, 200)) { try { misMapas.guardar(fs.readFileSync(f, "utf8"), path.basename(f).replace(/\.[^.]+$/, "")); hechos++; } catch (err) { mal.push(`${path.basename(f)}: ${err.message}`); } }
+      return { ok: hechos > 0, hechos, mensaje: mal.length ? (mal.length === 1 ? mal[0] : `${mal.length} archivos no se pudieron importar. ${mal[0]}`) : "" };
+    }
+  } catch (err) { return { ok: false, mensaje: err.code === "ENOENT" ? "Ese mapa ya no está en la carpeta." : err.message }; }
+  return { ok: false };
+});
 ipcMain.handle("ajustes-fabrica", () => ajustesPerfil.fabrica());
 ipcMain.handle("ajustes-archivo", async (e, accion) => {
   if (esDelJuego(e)) return { ok: false };

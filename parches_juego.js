@@ -96,6 +96,8 @@ const PARCHES = [
     js = espejar(js, N) || js;
     js = escucharPatadas(js, N) || js;
     js = cambiarCamisetas(js, N) || js;
+    const exp = js.match(/([\w$]+)\(\)\{return JSON\.stringify\(this\.([\w$]+)\(\)\)\}\2\(\)\{if\(!this\.[\w$]+\)throw/);
+    if (exp) N.exportar = exp[1];  // para guardar el mapa de la sala
     return `(${capaSala})(${JSON.stringify(N)},${JSON.stringify(CAPA_BASE)});\n${js}`;
   }],
 ];

@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld("entrenador", {
   empezar: (cfg) => ipcRenderer.invoke("entrenar-empezar", cfg),
   preferencias: () => ipcRenderer.invoke("entrenar-preferencias"),
   recursos: () => ipcRenderer.invoke("entrenar-recursos"),
+  mapas: (archivo) => ipcRenderer.invoke("entrenar-mapas", archivo),
   archivosHaxball: () => ipcRenderer.invoke("entrenar-archivos-haxball"),
   iaPC: (accion) => ipcRenderer.invoke("entrenar-ia-pc", accion),
   alCambiarIaPC: (fn) => ipcRenderer.on("entrenar-ia-pc-estado", (e, est) => fn(est)),
