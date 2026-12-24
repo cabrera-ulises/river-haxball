@@ -172,6 +172,10 @@
     sinArquero: 1,    // cuánto evita usar al arquero para jugar (deja el arco solo)
     cubre: 1,         // 1: el último hombre cubre y no se desmarca
     vuelta: 0,        // cuánto le pesa quedar mal parado si la pierden
+    techo: 1,         // la chance que le da al pase más fácil
+    exige: 0,         // cuántos cuadros de ventaja le pide a un pase para verlo parejo
+    regala: 0,        // cuánto le cuesta reventarla a nadie cuando no hay peligro
+    tenerla: 0,       // cuánto vale tener la pelota en cualquier lado (perderla cuesta lo mismo)
     menteOtro: 1,     // cuánto pesa abrirse de los compañeros y de las marcas
     arqSale: 0.6,     // hasta dónde se anima a salir el arquero (1 = justo lo que le da para volver)
     pulso: 0,         // puntería fina en tiros, pases y centros: cuántos px de error acepta en el destino (0 = como antes)
@@ -579,6 +583,7 @@
     }
     // el saque: todos a su puesto en su mitad; si sacamos, o saca el 9 y la tiene, o saca un volante y pica el 9
     function saque(c, pid, eq, yo, b, mios, puesto, suyos = []) {
+      if (P.menteCon > 0) for (const q of mios) q.arq = (puestos.get(q.id) || [])[0] === "arq";
       esperaSaque++;
       const nuestro = c.saca === eq;
       const conRol = (r) => mios.filter((q) => (puestos.get(q.id) || [])[0] === r).sort((a, z) => hypot(a.x, a.y) - hypot(z.x, z.y));
@@ -597,6 +602,11 @@
       const nueve = conRol("del")[0];
       if (sacador && sacador.id === pid && !(activa(ordenes.go) && ordenes.go.id !== pid)) {
         const listos = esperaSaque > P.saqueEspera;
+        if (P.menteCon > 0 && mios.length > 1) {
+          const h = menteDe(pid).saque(yo, b, mios, suyos, esperaSaque > Math.max(20, P.saqueEspera));
+          if (h.patea) intenciones.set(pid, { quiero: "pasar", x: h.x, y: h.y });
+          return [...irA(yo, h.ir[0], h.ir[1], h.fino ? 10 : 6), h.patea];
+        }
         if (reemplazo) return listos ? conducir(yo, b, b[0] + 200, b[1], false) : [...irA(yo, b[0] - campo.rJug - campo.rPel - 6, b[1], 8), false]; // la lleva él
         if (modoMedio && nueve) return conducir(yo, b, Math.max(nueve.x + 170, b[0] + 120), nueve.y * 0.6, listos);  // se la tira adelante al 9
         const atras = mios.filter((q) => q.id !== pid).sort((a, z) => hypot(a.x - b[0], a.y - b[1]) - hypot(z.x - b[0], z.y - b[1]))[0];
@@ -608,6 +618,7 @@
       let tx = Math.min(puesto[1] * L * 0.8, -campo.rJug - 8), ty = puesto[2] * H * 0.7;
       if (nuestro && modoMedio && nueve && nueve.id === pid) { tx = -campo.rJug - 10; ty = (puesto[2] || 0.35) * H * 0.45 || 90; }
       if (!nuestro) tx = Math.min(tx, -Math.max(90, L * 0.12));
+      if (P.menteCon > 0 && !nuestro && puesto[0] === "med") tx = Math.min(tx, -Math.max(90, L * 0.12) - Math.min(130, L * 0.13));
       if (!nuestro && mios.length === 1) { tx = -Math.max(95, L * 0.22); ty = 0; } // x1: tapando el arco desde el borde del círculo
       else if (!(modoMedio && nueve && nueve.id === pid)) tx = Math.min(tx, -70); // que no tape al que saca
       return [...irA(yo, tx, ty, 25), false];
@@ -680,7 +691,7 @@
     }
 
     const mentes = new Map(); // una por jugador
-    const menteDe = (pid) => { if (!mentes.has(pid)) mentes.set(pid, Mente.crearMente(campo, P, azar)); return mentes.get(pid); };
+    const menteDe = (pid) => { if (!mentes.has(pid)) mentes.set(pid, Mente.crearMente(campo, P, azar, { 1: 0.03, 2: 0.018, 3: 0.009, 4: 0.004 }[opciones.nivel] || 0)); return mentes.get(pid); };
     const hayOrden = () => ["pasame", "pared", "toca", "tira", "mom"].some((k) => activa(ordenes[k]));
     let sostiene = 0, reloj = 0; // tiempo de juego, y desde cuándo sostiene la dirección
     const intenciones = new Map(); // pid -> {quiero} de la última patada que decidió
@@ -1023,7 +1034,15 @@
             sostiene = reloj;
           }
         }
-        let t = decidirCerebro(memoria[0], pid);
+        let visto = memoria[0];
+        if (P.menteCon > 0 && cfg.demora) {
+          // reaccionar tarde es a lo que hacen los demás: la pelota y a uno mismo se los siente en el momento, y a los otros
+          // se los sigue con la vista por donde venían
+          const d = Math.min(cfg.demora, memoria.length - 1), yo = cuadro.p.find((q) => q[0] === pid);
+          visto = { ...cuadro, p: memoria[0].p.map((q) => (q[0] === pid && yo ? yo : [q[0], q[1], q[2] + q[4] * d * 0.8, q[3] + q[5] * d * 0.8, q[4], q[5]])) };
+        }
+        let t = decidirCerebro(visto, pid);
+        if (P.menteCon > 0) return (ultima = t); // con mente, el nivel se nota en lo que elige y en lo que tarda, no en temblar
         if (cfg.error && azar() < cfg.error) t = (t & PATEA) | [0, 1, 2, 4, 8, 5, 6, 9, 10][Math.floor(azar() * 9)];
         if (cfg.temp && azar() < cfg.temp * 0.04) t &= ~PATEA;
         return (ultima = t);

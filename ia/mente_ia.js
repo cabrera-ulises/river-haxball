@@ -14,7 +14,7 @@
   const FRENO3 = Math.pow(0.99, 3), AV3 = (1 - FRENO3) / 0.01; // cuánto avanza la pelota en 3 cuadros
   const REBOTE = 0.4;            // con qué parte de la velocidad vuelve de la pared (medido en las canchas)
 
-  function crearMente(campo, P, azar) {
+  function crearMente(campo, P, azar, duda = 0) { // duda: nivel de dificultad, cuánto se equivoca al valorar cada opción
     const L = campo.arcoX, H = campo.alto, A = campo.arcoY, RJ = campo.rJug, RP = campo.rPel, K = campo.fuerza * 1.5;
     const alcance = RJ + RP + 3.5, contacto = RJ + RP, BORDE = H - RP;
     // cada uno con su carácter: a unos les gusta más encarar, a otros pasarla o pegarle
@@ -53,11 +53,13 @@
         if (tm > 0 && (tr > 0 || t > tm + 24)) break;
         if (tr > 0 && t > tr + 24) break;
       }
-      if (tm < 0 && tr < 0) return { v: 0, que: "nadie", x, y, p: 0, pared };
-      const margen = tm < 0 ? -30 : tr < 0 ? 30 : tr - tm, p = sig(margen / P.duda);
+      // tirarla a nadie o al rival está bien sólo si hay que sacarla de nuestro arco
+      const regalo = P.regala * clamp((bx + 0.62 * L) / (0.2 * L), 0, 1);
+      if (tm < 0 && tr < 0) return { v: -0.3 * P.tenerla - 0.6 * regalo, que: "nadie", x, y, p: 0, pared };
+      const margen = tm < 0 ? -30 : tr < 0 ? 30 : tr - tm, p = P.techo * sig((margen - P.exige) / P.duda); // techo: ni el pase más fácil sale siempre
       const mia = tm > 0 ? valor(xm, ym) * (1 - P.solo + P.solo * libre(xm, ym, suyos, 8) / 90) * (quien.id === yo.id ? 0.97 * car.encara : car.pasa) - peligro(xm, ym) - (quien.arq ? P.sinArquero * (0.03 + 0.5 * peligro(xm, ym)) : 0) : 0; // al arquero, sólo si no hay otra: deja el arco solo
       const riv = valorDeEllos(tr > 0 ? xr : xm, tr > 0 ? yr : ym);
-      return { v: p * mia - (1 - p) * riv * P.riesgo, que: margen > 0 ? (quien.id === yo.id ? "mia" : "pase") : "rival", x: tm > 0 ? xm : xr, y: tm > 0 ? ym : yr, id: quien ? quien.id : null, p, pared };
+      return { v: p * (mia + P.tenerla) - (1 - p) * (riv * P.riesgo + P.tenerla + regalo), que: margen > 0 ? (quien.id === yo.id ? "mia" : "pase") : "rival", x: tm > 0 ? xm : xr, y: tm > 0 ? ym : yr, id: quien ? quien.id : null, p, pared };
     }
     // llevarla pegada en la dirección (dx, dy) durante un rato
     function llevar(b, dx, dy, tarda, suyos) {
@@ -68,7 +70,7 @@
         for (const r of suyos) { const m = t < 10 ? t : 10; const g = hypot(r.x + r.vx * m - x, r.y + r.vy * m - y) - contacto - 3 - VEL * Math.max(0, t - 8) * 0.9; if (g < gap) gap = g; }
       }
       const av = vel * Math.max(0, T - tarda), x = b[0] + dx * av, y = b[1] + dy * av, p = sig((gap + P.confia) / 9);
-      return { v: (p * (valor(x, y) * (0.55 + 0.45 * libre(x, y, suyos, 15) / 90) - peligro(x, y)) - (1 - p) * valorDeEllos(b[0], b[1]) * P.riesgo) * (p > 0.5 ? car.encara : 1), p };
+      return { v: (p * (valor(x, y) * (0.55 + 0.45 * libre(x, y, suyos, 15) / 90) - peligro(x, y) + P.tenerla) - (1 - p) * (valorDeEllos(b[0], b[1]) * P.riesgo + P.tenerla)) * (p > 0.5 ? car.encara : 1), p };
     }
 
     // cuánto tardo en ponerme detrás de la pelota para mandarla a (dx, dy)
@@ -81,7 +83,7 @@
     function planear(yo, b, mios, suyos) {
       let mejor = null;
       const cuida = yo.arq ? 0.04 * P.sinArquero : 0; // el arquero no se pone a llevarla
-      const probar = (tipo, dx, dy, r) => { if (!mejor || r.v > mejor.v) mejor = { tipo, dx, dy, v: r.v, r }; };
+      const probar = (tipo, dx, dy, r) => { if (duda > 0) r = { ...r, v: r.v + (azar() - 0.5) * duda }; if (!mejor || r.v > mejor.v) mejor = { tipo, dx, dy, v: r.v, r }; };
       const patear = (dx, dy) => { const tarda = girar(yo, b, dx, dy); const vv = K + clamp(b[2] * dx + b[3] * dy, -1, 2.5); probar("patear", dx, dy, imaginar(b[0], b[1], dx * vv, dy * vv, tarda, yo, mios, suyos)); };
       const hacia = (x, y) => { const vx = x - b[0], vy = y - b[1], n = hypot(vx, vy); if (n > 25) patear(vx / n, vy / n); };
       for (let a = 0; a < 360; a += 15) patear(Math.cos((a * Math.PI) / 180), Math.sin((a * Math.PI) / 180));
@@ -129,6 +131,7 @@
         const corrido = (yo.x - b[0]) * -ny + (yo.y - b[1]) * nx, f = Math.abs(corrido) > 6 ? 0.35 : 1, c = clamp(-corrido / 5, -1, 1);
         m = [nx * f - ny * c, ny * f + nx * c];
       }
+      if (crearMente.espia) crearMente.espia(yo.id, plan, patea, suyos, b, yo);
       const n = hypot(m[0], m[1]) || 1;
       return { m: m.map((v) => (Math.abs(v / n) < 0.3 ? 0 : v)), patea, quiero: que, x, y };
     }
@@ -201,7 +204,33 @@
       }
       return { x: px, y: py, sale: false };
     }
-    return { conPelota, sinPelota, arquero, caracter: car, soltar: () => { plan = null; } };
+    // ---- sacar del medio ---- se la toca al compañero que la recibe más tranquilo; nunca para adelante porque sí
+    let saco = null;
+    function saque(yo, b, mios, suyos, listos) {
+      const otros = mios.filter((q) => q.id !== yo.id);
+      if (!saco || !listos) {
+        let mejor = null;
+        const ver = (x, y) => {
+          const dx = x - b[0], dy = y - b[1], n = hypot(dx, dy); if (n < 60) return;
+          const r = imaginar(b[0], b[1], (dx / n) * K, (dy / n) * K, 0, yo, otros, suyos); // sin contarme: el autopase acá es regalarla
+          if (r.que !== "pase" && r.que !== "gol") return;
+          const v = r.que === "gol" ? (r.p > 0.8 ? 0.9 : 0) : r.p * (0.6 + 0.4 * libre(r.x, r.y, suyos, 0) / 90) - (otros.find((q) => q.id === r.id)?.arq ? 0.25 : 0) - (saco && saco.dx * dx / n + saco.dy * dy / n > 0.97 ? -0.05 : 0);
+          if (!mejor || v > mejor.v) mejor = { v, dx: dx / n, dy: dy / n };
+        };
+        for (const q of otros) for (const k of [-40, 0, 40]) ver(q.x, q.y + k);
+        // si no hay ninguno, para atrás y afuera: por lo menos lejos de ellos
+        saco = mejor || { v: 0, dx: -0.9, dy: 0.43 };
+      }
+      const { dx, dy } = saco, ax = yo.x - b[0], ay = yo.y - b[1], d = hypot(ax, ay) || 1, lejos = contacto + 9;
+      const cos = (-ax * dx - ay * dy) / d, corrido = ax * -dy + ay * dx;
+      if (listos && cos > 0.985 && Math.abs(corrido) < 4.5) return { ir: [b[0] + dx * 20, b[1] + dy * 20], patea: d < alcance + 1.5, x: b[0] + dx * 200, y: b[1] + dy * 200 };
+      if (cos < 0.75) { // darle la vuelta sin tocarla
+        const lado = corrido >= 0 ? 1 : -1, a = Math.atan2(ay, ax) , meta = Math.atan2(-dy, -dx); let g = meta - a; while (g > Math.PI) g -= 2 * Math.PI; while (g < -Math.PI) g += 2 * Math.PI;
+        const paso = a + clamp(g, -0.7, 0.7) || a + 0.7 * lado, R = contacto + 15; return { ir: [b[0] + Math.cos(paso) * R, b[1] + Math.sin(paso) * R], patea: false };
+      }
+      return { ir: [b[0] - dx * lejos, b[1] - dy * lejos], patea: false, fino: true };
+    }
+    return { saque, conPelota, sinPelota, arquero, caracter: car, soltar: () => { plan = null; } };
   }
   const exportar = { crearMente };
   if (typeof module !== "undefined" && module.exports) module.exports = exportar;
