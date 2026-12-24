@@ -102,7 +102,7 @@ dibuja lo suyo arriba o abajo de la cancha.
 | Camisetas (guardar, editar, poner a rojo/azul, intercambiar) | ✅ | Ajustes → Camisetas (1.26): sólo en tu pantalla, por color o «mi equipo y el rival», y copiar o pegar /colors |
 | Mapas (guardar el actual, importar .hbs, nota, exportar, borrar) | ✅ | Ajustes → Mapas (1.28): también se ponen en la sala con un clic y sirven en Entrenar |
 | Misc: idioma, abrir carpeta de preferencias, ver bienvenida, bandera, bloqueados, versión | 🟡 | bandera por perfil, bienvenida |
-| Mostrar sala en Discord / que se unan | ⬜ | |
+| Mostrar sala en Discord / que se unan | ✅ | Ajustes → Discord (1.29): botón «Entrar a la sala», apagado de fábrica |
 | Marcador: colores, tamaño, estilo, escudo, posición | 🟡 | Ajustes → Cancha (1.26): tamaño, lugar, fondo, nombres y colores de las camisetas; faltan estilos y escudo |
 | Chat: líneas, desvanecer, escala, clásico, ancho, opacidad, posición | ✅ | alto, opacidad, fondo y (1.28) letra, ancho, lugar y esconderse solo |
 

@@ -118,4 +118,21 @@ class Presencia {
   }
 }
 
-module.exports = { Presencia };
+// Lo que se ve en tu perfil. El botón para entrar a la sala sólo va si lo prendiste, y nunca si la sala que creaste tiene contraseña.
+function actividadDe(partido, ajustes, pagina) {
+  const club = [{ label: "Página del club", url: pagina }, { label: "Sumate a River", url: `${pagina}/#sumate` }];
+  const base = { assets: { large_image: `${pagina}/img/river-haxball.png`, large_text: "River Haxball · River Camp #5" }, buttons: club };
+  if (!partido.enSala) return { ...base, details: "Buscando sala" };
+  const equipo = { rojo: "Rojo", azul: "Azul" }[partido.equipo], hayPartido = partido.rojo + partido.azul > 0 || equipo;
+  const unirse = ajustes.discordUnirse === true && !partido.conClave && /^[\w-]{6,30}$/.test(partido.codigo || "");
+  return {
+    ...base,
+    // Discord muestra dos botones como mucho
+    buttons: unirse ? [{ label: "Entrar a la sala", url: `https://www.haxball.com/play?c=${partido.codigo}` }, club[1]] : club,
+    details: (ajustes.discordMostrarSala && partido.nombre ? partido.nombre : "En una sala de Haxball").slice(0, 120).padEnd(2, " "),
+    state: hayPartido ? `Rojo ${partido.rojo} - ${partido.azul} Azul${equipo ? ` · juega en ${equipo}` : ""}` : "Esperando el partido",
+    timestamps: { start: partido.desde },
+  };
+}
+
+module.exports = { Presencia, actividadDe };

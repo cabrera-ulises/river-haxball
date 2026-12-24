@@ -912,6 +912,9 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
           <span class="switch"><input type="checkbox" id="optDiscord"><span></span></span></label>
         <label class="opcion"><span class="txt"><b>Mostrar el nombre de la sala</b><small>Si está apagado, dice «En una sala de Haxball».</small></span>
           <span class="switch"><input type="checkbox" id="optSalaDiscord"><span></span></span></label>
+        <label class="opcion"><span class="txt"><b>Dejar que entren a mi sala</b><small>Agrega el botón «Entrar a la sala» a tu perfil: lo puede usar cualquiera que lo vea. No aparece si la sala que creaste tiene contraseña. Tus propios botones Discord no te los muestra a vos: pedile a un amigo que mire.</small></span>
+          <span class="switch"><input type="checkbox" id="optUnirseDiscord"><span></span></span></label>
+        <p class="nota tk-mal" id="unirseNota" hidden>Para esto prendé también «Mejoras de River adentro de Haxball» en General: sin eso la app no sabe en qué sala estás.</p>
       </div>
       <div class="tarjeta" style="margin-top:12px;display:flex;align-items:center;gap:12px"><span class="nota" style="flex:1">Para usar tu foto de Discord como avatar, vinculá tu cuenta en Perfiles.</span><button class="btn chico" data-ir-panel="perfiles">Ir a Perfiles</button></div>
       </div>
@@ -1219,7 +1222,7 @@ const CALIDADES = {  // como la «calidad gráfica» de otros clientes: Media sa
 };
 function pintarAjustes() {
   $("optVos").checked = aj.marcarVos; $("optAnuncios").checked = aj.sinAnuncios !== false;
-  $("optDiscord").checked = aj.discordPresencia; $("optSalaDiscord").checked = aj.discordMostrarSala;
+  $("optDiscord").checked = aj.discordPresencia; $("optSalaDiscord").checked = aj.discordMostrarSala; $("optUnirseDiscord").checked = aj.discordUnirse === true; $("optUnirseDiscord").disabled = $("optSalaDiscord").disabled = !aj.discordPresencia; $("unirseNota").hidden = !(aj.discordUnirse && aj.parchesJuego === false);
   if (document.activeElement !== $("optAppId")) $("optAppId").value = aj.discordAppId || "";
   $("optFuegos").checked = aj.fuegosBienvenida; $("optFestejo").checked = aj.festejoGol;
   $("optPirotecnia").checked = aj.pirotecnia !== false; $("optPirotecnia").disabled = !aj.festejoGol;
@@ -1259,6 +1262,7 @@ function pintarAjustes() {
 function hace(t) { const m = Math.round((Date.now() - t) / 60000);
   return m < 1 ? "recién" : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; }
 $("optDiscord").onchange = (e) => guardar({ discordPresencia: e.target.checked });
+$("optUnirseDiscord").onchange = (e) => guardar({ discordUnirse: e.target.checked });
 $("optSalaDiscord").onchange = (e) => guardar({ discordMostrarSala: e.target.checked });
 $("optAppId").onchange = (e) => guardar({ discordAppId: e.target.value.replace(/\D/g, "") });
 

@@ -10,7 +10,7 @@
     fpsModo: "lag delay tirones fluidez hz hercios ilimitado graficos input", conexionModo: "lag ping host ip vpn hamachi internet red webrtc", view_mode: "zoom camara tamano", extrapolation: "lag delay ping compensar input",
     low_latency_canvas: "lag delay input", sound_volume: "audio bajar subir", sound_main: "audio mute silenciar mudo", sound_crowd: "tribuna gente", sound_highlight: "mencion", cantosCarpeta: "musica audio canciones",
     chat_opacity: "transparencia", chat_height: "tamano", hxTeclas: "botones teclado wasd flechas patear", tkMacros: "mensaje rapido bind atajo frase comando", tkAcciones: "atajos hotkey bind reasignar cambiar", misMapas: "estadio cancha hbs stadium guardar importar", chatLetra: "tamano texto grande", chatAncho: "tamano", chatPos: "posicion lugar mover", chatApaga: "ocultar esconder desvanecer", optAtajos: "macros comandos mensajes rapidos", silenciados: "mutear ignorar bloquear",
-    optClips: "grabar video", optDiscord: "actividad presencia estado", optSalaDiscord: "actividad presencia privacidad", mini: "radar mapa", halo: "circulo aro resaltar", toque: "quien la toco pateo",
+    optClips: "grabar video", optDiscord: "actividad presencia estado", optUnirseDiscord: "invitar entrar link privacidad boton", optSalaDiscord: "actividad presencia privacidad", mini: "radar mapa", halo: "circulo aro resaltar", toque: "quien la toco pateo",
     estela: "rastro trail", lado: "espejo dar vuelta girar", falseo: "false kick lag", optVos: "nick nombre", clave: "auth cuenta registro", archivoAjustes: "backup copia exportar importar pasar compartir otra pc",
   };
   const plano = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();

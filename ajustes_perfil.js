@@ -32,7 +32,7 @@ const SECCIONES = {
   teclas: { app: { teclas: { def: teclas.limpiarTeclas({}), limpiar: (v) => (v && typeof v === "object" ? teclas.limpiarTeclas(v) : undefined) },
     macros: { def: [], limpiar: (v) => (Array.isArray(v) ? teclas.limpiarMacros(v) : undefined) } } },
   clips: { app: { clips: si(true) } },
-  discord: { app: { discordPresencia: si(true), discordMostrarSala: si(false) } },
+  discord: { app: { discordPresencia: si(true), discordMostrarSala: si(false), discordUnirse: si(false) } },
 };
 const DE_APP = Object.assign({}, ...Object.values(SECCIONES).map((s) => s.app));
 const copia = (x) => JSON.parse(JSON.stringify(x));

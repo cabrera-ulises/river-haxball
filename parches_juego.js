@@ -56,6 +56,8 @@ const PARCHES = [
     return js.replace(/case 55:([^;]{1,80}?)\.ia\(7\);break;/g,
       (todo, antes) => `${todo}case 56:${antes}.ia(8);break;case 57:${antes}.ia(9);break;`);
   }],
+  ["enlace", "El código de la sala en la que estás (el mismo del botón Link), para Recientes y para Discord", (js) =>
+    unaVez(js, /(static [\w$]+\(a,b\)\{)(return""\+[\w$.]+\.location\.origin\+"\/play\?c="\+a\+)/, "$1window.__rvSala={c:\"\"+a,p:!!b};$2")],
   ["capa", "La capa de River en la cancha: último toque, halo, estela, minimapa y grosores", (js) => {
     const N = encontrarNombres(js);
     if (!N) return null;

@@ -1421,6 +1421,15 @@ function nombreSala() {
 const PARTES_DE_SALA = '[class*="game-view"], [class*="game-state-view"], [class*="chatbox-view"], [class*="room-view"]';
 let sinSalaDesde = 0, festejoHecho = false, nombreAvisado = "";
 
+// el código de la sala (parches_juego.js, «enlace»)
+let codigoAvisado = "";
+function mirarCodigo() {
+  webFrame.executeJavaScript("window.__rvSala||null").then((s) => {
+    const firma = s ? `${s.c}|${s.p}` : "";
+    if (!enSala || !s || firma === codigoAvisado) return;
+    codigoAvisado = firma; avisar({ tipo: "codigo", codigo: s.c, conClave: s.p });
+  }).catch(() => {});
+}
 function revisarSala() {
   const hay = !!document.querySelector(PARTES_DE_SALA) || listasDeLaSala().length > 0;
   if (hay) {
@@ -1434,6 +1443,7 @@ function revisarSala() {
       nombreAvisado = nombre;
       avisar({ tipo: "nombre", nombre });
     }
+    mirarCodigo();
     // los fuegos: una sola vez por sala (al entrar), nunca al abrir o cerrar el menú
     if (!festejoHecho) {
       festejoHecho = true;
@@ -1450,6 +1460,7 @@ function revisarSala() {
   sinSalaDesde = 0;
   nombreAvisado = "";
   avisar({ tipo: "salir" });
+  codigoAvisado = ""; webFrame.executeJavaScript("window.__rvSala=null;0").catch(() => {});
   miEquipo = null;
   marcador = null;
 }

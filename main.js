@@ -7,7 +7,7 @@ const fs = require("fs");
 const net = require("net");
 const { spawn } = require("child_process");
 const crypto = require("crypto");
-const { Presencia } = require("./discord");
+const { Presencia, actividadDe } = require("./discord");
 
 const HAXBALL = process.env.RIVERHAX_URL || "https://www.haxball.com/play";  // RIVERHAX_URL solo para probar
 const BARRA = 56;  // la barra de River, arriba
@@ -21,7 +21,7 @@ const HEADLESS = process.env.RIVERHAX_HEADLESS || "https://www.haxball.com/headl
 
 // ---------- ajustes ----------
 const AJUSTES_BASE = {
-  discordPresencia: true, discordAppId: "", discordMostrarSala: false,
+  discordPresencia: true, discordAppId: "", discordMostrarSala: false, discordUnirse: false,
   fuegosBienvenida: true, festejoGol: true, pirotecnia: true, escala: 1, fps: 0,
   carpetaBot: "", nickManual: "", marcarVos: true, salasRecientes: [], sinAnuncios: true,
   salasFavoritas: [], favoritasLista: [], perfiles: [], perfilActivo: "", limitesSala: "clasico", discordCuenta: null, fotosCancha: true, avisosPartido: true, clips: true, arrancarConWindows: false, tema: "noche", silenciados: [],
@@ -73,17 +73,7 @@ const presencia = new Presencia((estado) => { estadoDiscord = estado; interfaz?.
 let partido = { enSala: false, nombre: "", desde: null, rojo: 0, azul: 0, equipo: null };
 function actualizarPresencia() {
   if (!ventana) return presencia.poner(null);  // la ventana está cerrada (River Haxball quedó en la bandeja)
-  const base = { assets: { large_image: `${PAGINA}/img/river-haxball.png`, large_text: "River Haxball · River Camp #5" },
-                 buttons: [{ label: "Página del club", url: PAGINA }, { label: "Sumate a River", url: `${PAGINA}/#sumate` }] };
-  if (!partido.enSala) return presencia.poner({ ...base, details: "Buscando sala" });
-  const equipo = { rojo: "Rojo", azul: "Azul" }[partido.equipo];
-  const hayPartido = partido.rojo + partido.azul > 0 || equipo;
-  presencia.poner({
-    ...base,
-    details: (ajustes.discordMostrarSala && partido.nombre ? partido.nombre : "En una sala de Haxball").slice(0, 120),
-    state: hayPartido ? `Rojo ${partido.rojo} - ${partido.azul} Azul${equipo ? ` · juega en ${equipo}` : ""}` : "Esperando el partido",
-    timestamps: { start: partido.desde },
-  });
+  presencia.poner(actividadDe(partido, ajustes, PAGINA));
 }
 const configurarDiscord = () => { presencia.configurar(ajustes.discordAppId, ajustes.discordPresencia); actualizarPresencia(); };
 
@@ -236,7 +226,7 @@ function anotarSala(url) {
 }
 // Haxball muestra el nombre de la sala recién adentro: se le pone a la sala reciente (y a la favorita) para reconocerla
 function nombrarSala(nombre) {
-  const codigo = juego?.webContents.getURL().match(/[?&]c=([\w-]+)/)?.[1];
+  const codigo = partido.codigo || juego?.webContents.getURL().match(/[?&]c=([\w-]+)/)?.[1];
   if (!codigo || !nombre) return;
   let cambio = false;
   for (const s of [...ajustes.salasRecientes, ...ajustes.salasFavoritas]) {
@@ -381,7 +371,7 @@ ipcMain.on("fuentes-river", (e) => {
 ipcMain.handle("guardar-ajustes", (e, cambios) => {
   Object.assign(ajustes, cambios);
   guardarAjustes();
-  if (["discordPresencia", "discordAppId", "discordMostrarSala"].some((k) => k in cambios)) configurarDiscord();
+  if (["discordPresencia", "discordAppId", "discordMostrarSala", "discordUnirse"].some((k) => k in cambios)) configurarDiscord();
   if ("arrancarConWindows" in cambios) ponerArranque();
   if ("conexion" in cambios) ponerConexion();
   if ("teclas" in cambios) ajustes.teclas = teclas.limpiarTeclas(ajustes.teclas);
@@ -555,7 +545,7 @@ ipcMain.on("juego", (e, evento) => {
   if (evento.tipo === "gol" && evento.nuestro) cantar("gol");
   if (evento.tipo === "sala") cantar("partido");
   if (evento.tipo === "salir") callar();
-  if (evento.tipo === "sala") partido = { enSala: true, nombre: evento.nombre || "", desde: Date.now(), rojo: 0, azul: 0, equipo: partido.equipo };
+  if (evento.tipo === "sala") partido = { enSala: true, codigo: null, nombre: evento.nombre || "", desde: Date.now(), rojo: 0, azul: 0, equipo: partido.equipo };
   else if (evento.tipo === "salir") {
     partido = { enSala: false, nombre: "", desde: null, rojo: 0, azul: 0, equipo: null };
     if (cartelPendiente) setTimeout(ofrecerActualizacion, 1500);  // la versión nueva se ofrece al salir de la sala, no en el medio
@@ -563,6 +553,13 @@ ipcMain.on("juego", (e, evento) => {
   else if (evento.tipo === "marcador") Object.assign(partido, { rojo: evento.rojo, azul: evento.azul, equipo: evento.equipo || partido.equipo });
   else if (evento.tipo === "equipo") partido.equipo = evento.equipo;
   else if (evento.tipo === "nombre") partido.nombre = evento.nombre || partido.nombre;
+  else if (evento.tipo === "codigo" && partido.enSala) {  // en qué sala estás, entres por link o por la lista
+    const codigo = /^[\w-]{6,30}$/.test(evento.codigo || "") ? evento.codigo : null;
+    if (partido.codigo && partido.codigo !== codigo) partido.nombre = "";  // pasaste a otra: el nombre llega enseguida
+    if (codigo && codigo !== partido.codigo && ajustes.salasRecientes[0]?.codigo !== codigo) anotarSala(`?c=${codigo}`);
+    Object.assign(partido, { codigo, conClave: evento.conClave === true });
+    nombrarSala(partido.nombre);
+  }
   else return;
   actualizarPresencia();
 });
