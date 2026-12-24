@@ -21,7 +21,7 @@ function botPelota() {
 }
 // linea: {} → linea.cuadros en el mismo formato que entrenamiento/linea.js saca de una rec ({f, b, p:[id,eq,x,y,vx,vy,teclas],
 // ev}), con un evento más: ["ia", id, lo que quiso hacer al patear]. Así el analizador aprende de los partidos de la IA.
-function jugar({ cancha: nombre = "x5_novato", minutos = 3, rojo, azul, cambiar = false, azar = Math.random, mirar = null, linea = null }) {
+function jugar({ cancha: nombre = "x5_novato", minutos = 3, rojo, azul, cambiar = false, azar = Math.random, mirar = null, linea = null, cadaCuanto = 1 }) {
   const st = cancha(nombre), campo = IA.campoDe(st);
   const goles = [0, 0]; let terminado = false, ev = [];
   const control = new Map(), puestos = new Map(), teclas = new Map(); let id = 1;
@@ -50,7 +50,7 @@ function jugar({ cancha: nombre = "x5_novato", minutos = 3, rojo, azul, cambiar 
   const tope = (minutos * 60 + 60) * 60;
   for (let t = 0; t < tope && !terminado; t++) {
     const c = IA.cuadroDe(sala);
-    if (c) for (const [pid, ctl] of control) { const k = t < 30 ? Math.floor(azar() * 16) : ctl.decidir(c, pid); teclas.set(pid, k); sala.playerInput(k, pid); }
+    if (c) for (const [pid, ctl] of control) { const k = t < 30 ? Math.floor(azar() * 16) : t % cadaCuanto ? teclas.get(pid) : ctl.decidir(c, pid); teclas.set(pid, k); sala.playerInput(k, pid); }
     if (linea && c) {
       const r1 = (x) => Math.round(x * 10) / 10, r2 = (x) => Math.round(x * 100) / 100;
       linea.cuadros.push({ f: t, b: c.b.map((x, i) => i < 2 ? r1(x) : r2(x)), p: c.p.map((q) => [q[0], q[1], r1(q[2]), r1(q[3]), r2(q[4]), r2(q[5]), teclas.get(q[0]) || 0]), ev });

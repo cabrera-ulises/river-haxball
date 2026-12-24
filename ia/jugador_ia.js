@@ -6,6 +6,7 @@
 //
 // Lo que ve es exactamente lo mismo que fila_de() en dataset_juego.py (está probado en tests/paridad_ia).
 (function (raiz) {
+  const Mente = typeof module !== "undefined" && module.exports ? require("./mente_ia") : raiz.MenteIA;
   const ARRIBA = 1, ABAJO = 2, IZQ = 4, DER = 8, PATEA = 16;
   // Math.hypot es varias veces más lenta y acá se llama miles de veces por segundo
   const hypot = (x, y) => Math.sqrt(x * x + y * y);
@@ -149,6 +150,30 @@
     tiroUmbral: 0.035,
     reaccion: 6,      // cuántos cuadros tarda en reaccionar el que ataja/corta (para calcular la chance de gol) // chance de gol mínima para patear al arco (0–1)
     mano: -99,        // solo contra el arquero: la lleva y define al palo libre cuando le gana por este margen en px (-99 = no)
+    menteCon: 0,      // 1: con la pelota decide con su mente (mente_ia.js): imagina cada opción y elige
+    menteSin: 0,      // 1: sin la pelota se desmarca, se muestra o pica por su cuenta
+    menteArq: 0,      // 1: el arquero sale, y se adelanta a marcar al último de ellos
+    menteTiro: -5,    // con mente: margen (px) desde el que deja de pensar y tira
+    riesgo: 1,        // cuánto le duele perderla (más alto, más seguro juega)
+    empuje: 0.12,     // cuánto vale avanzar en la cancha
+    peligro: 0.25,    // cuánto le escapa a jugar cerca de su propio arco
+    valArco: 0.5,     // cuánto vale llegar cerca del arco de ellos
+    valLejos: 0.36,   // desde qué tan lejos ya vale (parte de la cancha)
+    reflejo: 7,       // cuántos cuadros cree que tarda un rival en reaccionar a su patada
+    duda: 5,          // cuánto desconfía de los pases justos
+    solo: 0.45,       // cuánto le importa recibir solo
+    vista: 42,        // cuántos cuadros mira adelante cuando piensa en llevarla
+    soga: 1,          // cuánto se puede alejar de su puesto para desmarcarse
+    picar: 0.03,      // cuánto le gusta pedirla adelante
+    confia: 8,        // cuánto confía en que no se la sacan mientras la lleva (menos: suelta antes)
+    suelta: 0,        // apretado, cuánto resigna de la mejor opción con tal de soltarla ya (0 a 1)
+    ofrece: 0.08,     // cuánto vale para él ser una buena opción de pase
+    calma: 0,         // lejos de la pelota, cuántos cuadros sostiene cada dirección (0 = decide en cada cuadro)
+    sinArquero: 1,    // cuánto evita usar al arquero para jugar (deja el arco solo)
+    cubre: 1,         // 1: el último hombre cubre y no se desmarca
+    vuelta: 0,        // cuánto le pesa quedar mal parado si la pierden
+    menteOtro: 1,     // cuánto pesa abrirse de los compañeros y de las marcas
+    arqSale: 0.6,     // hasta dónde se anima a salir el arquero (1 = justo lo que le da para volver)
     pulso: 0,         // puntería fina en tiros, pases y centros: cuántos px de error acepta en el destino (0 = como antes)
     pulsoP: 0,        // lo mismo para pases y centros
     apura: 0,         // cuánto se afloja esa exigencia por cada cuadro que tarda en acomodarse (0.05 = 5%)
@@ -654,6 +679,10 @@
       return mejor;
     }
 
+    const mentes = new Map(); // una por jugador
+    const menteDe = (pid) => { if (!mentes.has(pid)) mentes.set(pid, Mente.crearMente(campo, P, azar)); return mentes.get(pid); };
+    const hayOrden = () => ["pasame", "pared", "toca", "tira", "mom"].some((k) => activa(ordenes[k]));
+    let sostiene = 0, reloj = 0; // tiempo de juego, y desde cuándo sostiene la dirección
     const intenciones = new Map(); // pid -> {quiero} de la última patada que decidió
     function decidirCerebro(c, pid) {
       intenciones.delete(pid); // la intención vale solo para la patada que decide ahora
@@ -664,6 +693,7 @@
       const yo = loc(crudo);
       const b = [c.b[0] * s, c.b[1], c.b[2] * s, c.b[3]];
       const mios = c.p.filter((q) => q[1] === eq).map(loc), suyos = c.p.filter((q) => q[1] !== eq).map(loc);
+      if (P.menteCon > 0) for (const q of mios) q.arq = (puestos.get(q.id) || [])[0] === "arq";
       libreDeSuyos = suyos;
       const dist = (a, x, y) => hypot(a.x - x, a.y - y);
       const pel = prever(b, P.previsor);
@@ -710,6 +740,19 @@
       const segundoVa = miRango >= 1 && miRango <= Math.round(P.apoyo) && !tenemos && rol !== "arq" && ameritaDoble;
       const vaALaPelota = yoPresiono || segundoVa || (activa(ordenes.anda) && miRango === 1 && rol !== "arq")
         || (rol === "arq" && fx < P.sale && miRango <= 1);
+      // solo contra el arquero o con un tiro bueno de verdad, define con la técnica de tiro; para todo lo demás, la mente
+      const paraDefinir = P.menteCon > 0 && b[0] > 0 && dB < alcance + 28 && (() => { if (P.mano > -50 && manoAMano(pid, yo, b, suyos)) return true; const f = mejorTiro(b, suyos); return !!f && (f.margen > P.menteTiro || hypot(L - b[0], b[1]) < 130); })();
+      if (P.menteCon > 0 && !paraDefinir && yoPresiono && !hayOrden() && (tenemos || dB < alcance + 2) && !suyos.some((q) => dist(q, b[0], b[1]) < dB - 3)) {
+        const h = menteDe(pid).conPelota(yo, b, mios, suyos);
+        if (h) {
+          if (h.patea) { intenciones.set(pid, { quiero: h.quiero, pared: false, x: h.x * s, y: h.y }); if (h.quiero === "pasar") devolucion.set(pid, { quedan: 40 }); }
+          return codificar([h.m[0], h.m[1], h.patea], s);
+        }
+      }
+      if (P.menteArq > 0 && rol === "arq" && !(yoPresiono && dB < alcance + 30)) {
+        const h = menteDe(pid).arquero(yo, b, mios, suyos, tenemos);
+        if (h) { [mx, my] = irA(yo, h.x, h.y, h.sale ? 4 : 14); return codificar([mx, my, dB < alcance + 1 && b[0] > yo.x], s); }
+      }
       if (vaALaPelota) {
         // ¿hacia dónde la quiero mandar?
         let ax = L + 30, ay = 0, quiero = "avanzar";
@@ -945,6 +988,14 @@
           }
           tx += ex; ty += ey;
         }
+        // desmarque propio: parte de la idea del equipo (tx, ty) y desde ahí busca solo dónde le pueden dar un buen pase.
+        // El último hombre no: ese cubre
+        if (P.menteSin > 0 && tenemos && rolLugar !== "arq" && !activa(ordenes.volve) && !activa(ordenes.mostrate)) {
+          const lleva = ordenMios[0], atras = mios.filter((q) => (puestos.get(q.id) || [])[0] !== "arq" && q.id !== lleva.id).sort((a, z) => a.x - z.x).slice(0, mios.length >= 6 ? 2 : 1);
+          if (!(mios.length >= 3 && P.cubre > 0 && atras.some((q) => q.id === pid))) {
+            const h = menteDe(pid).sinPelota(yo, b, lleva, mios, suyos, [tx, ty], rolLugar, false, reloj); tx = h.x; ty = h.y;
+          }
+        }
         [mx, my] = irA(yo, clamp(tx, -L + 20, L - 20), clamp(ty, -H + 15, H - 15), 30);
         if (dB < alcance && b[0] > yo.x) patea = true;
       }
@@ -956,10 +1007,22 @@
       params: P, // se puede cambiar en vivo (los consejos del chat de Entrenar)
       intencion: (pid) => intenciones.get(pid) || null,
       decidir(cuadro, pid) {
+        const antes = reloj; reloj = (cuadro.t || 0) * 60; // en cuadros de juego, decida cada cuánto decida
+        if (reloj < antes) sostiene = 0;
         memoria.push(cuadro);
         if (memoria.length > cfg.demora + 1) memoria.shift();
         if (quedan-- > 0) return ultima;
         quedan = Math.max(0, Math.round(cfg.cambia / 2) - 1);
+        // lejos de la jugada, una persona no cambia de tecla en cada cuadro: sostiene la dirección un ratito
+        if (P.calma > 0) {
+          const q = cuadro.p.find((z) => z[0] === pid);
+          if (q && cuadro.s === 1) {
+            const d = hypot(q[2] - cuadro.b[0], q[3] - cuadro.b[1]), espera = d > 260 ? P.calma * 1.6 : d > 90 ? P.calma : 0;
+            const viene = cuadro.b[2] * (q[2] - cuadro.b[0]) + cuadro.b[3] * (q[3] - cuadro.b[1]) > 3 * d; // la pelota viene fuerte hacia mí
+            if (!viene && reloj < sostiene + espera - 0.5) return ultima;
+            sostiene = reloj;
+          }
+        }
         let t = decidirCerebro(memoria[0], pid);
         if (cfg.error && azar() < cfg.error) t = (t & PATEA) | [0, 1, 2, 4, 8, 5, 6, 9, 10][Math.floor(azar() * 9)];
         if (cfg.temp && azar() < cfg.temp * 0.04) t &= ~PATEA;

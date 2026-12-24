@@ -17,12 +17,17 @@ const RANGOS = { tiro: [120, 650, 60], alinear: [0.5, 0.98, 0.06], detras: [0, 3
   saqueMedio: [0, 1, 0.2], saqueEspera: [0, 120, 20], saqueAtras: [0, 1, 0.2], muestra: [0, 2, 0.3], rota: [0, 1, 0.2], separa: [0, 2, 0.3], aguanta: [0, 1, 0.2], marca: [0, 1, 0.2], achica: [0, 1, 0.2], escalona: [0, 1, 0.2], pasaAtras: [0, 1, 0.2], primera: [0, 1, 0.2], banda: [0, 1, 0.2], cortina: [0, 1, 0.2], seguro: [0, 1, 0.2], pared: [0, 1, 0.2],
   fino: [0, 1, 0.2], salir: [0, 1, 0.2], apunta: [0, 1, 0.3], revienta: [0, 1, 0.2], cerca: [0, 1, 0.2],
   tiroXg: [0, 1, 0.25], directo: [0, 1, 0.25], tiroUmbral: [0.005, 0.3, 0.03], reaccion: [0, 14, 2], conduce: [0.2, 1.5, 0.2], gambeta: [0, 1, 0.2], cambio: [0, 1, 0.2], gestiona: [0, 1, 0.2],
-  ruptura: [0, 1, 0.2], amplitud: [0, 1, 0.2], vigila: [0, 1, 0.2], contrapresion: [0, 1, 0.2], repliegue: [0, 1, 0.2] };
+  ruptura: [0, 1, 0.2], amplitud: [0, 1, 0.2], vigila: [0, 1, 0.2], contrapresion: [0, 1, 0.2], repliegue: [0, 1, 0.2],
+  // la mente de cada jugador (mente_ia.js)
+  empuje: [0.02, 0.5, 0.06], peligro: [0, 1, 0.12], riesgo: [0.2, 3, 0.35], menteOtro: [0, 3, 0.4], arqSale: [0.1, 1, 0.15], menteTiro: [-40, 20, 8],
+  valArco: [0.2, 1, 0.12], valLejos: [0.12, 0.7, 0.07], reflejo: [2, 14, 2], duda: [2, 12, 1.5], solo: [0, 0.8, 0.12], vista: [18, 60, 7],
+  soga: [0.1, 2, 0.15], picar: [0, 0.2, 0.03], confia: [-40, 20, 7], suelta: [0, 0.9, 0.15], ofrece: [0, 0.5, 0.05], sinArquero: [0, 1, 0.2] };
 const MESAS = process.env.IA_MESAS ? process.env.IA_MESAS.split(",").map((m) => { const [c, n] = m.split(":"); return [c, Number(n)]; }) : [ // [cancha, jugadores por equipo]
   ["x1x2_bazinga", 1], ["x1x2_bazinga", 2], ["x3_bazinga", 3], ["x4_bazinga", 4], ["x5_novato", 5], ["x5_lhl", 5], ["x7_lhl", 7], ["x7_haxarg", 6]];
 function rng(semilla) { let a = semilla >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const normal = (r) => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(2 * Math.PI * r());
-const fijar = (p) => { const o = {}; for (const k in RANGOS) o[k] = Math.min(RANGOS[k][1], Math.max(RANGOS[k][0], p[k])); return o; };
+// lo que no se ajusta (mano, puntería, qué partes de la mente usa) queda como venía
+const fijar = (p, base = {}) => { const o = { ...base }; for (const k in RANGOS) o[k] = Math.min(RANGOS[k][1], Math.max(RANGOS[k][0], p[k])); return o; };
 
 // puntaje de unos números contra un rival: diferencia de gol por partido, en los mismos partidos para todos,
 // menos lo lejos que juega del estilo real de River (si hay perfil para ese tamaño). Devuelve la nota con .goles y .estilo
@@ -70,7 +75,7 @@ if (require.main === module) {
       rivales.splice(2, 1, viejo, viejo); // en lugar del bot de la pelota, dos veces la versión anterior
     }
     const pob = [campeon];
-    for (let i = 1; i < POB; i++) { const p = {}; for (const k in RANGOS) p[k] = media[k] + sigma[k] * normal(r); pob.push(fijar(p)); }
+    for (let i = 1; i < POB; i++) { const p = {}; for (const k in RANGOS) p[k] = media[k] + sigma[k] * normal(r); pob.push(fijar(p, desde)); }
     const notas = pob.map((p) => puntaje(p, rivales, semilla, PARTIDOS)).map(Number);
     const orden = notas.map((n, i) => [n, i]).sort((a, b) => b[0] - a[0]);
     const elite = orden.slice(0, ELITE).map(([, i]) => pob[i]);
