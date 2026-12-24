@@ -127,6 +127,7 @@ igual que en Haxball normal.
 - **Tu clave de Haxball** (la «auth» con la que te reconocen las salas con registro de las ligas): verla, copiarla,
   guardar una copia y restaurarla desde esa copia (la de antes queda guardada en Documentos\River Haxball).
   Guardá la copia por si formateás. No se la pases a nadie: con eso pueden entrar como vos.
+- **Amigos del club** (Jugar): quién del Discord está jugando y entrar a su sala. Cada uno elige qué mostrar; de fábrica, nada.
 - **Teclas y macros** (Ajustes): cambiás las teclas de la app y armás macros, una tecla que manda un mensaje al chat.
 - Atajos de fábrica: **F11** pantalla completa · **Esc** cierra el panel · **doble clic en el gráfico de ping** manda al chat
   tu ping, el máximo, los FPS y los paquetes perdidos (para reclamar en un ofi).

@@ -26,6 +26,8 @@ contextBridge.exposeInMainWorld("river", {
   auth: (accion) => ipcRenderer.invoke("auth", accion),
   perfiles: (accion, dato) => ipcRenderer.invoke("perfiles", accion, dato),
   paises: () => ipcRenderer.invoke("paises"),
+  amigos: (accion, dato) => ipcRenderer.invoke("amigos", accion, dato),
+  alAmigos: (fn) => ipcRenderer.on("amigos", (e, a) => fn(a)),
   discordCuenta: (accion) => ipcRenderer.invoke("discord-cuenta", accion),
   elegirFoto: () => ipcRenderer.invoke("elegir-foto"),
   alAbrirPanel: (fn) => ipcRenderer.on("abrir-panel", (e, nombre) => fn(nombre)),

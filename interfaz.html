@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src file: 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src file: 'self'; img-src 'self' data: https://cdn.discordapp.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'">
 <title>River Haxball</title>
 <style>
 .filtros-salas{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
@@ -510,6 +510,8 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
         <button class="btn" id="verClips"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Mis clips</button>
         <button class="btn" id="paginaClub"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>Página del club</button>
       </div>
+      <h3>Amigos del club</h3>
+      <div class="amigos" id="amigos"></div>
       <div id="bloqueFavoritas" hidden><h3>Favoritas</h3><ul class="lista salas" id="favoritas"></ul></div>
       <h3>Todas las salas</h3>
       <div class="filtros-salas">
@@ -1034,7 +1036,7 @@ $("actualizarSalas").onclick = () => cargarSalas(true);
 
 function abrir(nombre, lado) {
   if (!$("visor").hidden) cerrarVisor(); // si no, el visor de clips tapaba el panel que abrías
-  if (nombre === "jugar") cargarSalas(false);
+  if (nombre === "jugar") { cargarSalas(false); setTimeout(verAmigos, 0); }
   if (abierta === nombre) return cerrar();
   if (lado) ladoPanel = lado; else if (!abierta) ladoPanel = "izq";
   $("panel").classList.toggle("derecha", ladoPanel === "der");
@@ -1290,6 +1292,48 @@ function pintarDiscord(estado) {
 river.alDiscord(pintarDiscord);
 
 /* ---------- próximo partido (lo publica River Bot en la página del club) ---------- */
+/* ---------- amigos del club (amigos.js) ---------- */
+let amigosEstado = null, amigosLista = null, amigosError = "", amigosOcupado = false, amigosReloj = null;
+const NIVELES_AMIGOS = [["no", "Nada"], ["jugando", "Que estoy jugando"], ["sala", "También mi sala"]];
+const fotoAmigo = (a) => (/^\d{15,22}$/.test(a.id) && /^(a_)?[a-f0-9]{32}$/.test(a.avatar || "") ? `https://cdn.discordapp.com/avatars/${a.id}/${a.avatar}.png?size=64` : null);
+function pintarAmigos() {
+  const e = amigosEstado; if (!e) return;
+  if (!e.conectado) {
+    $("amigos").innerHTML = `<div class="tarjeta"><p class="nota" style="margin:0 0 12px">Mirá quién del club está jugando y entrá a su sala. Es sólo para los del Discord de River Camp: para comprobarlo, Discord le confirma a la página del club quién sos y que estás en el server. Ese permiso se usa una vez y no se guarda.</p>
+      <div class="fila-btns"><button class="btn discord" data-am="conectar">Conectar con Discord</button><button class="btn" data-am="conectar-navegador">Con el navegador</button></div>
+      <p class="nota" role="status" style="margin:10px 0 0"${amigosError ? "" : " hidden"}>${esc(amigosError)}</p></div>`; return;
+  }
+  const orden = { sala: 0, entrenar: 1, menu: 2 }, l = [...(amigosLista || [])].sort((a, b) => (b.codigo ? 1 : 0) - (a.codigo ? 1 : 0) || orden[a.estado] - orden[b.estado] || a.nombre.localeCompare(b.nombre, "es"));
+  const que = (a) => (a.estado === "sala" ? (a.sala ? esc(a.sala) : "En una sala") : a.estado === "entrenar" ? "Entrenando contra la IA" : "Con la app abierta");
+  $("amigos").innerHTML = `<ul class="lista">${l.map((a) => { const f = fotoAmigo(a); return `<li><span class="ava">${f ? `<img src="${f}" alt="" loading="lazy">` : esc(a.nombre.slice(0, 1).toUpperCase())}</span><span class="txt-amigo"><b>${esc(a.nombre)}</b><small>${que(a)}</small></span>${a.codigo ? `<button class="btn chico rojo" data-entrar="${esc(a.codigo)}" aria-label="Entrar a la sala de ${esc(a.nombre)}">Entrar</button>` : ""}</li>`; }).join("")}</ul>
+    <p class="nota" role="status"${l.length && !amigosError ? " hidden" : ""}>${esc(amigosError || (amigosLista ? "Ahora no hay nadie. Aparecen los que tienen la app abierta y eligieron mostrarse." : "Buscando…"))}</p>
+    <div class="tarjeta amigos-yo"><span class="txt"><b>Qué ven de vos los del club</b>
+      <div class="elegir" role="group" aria-label="Qué ven de vos los del club">${NIVELES_AMIGOS.map(([v, n]) => `<button class="chip" data-mostrar="${v}" aria-pressed="${v === e.mostrar}">${n}</button>`).join("")}</div>
+      <small>${e.mostrar === "sala" ? "Pueden entrar a la sala en la que estés. Si la creaste vos con contraseña, no se muestra. Para un ofi, cambialo antes." : e.mostrar === "jugando" ? "Ven tu nombre de Discord y si estás en una sala, pero no en cuál." : "No aparecés en la lista de nadie."}</small></span>
+      <button class="btn chico" data-am="salir">Desconectar</button></div>`;
+}
+async function verAmigos() {
+  clearTimeout(amigosReloj);
+  if (!amigosEstado) { amigosEstado = await river.amigos("estado"); pintarAmigos(); }
+  if (amigosEstado?.conectado) {
+    const r = await river.amigos("lista");
+    if (r?.ok) { amigosLista = r.amigos; amigosError = ""; } else if (r?.error) amigosError = r.error;
+    if (!$("amigos").contains(document.activeElement)) pintarAmigos(); else if (!r?.ok || !$("amigos").querySelector("li")) pintarAmigos();
+  }
+  if (abierta === "jugar") amigosReloj = setTimeout(verAmigos, 45000);
+}
+river.alAmigos((e) => { const estaba = amigosEstado?.conectado; amigosEstado = e; if (estaba && !e.conectado) { amigosLista = null; } pintarAmigos(); });
+$("amigos").addEventListener("click", async (ev) => {
+  const b = ev.target.closest("button"); if (!b || amigosOcupado) return;
+  if (b.dataset.entrar) return river.sala(b.dataset.entrar);
+  amigosOcupado = true;
+  try {
+    if (b.dataset.mostrar) { amigosEstado = await river.amigos("mostrar", b.dataset.mostrar); pintarAmigos(); $("amigos").querySelector(`[data-mostrar="${b.dataset.mostrar}"]`)?.focus(); }
+    else if (b.dataset.am === "salir") { amigosEstado = await river.amigos("salir"); amigosLista = null; amigosError = ""; pintarAmigos(); }
+    else { amigosError = b.dataset.am === "conectar" ? "Aceptá el permiso en la ventana de Discord." : "Aceptá el permiso en tu navegador y volvé."; pintarAmigos();
+      const r = await river.amigos(b.dataset.am); amigosEstado = r; amigosError = r.ok ? "" : r.mensaje || "No se pudo."; pintarAmigos(); if (r.ok) { avisar("Listo. Elegí qué ven de vos."); amigosOcupado = false; verAmigos(); } }
+  } finally { amigosOcupado = false; }
+});
 async function pintarProximo() {
   const p = await river.proximoPartido();
   const caja = $("proximo");

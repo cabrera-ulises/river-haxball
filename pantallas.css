@@ -122,6 +122,18 @@ body.panel-der .aviso{left:24px;right:auto}
 .mapa-pie{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:4px}
 .mapa-pie .tk-x.seguro{width:auto;padding:0 10px;background:var(--rojo);color:var(--sobre-rojo);font-size:13px}
 
+/* amigos del club */
+.amigos .lista:empty{display:none}
+.amigos .lista li{min-height:54px}
+.amigos .lista li>.ava{flex:none}
+.txt-amigo{flex:1;min-width:0}
+.txt-amigo b,.txt-amigo small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.txt-amigo small{color:var(--p-suave);font-size:13px}
+.amigos-yo{display:flex;align-items:flex-start;gap:14px;margin-top:10px}
+.amigos-yo .txt{flex:1}
+.amigos-yo .elegir{margin:10px 0 8px}
+.amigos-yo small{color:var(--p-suave);font-size:13px}
+
 /* el buscador de Ajustes: mientras buscás se ven, de todas las secciones, sólo las opciones que coinciden */
 .buscar-aj{display:flex;align-items:center;gap:12px;height:48px;margin:0 0 26px;padding:0 14px;border-radius:14px;background:var(--p-tarjeta);box-shadow:0 3px 0 var(--p-borde)}
 .buscar-aj:focus-within{outline:2px solid var(--rojo);outline-offset:2px}

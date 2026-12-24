@@ -1,7 +1,7 @@
 // River Haxball: el Haxball oficial adentro, con la interfaz de River alrededor
 // (riel a la izquierda con paneles: Jugar, Gráficos, River Bot y Ajustes).
 // El juego en sí no se toca: las salas, el clic en tu nick y el cartel del medio para la SS quedan igual.
-const { app, BaseWindow, BrowserWindow, WebContentsView, ipcMain, shell, dialog, nativeImage, nativeTheme, Notification, Tray, Menu, clipboard } = require("electron");
+const { app, BaseWindow, BrowserWindow, WebContentsView, ipcMain, shell, dialog, nativeImage, nativeTheme, Notification, Tray, Menu, clipboard, safeStorage } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const net = require("net");
@@ -63,15 +63,17 @@ const RECURSO = (n) => path.join(__dirname, "recursos", n);
 const entrenar = require("./entrenar");
 const parchesJuego = require("./parches_juego");
 const cantos = require("./cantos");
-const camisetas = require("./camisetas"), colorTema = require("./color_tema"), teclas = require("./teclas"), mapas = require("./mapas");
+const camisetas = require("./camisetas"), colorTema = require("./color_tema"), teclas = require("./teclas"), mapas = require("./mapas"), { crearAmigos } = require("./amigos");
 const ajustesPerfil = require("./ajustes_perfil");
 app.setAppUserModelId?.("ar.rivercamp5.riverhaxball");  // sin esto Windows no muestra las notificaciones
 
 // ---------- Discord: "Jugando River Haxball" en tu perfil ----------
 let estadoDiscord = "apagado";
 const presencia = new Presencia((estado) => { estadoDiscord = estado; interfaz?.webContents.send("discord", estado); });
+let amigos = null;  // los amigos del club (amigos.js); se arma cuando la app está lista
 let partido = { enSala: false, nombre: "", desde: null, rojo: 0, azul: 0, equipo: null };
 function actualizarPresencia() {
+  amigos?.cambio();
   if (!ventana) return presencia.poner(null);  // la ventana está cerrada (River Haxball quedó en la bandeja)
   presencia.poner(actividadDe(partido, ajustes, PAGINA));
 }
@@ -301,6 +303,7 @@ function crearVentana() {
     cartelAbierto = false;
     partido = { enSala: false, nombre: "", desde: null, rojo: 0, azul: 0, equipo: null };
     actualizarPresencia();
+    amigos?.cerrar();
     if (!bandeja) app.quit();  // con «Arrancar con Windows» queda en la bandeja y sigue avisando de los partidos
   });
   ponerBarraDeTareas();
@@ -329,7 +332,7 @@ entrenar.registrar({
   mapas: () => misMapas,
   atajo: (tecla) => atajo(tecla),
   ventana: () => ventana,
-  alCambiar: () => acomodar(),  // al abrir o cerrar la cancha de Entrenar, Haxball se esconde o vuelve
+  alCambiar: () => { acomodar(); amigos?.cambio(); },  // al abrir o cerrar la cancha de Entrenar, Haxball se esconde o vuelve
   perfil: () => {
     const p = (ajustes.perfiles || []).find((x) => x.id === ajustes.perfilActivo);
     return p ? { nombre: p.nombre, avatar: p.avatar } : {};
@@ -1307,10 +1310,11 @@ async function aDatoUrl(url, lado = 128) {
   return img.resize({ width: lado, height: lado, quality: "best" }).toDataURL();
 }
 // lo que vuelve de Discord (en la ventana de la app o en el navegador): la llave se usa una vez y se tira
-async function cuentaDesdeVuelta(params, estado) {
+async function cuentaDesdeVuelta(params, estado, usar) {
   if (params.get("state") !== estado) return { ok: false, mensaje: "La respuesta de Discord no coincide. Probá de nuevo." };
   const llave = params.get("access_token");
   if (!llave) return { ok: false, mensaje: params.get("error") === "access_denied" ? "Cancelaste el permiso." : FALTA_REDIRECT };
+  if (usar) return usar(llave);
   try {
     const r = await fetch("https://discord.com/api/v10/users/@me", { headers: { Authorization: `Bearer ${llave}` } });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -1324,15 +1328,16 @@ async function cuentaDesdeVuelta(params, estado) {
     return { ok: true };
   } catch { return { ok: false, mensaje: "No pude leer tu cuenta de Discord. Probá de nuevo." }; }
 }
-function vincularDiscord(modo) {
+// permiso: qué se le pide a Discord. usar: qué hacer con la llave (si no, sólo se leen nombre y foto)
+function vincularDiscord(modo, { permiso = "identify", usar = null } = {}) {
   // para vincular se usa la app de River Bot (la del club, que tiene el redirect); el «Application ID» de Ajustes es
   // otra cosa: la app de «Jugando River Haxball» en tu perfil, y sólo se usa si todavía no se sabe la del club
   const app = String(datosClub?.discord?.app || ajustes.discordAppId || "").trim();
   if (!/^\d{15,22}$/.test(app)) return Promise.resolve({ ok: false, mensaje: "Todavía no sé la app de Discord del club: abrí la lista de salas un momento y probá de nuevo." });
   const estado = crypto.randomBytes(12).toString("hex");
-  const q = new URLSearchParams({ client_id: app, response_type: "token", scope: "identify", redirect_uri: VUELTA_DISCORD, state: estado, prompt: "consent" });
+  const q = new URLSearchParams({ client_id: app, response_type: "token", scope: permiso, redirect_uri: VUELTA_DISCORD, state: estado, prompt: "consent" });
   const url = `https://discord.com/oauth2/authorize?${q}`;
-  if (modo === "navegador") return vincularEnNavegador(url, estado);
+  if (modo === "navegador") return vincularEnNavegador(url, estado, usar);
   return new Promise((listo) => {
     const ventanaLogin = new BrowserWindow({ width: 520, height: 820, title: "Vincular Discord",
       autoHideMenuBar: true, backgroundColor: "#121214", webPreferences: { sandbox: true, contextIsolation: true, partition: "vincular-discord" } });
@@ -1341,7 +1346,7 @@ function vincularDiscord(modo) {
     const mirar = async (e, destino) => {
       if (!String(destino).startsWith(VUELTA_DISCORD)) return;
       e.preventDefault();
-      terminar(await cuentaDesdeVuelta(new URLSearchParams(String(destino).split("#")[1] || String(destino).split("?")[1] || ""), estado));
+      terminar(await cuentaDesdeVuelta(new URLSearchParams(String(destino).split("#")[1] || String(destino).split("?")[1] || ""), estado, usar));
     };
     ventanaLogin.webContents.on("will-redirect", mirar);
     ventanaLogin.webContents.on("will-navigate", mirar);
@@ -1353,7 +1358,7 @@ function vincularDiscord(modo) {
 // con el navegador: Discord vuelve a http://127.0.0.1:53134/callback, donde la app escucha un ratito (5 minutos, sólo
 // en esta PC). La llave viene después del #, que el navegador no manda: una paginita la lee y se la pasa a la app.
 let servidorVuelta = null;
-function vincularEnNavegador(url, estado) {
+function vincularEnNavegador(url, estado, usar) {
   const http = require("http");
   try { servidorVuelta?.close(); } catch { /* ya */ }
   return new Promise((listo) => {
@@ -1368,7 +1373,7 @@ function vincularEnNavegador(url, estado) {
         return resp.end(`<!doctype html><meta charset="utf-8"><script>const h=location.hash.slice(1)||location.search.slice(1);history.replaceState(null,"","/callback");location.replace("/listo?"+h);</script>`);
       }
       if (u.pathname === "/listo") {
-        const r = await cuentaDesdeVuelta(u.searchParams, estado);
+        const r = await cuentaDesdeVuelta(u.searchParams, estado, usar);
         resp.end(r.ok ? pagina("¡Listo!", "Tu Discord quedó vinculado. Podés cerrar esta pestaña y volver a River Haxball.")
                       : pagina("No se pudo", r.mensaje || ""));
         if (r.ok) mostrarVentana();
@@ -1381,6 +1386,29 @@ function vincularEnNavegador(url, estado) {
     servidor.listen(PUERTO_VUELTA, "127.0.0.1", () => shell.openExternal(url));
   });
 }
+// ---------- amigos del club (amigos.js) ----------
+function armarAmigos() {
+  let cifrar = null;
+  try { if (safeStorage.isEncryptionAvailable()) cifrar = { cerrar: (t) => safeStorage.encryptString(t).toString("base64"), abrir: (t) => safeStorage.decryptString(Buffer.from(t, "base64")) }; } catch { /* sin cifrado */ }
+  amigos = crearAmigos({ archivo: path.join(app.getPath("userData"), "amigos.json"), servidor: process.env.RIVERHAX_API || PAGINA, cifrar,
+    situacion: () => (entrenar.activo() ? { estado: "entrenar" } : partido.enSala ? { estado: "sala", codigo: partido.codigo, nombre: partido.nombre, conClave: partido.conClave } : { estado: "menu" }),
+    alCambiar: (e) => interfaz?.webContents.send("amigos", e) });
+  amigos.arrancar();
+}
+ipcMain.handle("amigos", async (e, accion, dato) => {
+  if (esDelJuego(e) || !amigos) return null;
+  if (accion === "estado") return amigos.estado();
+  if (accion === "lista") return amigos.lista();
+  if (accion === "mostrar") return amigos.mostrar(dato);
+  if (accion === "salir") return amigos.salir();
+  if (accion === "conectar" || accion === "conectar-navegador") {
+    await traerProximos();
+    const r = await vincularDiscord(accion === "conectar-navegador" ? "navegador" : "app", { permiso: "identify guilds",
+      usar: async (llave) => { const x = await amigos.entrar(llave); return x.ok ? x : { ok: false, mensaje: x.error }; } });
+    return { ...amigos.estado(), ok: r.ok, mensaje: r.mensaje };
+  }
+  return null;
+});
 ipcMain.handle("discord-cuenta", async (e, accion) => {
   if (esDelJuego(e)) return null;
   if (accion === "vincular" || accion === "vincular-navegador") {
@@ -1465,13 +1493,19 @@ if (!app.requestSingleInstanceLock()) {
     setInterval(traerProximos, 5 * 60 * 1000);
     setInterval(revisarAvisos, 30 * 1000);
     setInterval(pintarEstadoBot, 10 * 1000);
+    armarAmigos();
     setTimeout(buscarActualizaciones, 15 * 1000);  // al rato de abrir, y después cada 6 horas
     if (process.env.RIVERHAX_CARTEL) setTimeout(() => { avisarActualizacion({ estado: "disponible", nueva: process.env.RIVERHAX_CARTEL }); ofrecerActualizacion(true); }, 6000);  // sólo para probar
     setInterval(buscarActualizaciones, 6 * 3600 * 1000);
   });
   let saliendo = false;
+  let despedido = false;
   app.on("before-quit", (e) => {
     presencia.cerrar();
+    if (!despedido && !ventanaSala && amigos && amigos.estado().mostrar !== "no") {  // avisa que ya no estás (como mucho 1,5 s)
+      e.preventDefault(); despedido = true;
+      return void Promise.race([amigos.cerrar(), new Promise((r) => setTimeout(r, 1500))]).finally(() => app.quit());
+    }
     if (ventanaSala && !saliendo) {  // primero se guarda la rec de la sala
       e.preventDefault();
       saliendo = true;
