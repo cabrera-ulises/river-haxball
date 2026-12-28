@@ -781,6 +781,10 @@ html:not([data-rv-limites=tarjetas]) .room-view>.container>.settings .lbl{color:
 .game-state-view .bar>.scoreboard .score{font:800 26px/1 var(--rv-titulo)!important;min-width:24px;text-align:center}
 .game-state-view .bar>.scoreboard .teamicon{width:14px!important;height:14px!important;border-radius:4px!important}
 .game-state-view .game-timer-view{font-family:var(--rv-titulo)!important;font-weight:800!important}
+/* los últimos 30 segundos: Haxball marca el reloj con time-warn */
+.game-state-view .game-timer-view.time-warn .digit{color:#ff5c5c!important;animation:rv-apura 1s ease-in-out infinite!important}
+@keyframes rv-apura{50%{color:#fff;text-shadow:0 0 14px #ff3b3b}}
+@media (prefers-reduced-motion:reduce){.game-state-view .game-timer-view.time-warn .digit{animation:none!important}}
 .rv-chat-nombre{font-weight:700}
 .rv-chat-nombre.rojo{color:#ff8a76}.rv-chat-nombre.azul{color:#86a9ff}.rv-chat-nombre.espectador{color:var(--rv-gris)}
 
