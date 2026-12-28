@@ -43,6 +43,7 @@ contextBridge.exposeInMainWorld("river", {
   texturas: () => ipcRenderer.invoke("texturas"),
   inicioDatos: () => ipcRenderer.invoke("inicio-datos"),
   inicioGol: () => ipcRenderer.invoke("inicio-gol"),
+  rejugar: (id, i) => ipcRenderer.invoke("rejugar", id, i),
   verPartido: (id) => ipcRenderer.invoke("ver-partido", id),
   escudos: (accion, dato) => ipcRenderer.invoke("escudos", accion, dato),
   alEscudos: (fn) => ipcRenderer.on("escudos", () => fn()),

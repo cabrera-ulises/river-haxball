@@ -509,12 +509,28 @@ ipcMain.handle("inicio-datos", async () => {
     sala: salaDelPartido, enSala: partido.enSala,
   };
 });
+// «Rejugá tu jugada»: el gol i de un partido, en la cancha de Entrenar
+const { crear: crearRejugar, quienSos } = require("./rejugar");
+const pedirJugada = crearRejugar({ carpeta: path.join(app.getPath("userData"), "jugadas"), pagina: PAGINA_ARCHIVOS });
+ipcMain.handle("rejugar", async (e, id, i) => {
+  try {
+    await traerProximos();
+    const r = (datosClub?.resultados || []).find((x) => String(x.id) === String(id));
+    if (!r) return { error: "No encontré ese partido." };
+    const j = await pedirJugada(r, Number(i));
+    const p = (ajustes.perfiles || []).find((x) => x.id === ajustes.perfilActivo);
+    j.yo = quienSos(j, p?.nombre);
+    interfaz?.webContents.send("cerrar-inicio"); entrenar.rejugar(j);
+    return { bien: true };
+  } catch (err) { console.error("Rejugar:", err.message); return { error: `No pude armar la jugada: ${err.message}.` }; }
+});
 ipcMain.handle("partidos", async () => {
   await traerProximos();
   if (!datosClub) return null;
   return { partidos: (datosClub.resultados || []).filter((r) => Number.isFinite(r.gf) && Number.isFinite(r.gc)).map((r) => ({ id: String(r.id), ts: r.ts, tipo: r.tipo, liga: r.liga, modo: r.modo, rival: r.rival, gf: r.gf, gc: r.gc,
     df: !!r.df, figura: r.figura || "", posesion: r.posesion || null, rec: !!r.rec_pagina,
-    goles: (r.goles_detalle || []).slice(0, 40).map((g) => ({ t: g.t, nuestro: !!g.river, autor: g.autor || "", asist: g.asist || "", contra: !!g.contra })) })) };
+    goles: (r.goles_detalle || []).slice(0, 40).map((g) => ({ t: g.t, nuestro: !!g.river, autor: g.autor || "", asist: g.asist || "", contra: !!g.contra })),
+    jugadas: r.rec_pagina ? (r.clips || []).filter((c) => c.g > c.d).map((c) => c.i) : [] })) };
 });
 // el pasto y el cemento de Haxball, para la cancha de Ajustes: los de la página del club, guardados después de la primera vez
 ipcMain.handle("texturas", async () => {

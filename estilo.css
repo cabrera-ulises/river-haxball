@@ -159,3 +159,6 @@ kbd{border-bottom:0;box-shadow:inset 0 -2px 0 rgba(0,0,0,.35)}
 .visor,.bienvenida,.cartel-act{background:rgba(8,6,9,.72);backdrop-filter:blur(7px)}
 .cerrar-visor{border-radius:50%;background:var(--e-boton);box-shadow:var(--e-sombra-boton);color:var(--blanco)}
 .aviso{width:auto;max-width:min(460px,calc(100vw - 48px));border-radius:12px;padding:13px 18px;font-weight:600;background:linear-gradient(180deg,#3d3742,#29252d);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 18px 40px rgba(0,0,0,.6)}
+
+.pa-goles li [data-rejugar]{margin-left:auto;flex:none;padding:5px 12px;font-size:13px;align-self:center}
+.pa-goles li.ellos [data-rejugar]{margin:0 auto 0 0}

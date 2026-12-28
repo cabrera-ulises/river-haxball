@@ -133,10 +133,16 @@
   function pintarUno(p) {
     const c = $("paUno"); c.hidden = !p; if (!p) return;
     c.innerHTML = `<div class="duelo"><div class="mio"></div><b>${p.gf} - ${p.gc}</b><div class="suyo"></div></div><p class="cuando">${esc(cuando(p, "long"))}${p.df ? ". Se definió por DF" : ""}</p>
-      ${p.goles.length ? `<ul class="pa-goles">${p.goles.map((g) => `<li class="${g.nuestro ? "" : "ellos"}"><time>${Number.isFinite(g.t) ? minuto(g.t) : ""}</time><span>${esc(g.autor || "Gol")}${g.contra ? " en contra" : g.asist && g.asist !== g.autor ? `, pase de ${esc(g.asist)}` : ""}</span></li>`).join("")}</ul>` : ""}
+      ${p.goles.length ? `<ul class="pa-goles">${p.goles.map((g, i) => `<li class="${g.nuestro ? "" : "ellos"}"><time>${Number.isFinite(g.t) ? minuto(g.t) : ""}</time><span>${esc(g.autor || "Gol")}${g.contra ? " en contra" : g.asist && g.asist !== g.autor ? `, pase de ${esc(g.asist)}` : ""}</span>${p.jugadas.includes(i) ? `<button class="btn chico" data-rejugar="${i}" title="Jugala vos, contra la IA, desde 4 segundos antes">Rejugar</button>` : ""}</li>`).join("")}</ul>` : ""}
       ${p.posesion ? `<div class="pa-pose"><span><b>${Math.round(p.posesion)}%</b>Posesión<b>${100 - Math.round(p.posesion)}%</b></span><div><i style="width:${Math.round(p.posesion)}%"></i></div></div>` : ""}
       ${p.figura ? `<p style="margin:14px 0 0">La figura fue <b>${esc(p.figura.replace(/\s*\(([\d.,]+)\)$/, ""))}</b>${/\(([\d.,]+)\)$/.test(p.figura) ? `, con ${esc(p.figura.match(/\(([\d.,]+)\)$/)[1].replace(".", ","))}` : ""}.</p>` : ""}<div class="pa-botones"></div>`;
     c.querySelector(".mio").append(escudoDe({ nombre: "River", url: "recursos/escudo.png" }), "River"); c.querySelector(".suyo").append(escudoPa(nombreDe(p)), nombreDe(p));
+    c.querySelectorAll("[data-rejugar]").forEach((x) => (x.onclick = async () => {
+      const antes = x.textContent; x.disabled = true; x.textContent = "Armando…";
+      const r = await river.rejugar(p.id, Number(x.dataset.rejugar)).catch(() => null);
+      x.disabled = false; x.textContent = antes; if (r?.bien) { cerrar(); return; }
+      const m = c.querySelector(".pa-error") || c.appendChild(Object.assign(document.createElement("p"), { className: "nota pa-error" })); m.setAttribute("role", "status"); m.textContent = r?.error || "No pude armar la jugada.";
+    }));
     const b = document.createElement("button"); b.className = p.rec ? "btn rojo" : "btn"; b.textContent = p.rec ? "Ver la rec y los números" : "Verlo en la página"; b.onclick = () => river.verPartido(p.id); c.querySelector(".pa-botones").append(b);
   }
   document.querySelectorAll("[data-pa]").forEach((b) => (b.onclick = () => { filtro = b.dataset.pa; pintarPartidos(); }));

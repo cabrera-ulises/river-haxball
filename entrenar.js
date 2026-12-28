@@ -136,6 +136,12 @@ function cerrar() {
   try { ctx.alCambiar(false); } catch { /* la ventana se está cerrando */ }
 }
 
+// «Rejugá tu jugada»: abre la cancha con una situación de una rec (rejugar.js)
+let jugada = null;
+function rejugar(j) {
+  if (vista) return vista.webContents.send("entrenar-jugada", j), enfocar();
+  jugada = j; abrir();
+}
 const activo = () => !!vista;
 function acomodar(zona) { if (vista) vista.setBounds(zona); }
 function enfocar() { if (vista) vista.webContents.focus(); }
@@ -158,6 +164,7 @@ function registrar(opciones) {
     let combinado = cerebro; try { combinado = entrenador.cerebroCombinado(cerebro); } catch {}
     return { modelo, cerebro: combinado, canchas, cancha: canchaTexto, estilo, perfil: ctx.perfil() || {} };
   });
+  ipcMain.handle("entrenar-jugada", (e) => { if (!deLaVista(e)) return null; const j = jugada; jugada = null; return j; });
   // tus mapas guardados (los que tienen dos arcos)
   ipcMain.handle("entrenar-mapas", (e, archivo) => {
     if (!deLaVista(e)) return null;
@@ -188,4 +195,4 @@ function registrar(opciones) {
   ipcMain.on("entrenar-atajo", (e, tecla) => { if (deLaVista(e) && tecla === "F11") ctx.atajo?.("F11"); });
 }
 
-module.exports = { registrar, abrir, cerrar, activo, acomodar, enfocar, nucleoHaxball, fondoInicio };
+module.exports = { registrar, abrir, rejugar, cerrar, activo, acomodar, enfocar, nucleoHaxball, fondoInicio };

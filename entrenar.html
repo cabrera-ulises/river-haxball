@@ -66,6 +66,13 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:110px;background:rgba(11,11,11,.8);border:1px solid var(--linea);border-radius:8px}
 
 /* GOL */
+.cuenta{position:fixed;left:0;right:0;top:92px;text-align:center;z-index:5;pointer-events:none}
+.cuenta[hidden]{display:none}
+.cuenta b{display:block;font-size:96px;line-height:.9;text-shadow:0 6px 24px #000}
+.cuenta span{display:inline-block;margin-top:10px;padding:7px 16px;border-radius:10px;background:#151317e6;font-size:20px;color:var(--blanco)}
+.cuenta b.salta{animation:cuenta .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes cuenta{from{transform:scale(1.6);opacity:0}}
+@media(prefers-reduced-motion:reduce){.cuenta b.salta{animation:none}}
 .festejo{position:fixed;left:0;right:0;top:38%;text-align:center;pointer-events:none;opacity:0}
 .festejo.ve{animation:festejo 2.2s cubic-bezier(.2,.8,.2,1)}
 .festejo b{display:block;font-size:120px;line-height:.9;letter-spacing:2px}
@@ -134,7 +141,7 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
 <canvas id="lienzo"></canvas>
 <canvas id="capa" style="pointer-events:none"></canvas>
 <div class="marcador t" id="marcador" hidden>
-  <div class="eq river">River</div><div class="gol r" id="golR">0</div><div class="gol" id="golA">0</div><div class="eq rival">IA</div>
+  <div class="eq river">River</div><div class="gol r" id="golR">0</div><div class="gol" id="golA">0</div><div class="eq rival" id="nomRival">IA</div>
 </div>
 <div class="reloj" id="reloj" hidden>0:00</div>
 <div class="fps" id="fps"></div>
@@ -146,6 +153,7 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
   <span class="x" data-k="16">PATEAR</span>
 </div>
 <canvas class="mini" id="mini" width="400" height="220" hidden></canvas>
+<div class="cuenta t" id="cuenta" hidden role="status"><b></b><span></span></div>
 <div class="festejo t" id="festejo"><b>GOL</b><span id="autor"></span></div>
 
 <form class="charla" id="charla" hidden autocomplete="off"><input id="charlaTexto" maxlength="160" placeholder="Decile a la IA qué tenía que hacer (Enter para mandar, Esc para cerrar)" aria-label="Mensaje para la IA"></form>
@@ -208,7 +216,9 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
 const puente = window.entrenador;
 try { const f = JSON.parse(localStorage.getItem("app.fuentes")); if (f && f.cancha) document.documentElement.style.setProperty("--f-cancha", f.cancha); } catch { /* la de siempre */ }
 if (puente && puente.fuentePropia) puente.fuentePropia().then(async (d) => { if (d) { const f = new FontFace("Fuente propia", d); await f.load(); document.fonts.add(f); } }).catch(() => {}); // lo expone preload-entrenar.js (la app); sin él la página no hace nada
-const $ = (id) => document.getElementById(id);
+// el menú de entrada se saca de la página mientras se ve otro (pausa, final): sus controles se siguen encontrando acá
+let menuInicial = [];
+const $ = (id) => { const e = document.getElementById(id); if (e) return e; for (const x of menuInicial) { const y = x.id === id ? x : x.querySelector("#" + id); if (y) return y; } return null; };
 const leer = (k, d) => { try { const v = JSON.parse(localStorage.getItem("entrenar." + k)); return v == null ? d : v; } catch { return d; } };
 const guardar = (k, v) => { try { localStorage.setItem("entrenar." + k, JSON.stringify(v)); } catch {} };
 
@@ -400,6 +410,7 @@ addEventListener("keydown", (e) => {
   if (e.target === $("charlaTexto")) { if (e.key === "Escape") { e.preventDefault(); cerrarCharla(); } return; }
   if (e.key === "Enter" && jugando && !pausa && !terminado) { e.preventDefault(); abrirCharla(); return; }
   if (e.key === "F11") { e.preventDefault(); if (!e.repeat) puente?.atajo?.("F11"); return; }
+  if (e.code === "KeyR" && jug && !TECLAS.KeyR && !e.repeat && (jugando || terminado)) { e.preventDefault(); empezar(jug); return; }
   if (e.code === "Escape" && jugando && !terminado) { e.preventDefault(); pausa ? seguir() : pausar(); return; }
   if (jugando && !pausa && /^(Digit|Numpad)[0-9]$/.test(e.code)) { zoom = Number(e.code.slice(-1)); guardar("zoom2", zoom); ponerZoom(); return; }
   const k = TECLAS[e.code]; if (!k || !jugando || pausa) return;
@@ -501,7 +512,7 @@ if (puente.iaPC) {
   $("iaPCCompartir").onchange = async () => pintarIaPC(await puente.iaPC($("iaPCCompartir").checked ? "compartir-si" : "compartir-no"));
   setInterval(() => { if (!$("filaIaPC").offsetParent) return; puente.iaPC("estado").then(pintarIaPC).catch(() => {}); }, 5000);
 } else $("filaIaPC").hidden = true;
-const menuInicial = [...$("cuerpoMenu").children];
+menuInicial = [...$("cuerpoMenu").children];
 const boton = (txt, prim, fn) => { const b = document.createElement("button"); b.className = "btn" + (prim ? " prim" : ""); b.textContent = txt; b.onclick = fn; return b; };
 const fila = (...hijos) => { const d = document.createElement("div"); d.className = "botones"; d.append(...hijos); return d; };
 
@@ -572,7 +583,59 @@ function comoJugamos() {
   const d = EstiloIA.diferencias(e, perfil, 3), lejos = EstiloIA.distancia(e, perfil);
   return d.length ? `Comparado con las recs de River: ${d.join(", ")}.` : `Se jugó muy parecido a las recs de River (diferencia ${lejos.toFixed(1)}).`;
 }
-async function empezar() {
+// ---------- «Rejugá tu jugada»: arranca unos segundos antes de un gol de verdad, con cada uno donde estaba ----------
+let jug = null, turno = 0, cuadrosJugada = 0;
+const LARGO_JUGADA = 14 * 60; // a los 14 segundos se corta
+// qué puesto le toca a cada uno según dónde estaba parado: la formación que mejor encaja
+function puestosDeJugada(lista, eq, campo) {
+  const n = Math.min(7, Math.max(1, lista.length)), lado = eq === 1 ? 1 : -1; let mejor = null;
+  for (const form of Object.values(JugadorIA.FORMACIONES[n] || {})) {
+    const libres = [...lista], van = new Map(); let costo = 0;
+    for (const q of form) {
+      if (!libres.length) break;
+      const d = (x) => Math.hypot(x.p[0] * lado - q[1] * campo.arcoX, (x.p[1] - q[2] * campo.alto) * 0.8);
+      libres.sort((a, b) => d(a) - d(b)); const x = libres.shift(); costo += d(x); van.set(x, q);
+    }
+    for (const x of libres) van.set(x, ["med", 0, 0]);
+    if (!mejor || costo < mejor.costo) mejor = { costo, van };
+  }
+  return mejor.van;
+}
+function ponerJugada() {
+  const g = sala.gameState, poner = (disco, p) => { disco.pos.x = p[0]; disco.pos.y = p[1]; disco.speed.x = p[2]; disco.speed.y = p[3]; };
+  g.state = 1; poner(g.physicsState.discs[0], jug.pelota);
+  for (const x of jug.jugadores) { const q = sala.state.players.find((y) => y.id === x.id); if (q?.disc) poner(q.disc, x.p); }
+}
+async function rejugar(j) {
+  const mia = JSON.parse(localStorage.getItem("entrenar.jugadas") || "{}")[`${j.gol.id}-${j.gol.i}`] || { van: 0, goles: 0 };
+  j.cuenta = mia; op.ping = 0; await empezar(j);
+}
+function cuentaAtras(este) {
+  const c = $("cuenta"), b = c.firstElementChild, quien = jug.jugadores[jug.yo].nick;
+  c.lastElementChild.textContent = `Sos ${quien}. En el partido fue gol${jug.gol.contra ? " en contra" : jug.gol.autor ? " de " + jug.gol.autor : ""}.`;
+  c.hidden = false; let n = 3;
+  const seguirContando = () => {
+    if (este !== turno || !sala) return;
+    if (!n) { c.hidden = true; historia = []; pendientes = []; pausa = false; sala.setSimulationSpeed(1); return; }
+    b.textContent = n--; b.classList.remove("salta"); void b.offsetWidth; b.classList.add("salta"); setTimeout(seguirContando, 650);
+  };
+  seguirContando();
+}
+function terminarJugada(como, este = turno) {
+  if (!jug || terminado || este !== turno) return;
+  terminado = true; jugando = false; apretadas = 0; sala?.setSimulationSpeed(0); pausa = true;
+  const c = jug.cuenta; c.van++; if (como === "gol") c.goles++;
+  try { const t = JSON.parse(localStorage.getItem("entrenar.jugadas") || "{}"); t[`${jug.gol.id}-${jug.gol.i}`] = { van: c.van, goles: c.goles }; localStorage.setItem("entrenar.jugadas", JSON.stringify(Object.fromEntries(Object.entries(t).slice(-200)))); } catch { /* sin memoria */ }
+  const res = document.createElement("p"); res.className = "resultado t"; res.innerHTML = `${c.goles} de ${c.van}<small>${c.goles === 1 ? "gol" : "goles"} en esta jugada</small>`;
+  const quien = document.createElement("div"); quien.className = "fila"; quien.innerHTML = "<label>Jugás como</label><div class=\"chips\"></div>";
+  chips(quien.lastElementChild, jug.jugadores.map((x, i) => [i, x.nick, x.eq]).filter((x) => x[2] === 1), jug.yo, (v) => { jug.yo = Number(v); jug.cuenta = c; });
+  const nivel = document.createElement("div"); nivel.className = "fila"; nivel.innerHTML = "<label>Dificultad</label><div class=\"chips\"></div>";
+  chips(nivel.lastElementChild, [[1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"], ["max", "Máximo"]], op.nivel, (v) => { op.nivel = v; guardar("nivel", v); });
+  mostrarMenu({ gol: "¡Gol!", encontra: "Te la metieron", tiempo: "Se cortó la jugada" }[como], `${jug.gol.rival ? "Contra " + jug.gol.rival + ". " : ""}Apretá R para probar de nuevo.`,
+    [res, quien, nivel, fila(boton("Volver", false, salir), boton("Jugar un partido", false, () => { jug = null; volverAlMenu(); }), boton("Otra vez", true, () => empezar(jug)))]);
+}
+async function empezar(jugada) {
+  jug = jugada?.jugadores ? jugada : null; turno++; cuadrosJugada = 0; $("cuenta").hidden = true;
   cuadrosEstilo = []; vistaClave = null;
   $("velo").hidden = true; terminado = false; pausa = false; estela.length = 0; ultimoToque = 0;
   try {
@@ -583,7 +646,7 @@ async function empezar() {
     const nivel = op.nivel;
     const mapa = (recursos.canchas && recursos.canchas[op.mapa]) || null;
     const propio = String(op.mapa).startsWith("mio:") ? await puente.mapas(op.mapa.slice(4)) : null;
-    const estadio = api.Utils.parseStadium(propio || (mapa ? mapa.texto : recursos.cancha));
+    const estadio = api.Utils.parseStadium(jug ? jug.estadio : propio || (mapa ? mapa.texto : recursos.cancha));
     const lienzo = $("lienzo");
     lienzo.width = innerWidth * (devicePixelRatio || 1); lienzo.height = innerHeight * (devicePixelRatio || 1);
     const Dibujador = window.__dibujadorHaxball.exports;
@@ -592,6 +655,7 @@ async function empezar() {
       onGameTick: () => {
         if (!sala || !sala.gameState) return;
         alCuadroHost();
+        if (jug && !terminado && ++cuadrosJugada === LARGO_JUGADA) { const t = turno; setTimeout(() => terminarJugada("tiempo", t)); }
         const c = cuadroIA();
         if (c) for (const [pid, ia] of ias) sala.playerInput(ia.decidir(c, pid), pid);
         // para comparar el partido con cómo juega River (la vara de la IA que analiza recs)
@@ -610,14 +674,15 @@ async function empezar() {
           }
         }
       },
-      onTeamGoal: (...a) => { const quien = ultimoToque; conPing(() => { try { dib?.onTeamGoal?.(...a); } catch {} festejo(a[0], quien); sonar("goal"); sonar("crowd", 0.8); }); },
+      onTeamGoal: (...a) => { const quien = ultimoToque; conPing(() => { try { dib?.onTeamGoal?.(...a); } catch {} festejo(a[0], quien); sonar("goal"); sonar("crowd", 0.8); });
+        if (jug) { const t = turno, como = (a[0]?.id ?? a[0]) === 1 ? "gol" : "encontra"; setTimeout(() => terminarJugada(como, t), 1500); } },
       onGameStart: (...a) => { try { dib?.onGameStart?.(...a); } catch {} },
       onTimeIsUp: (...a) => { try { dib?.onTimeIsUp?.(...a); } catch {} },
       onGameEnd: (...a) => { try { dib?.onGameEnd?.(...a); } catch {} setTimeout(() => alTerminar(), 1600); },
       render: () => { try { dib?.render(); } catch {} extras(); },
     }, { controlledPlayerId: YO, requestAnimationFrame: requestAnimationFrame.bind(window), cancelAnimationFrame: cancelAnimationFrame.bind(window) });
     sala.setCurrentStadium(estadio, 0);
-    sala.setScoreLimit(0, 0); sala.setTimeLimit(op.minutos, 0);
+    sala.setScoreLimit(0, 0); sala.setTimeLimit(jug ? 0 : op.minutos, 0);
     const perfil = recursos.perfil || {};
     // los puestos: vos ocupás el que elegiste y las IA el resto de la formación
     const campo = JugadorIA.campoDe(estadio), puestos = new Map();
@@ -628,17 +693,33 @@ async function empezar() {
       if (conIA) ias.set(id, JugadorIA.crearCerebro({ nivel, campo, puestos, ordenes: eq === 1 ? ordenes : {},
         params: paramsConConsejos(JugadorIA.paramsPara(recursos.cerebro, eq === 1 ? op.tuyos : op.rivales) || JugadorIA.PARAMS_BASE, eq) }));
     };
+    if (jug) {
+      let compa = 2, rival = 100;
+      for (const eq of [1, 2]) {
+        const lista = jug.jugadores.filter((x) => x.eq === eq), van = puestosDeJugada(lista, eq, campo);
+        for (const x of lista) { x.id = x === jug.jugadores[jug.yo] ? YO : eq === 1 ? compa++ : rival++; puestos.set(x.id, van.get(x)); }
+      }
+      for (const x of [...jug.jugadores].sort((a, b) => a.id - b.id)) {
+        const n = jug.jugadores.filter((y) => y.eq === x.eq).length;
+        sala.playerJoin(x.id, x.nick, "ar", x.av, "", ""); sala.setPlayerTeam(x.id, x.eq, 0); nombres[x.id] = x.nick;
+        if (x.id !== YO) ias.set(x.id, JugadorIA.crearCerebro({ nivel, campo, puestos, ordenes: x.eq === 1 ? ordenes : {},
+          params: paramsConConsejos(JugadorIA.paramsPara(recursos.cerebro, Math.min(7, n)) || JugadorIA.PARAMS_BASE, x.eq) }));
+      }
+    } else {
     const libres = formTuya.map((q, i) => i).filter((i) => i !== op.puesto);
     sumar(YO, 1, perfil.nombre || "Vos", perfil.avatar || "", formTuya[op.puesto], false);
     for (let k = 1; k < op.tuyos; k++) { const q = formTuya[libres[k - 1]]; sumar(YO + k, 1, q ? JugadorIA.NOMBRE_PUESTO[q[0]] : `IA ${k + 1}`, String(k + 1), q, true); }
     for (let k = 0; k < op.rivales; k++) { const q = formRival[k]; sumar(100 + k, 2, q ? JugadorIA.NOMBRE_PUESTO[q[0]] : `IA ${k + 1}`, String(k + 1), q, true); }
+    }
     historia = []; pendientes = []; vista = null; reloj = { t: performance.now(), f: 0 };
     for (const k in ordenes) delete ordenes[k];
     sala.__extrapolarHost = sala.extrapolate; sala.extrapolate = extrapolarComoCliente;
     dib.room = sala; dib.initialize(); dib.followPlayerId = YO;
     dib.extrapolation = op.ext || 0; ponerZoom();
     sala.startGame(0);
+    if (jug) { ponerJugada(); pausa = true; sala.setSimulationSpeed(0); vista = sala.takeSnapshot(); cuentaAtras(turno); }
     cancha = true; jugando = true;
+    $("nomRival").textContent = jug?.gol.rival || "IA";
     $("marcador").hidden = false; $("reloj").hidden = false; aplicarAjustes();
   } catch (err) { // que nunca quede la pantalla negra: se vuelve al menú con lo que pasó
     cerrarSala(); cancha = null; jugando = false;
@@ -657,11 +738,12 @@ function pausar() { pausa = true; apretadas = 0; pendientes = []; sala?.playerIn
   charla.innerHTML = `<label>Decile a la IA</label><div style="display:flex;gap:8px"><input maxlength="160" placeholder="ej: pasala más, bajen a defender" style="flex:1;padding:9px 12px;border-radius:8px;border:1px solid var(--linea);background:var(--tarjeta2);color:var(--blanco);font:inherit"><button class="btn">Decir</button></div>`;
   charla.onsubmit = (e) => { e.preventDefault(); const i = charla.querySelector("input"); decirleALaIA(i.value); i.value = ""; };
   mostrarMenu("Pausa", "El partido está frenado. Podés cambiar la extrapolación o decirle a la IA qué tenía que hacer.", [charla, filaExtrapolacion(),
-    fila(boton("Volver a Haxball", false, salir), boton("Reiniciar", false, volverAlMenu), boton("Seguir", true, seguir))]); }
+    fila(boton("Volver a Haxball", false, salir), boton("Reiniciar", false, jug ? () => empezar(jug) : volverAlMenu), boton("Seguir", true, seguir))]); }
 function seguir() { historia = []; pendientes = []; pausa = false; sala?.setSimulationSpeed(1); $("velo").hidden = true; }
 function volverAlMenu() { jugando = false; cerrarSala(); mostrarMenu("Entrenar contra la IA", "Elegí y jugá otra.", menuInicial); }
 function salir() { cerrarSala(); puente ? puente.salir() : window.close(); }
-$("jugar").onclick = empezar;
+$("jugar").onclick = () => empezar();
+if (puente?.jugada) { puente.jugada().then((j) => j && rejugar(j)).catch(() => {}); puente.alJugar((j) => rejugar(j)); }
 $("salir").onclick = salir;
 
 function alTerminar() {
@@ -673,7 +755,7 @@ function alTerminar() {
   const como = comoJugamos();
   if (como) { const sm = document.createElement("small"); sm.className = "como-jugamos"; sm.textContent = como; res.appendChild(sm); }
   mostrarMenu(r > a ? "¡Ganaste!" : r < a ? "Perdiste" : "Empate", "Fin del partido.",
-    [res, fila(boton("Volver a Haxball", false, salir), boton("Cambiar", false, () => mostrarMenu("Entrenar contra la IA", "Elegí y jugá otra.", menuInicial)), boton("Revancha", true, empezar))]);
+    [res, fila(boton("Volver a Haxball", false, salir), boton("Cambiar", false, () => mostrarMenu("Entrenar contra la IA", "Elegí y jugá otra.", menuInicial)), boton("Revancha", true, () => empezar()))]);
 }
 
 function festejo(eq, id) {
@@ -705,6 +787,11 @@ function extras() {
   if (capa.width !== innerWidth * r || capa.height !== innerHeight * r) { capa.width = innerWidth * r; capa.height = innerHeight * r; }
   cctx.setTransform(1, 0, 0, 1, 0, 0); cctx.clearRect(0, 0, capa.width, capa.height);
   const b = g.physicsState.discs[0];
+  if (jug && (!$("cuenta").hidden || cuadrosJugada < 90)) { // por dónde fue la pelota de verdad, hasta que arranca
+    const pts = jug.camino.map(([x, y]) => aPantalla(x, y)).filter(Boolean);
+    cctx.save(); cctx.globalAlpha = cuadrosJugada < 30 ? 1 : 1 - (cuadrosJugada - 30) / 60; cctx.strokeStyle = "#ffffffc0"; cctx.lineWidth = 3 * r; cctx.setLineDash([10 * r, 9 * r]); cctx.lineCap = "round";
+    cctx.beginPath(); pts.forEach((p, i) => (i ? cctx.lineTo(...p) : cctx.moveTo(...p))); cctx.stroke(); cctx.restore();
+  }
   if (aj.estela) {
     estela.push([b.pos.x, b.pos.y]); if (estela.length > 18) estela.shift();
     const pts = estela.map(([x, y]) => aPantalla(x, y)).filter(Boolean);
