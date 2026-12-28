@@ -25,6 +25,7 @@
 [hidden]{display:none!important}
 @font-face{font-family:"Barlow Condensed";font-weight:800;src:url("recursos/BarlowCondensed-800.ttf")}
 @font-face{font-family:"Barlow Condensed";font-weight:600;src:url("recursos/BarlowCondensed-600.ttf")}
+@font-face{font-family:"Banderas";src:url("recursos/BanderasTwemoji.woff2") format("woff2");unicode-range:U+1F1E6-1F1FF,U+1F3F4,U+E0062-E007F}
 @font-face{font-family:"River Camp";font-weight:100 900;size-adjust:84%;src:url("recursos/RiverCamp.ttf")}
 @font-face{font-family:"Oswald River";font-weight:200 700;src:url("recursos/oswald-latin-wght-normal.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Oswald River";font-weight:200 700;src:url("recursos/oswald-latin-ext-wght-normal.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
@@ -542,6 +543,7 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
         </div>
         <button class="btn" id="actualizarSalas" title="Actualizar"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.3-5.6M20 4v5h-5"/></svg></button>
       </div>
+      <p class="cuenta-salas" id="cuentaSalas"></p>
       <div class="paises-salas" id="paisesSalas" role="group" aria-label="País"></div>
       <div class="tabla-salas" id="tablaSalas"><p class="vacio">Cargando las salas de Haxball…</p></div>
       <h3>Salas recientes</h3>
@@ -550,12 +552,13 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
 
     <!-- PARTIDOS (armazon.js) -->
     <section class="seccion" data-seccion="partidos" data-titulo="Partidos" data-sub="Los últimos del club, con sus goles, y las jugadas que guardaste.">
-      <div>
+      <div class="pa-col">
         <div class="pa-barra"><button class="chip" data-pa="todos">Todos</button><button class="chip" data-pa="ofi">Ofis</button><button class="chip" data-pa="amistoso">Amistosos</button><button class="chip" data-pa="solas">Grabados solos</button><button class="btn" id="paClips">Mis clips</button></div>
         <p class="pa-record" id="paRecord"></p>
         <ul class="pa-lista" id="paLista"><li class="nota">Buscando los partidos…</li></ul>
       </div>
-      <div class="tarjeta pa-uno" id="paUno" hidden></div>
+      <div class="col"><div class="tarjeta pa-uno" id="paUno" hidden></div></div>
+      <div class="col" id="paVenimos" hidden></div>
     </section>
 
     <!-- SALA (script de host de River Camp) -->
@@ -610,14 +613,15 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
     <section class="seccion" data-seccion="sala" data-titulo="Crear sala" data-sub="Una sala hosteada desde tu PC, con el script de River Camp.">
       <form id="formCrearSala">
         <div class="modos" role="radiogroup" aria-label="Modo de la sala">
-          <button type="button" class="preset" data-modo="ofis" aria-pressed="true"><span class="marca"></span><span><b>Ofis</b><small>Equipos bloqueados, camiseta de River y la rec de todo el partido.</small></span></button>
+          <button type="button" class="preset" data-modo="sin" aria-pressed="true"><span class="marca"></span><span><b>Sin script</b><small>Una sala común, sin grabar ni anunciar nada.</small></span></button>
+          <button type="button" class="preset" data-modo="ofis" aria-pressed="false"><span class="marca"></span><span><b>Ofis</b><small>Equipos bloqueados, camiseta de River y la rec de todo el partido.</small></span></button>
           <button type="button" class="preset" data-modo="amis" aria-pressed="false"><span class="marca"></span><span><b>Amis</b><small>Igual que Ofis, para los amistosos.</small></span></button>
           <button type="button" class="preset" data-modo="trains" aria-pressed="false"><span class="marca"></span><span><b>Trains</b><small>!armar reparte equipos parejos por posición, con un arquero en cada uno.</small></span></button>
           <button type="button" class="preset" data-modo="gana" aria-pressed="false"><span class="marca"></span><span><b>Gana sigue</b><small>El que pierde sale y entran los que esperan, solo. !afk para no entrar.</small></span></button>
-          <button type="button" class="preset" data-modo="sin" aria-pressed="false"><span class="marca"></span><span><b>Sin script</b><small>Una sala común, sin grabar ni anunciar nada.</small></span></button>
         </div>
         <h3>La sala</h3>
         <div class="tarjeta campos">
+          <label id="campoPartido" hidden>Partido<select class="entrada" id="salaPartido"></select></label>
           <label>Nombre<input class="entrada" id="salaNombre" maxlength="60" spellcheck="false"></label>
           <label><span>Contraseña <span class="nota">(opcional)</span></span><input class="entrada" id="salaClave" maxlength="30" spellcheck="false" autocomplete="off"></label>
           <div class="fila-campos">
@@ -625,6 +629,8 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
             <label id="campoRiver">River juega de<select class="entrada" id="salaRiver"><option value="rojo">Rojo</option><option value="azul">Azul</option></select></label>
             <label id="campoPorEquipo" hidden>Por equipo<select class="entrada" id="salaPorEquipo"><option>3</option><option>4</option><option selected>5</option><option>7</option></select></label>
           </div>
+          <label class="opcion" id="campoBan" style="border:0;padding-bottom:0" hidden><span class="txt"><b>Pts ban</b><small>Lo agrega al nombre de la sala.</small></span>
+            <span class="switch"><input type="checkbox" id="salaBan"><span></span></span></label>
           <label class="opcion" style="border:0;padding-bottom:0"><span class="txt"><b>Pública</b><small>Que aparezca en la lista de salas de Haxball.</small></span>
             <span class="switch"><input type="checkbox" id="salaPublica"><span></span></span></label>
         </div>
@@ -709,10 +715,10 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
       <div class="cat activa" data-cat="general" data-sub="Tema, avisos y la app.">
         <h3>Tema</h3>
         <div class="temas" id="temas">
-        <button class="tema" data-tema="noche"><span class="muestra"><i style="width:30%;background:#0b0b0b"></i><i style="flex:1;background:#121214"></i><i style="width:14%;background:var(--rojo)"></i></span><b>Noche</b></button>
+        <button class="tema" data-tema="noche"><span class="muestra"><i style="width:30%;background:#16070c"></i><i style="flex:1;background:#471a28"></i><i style="width:14%;background:var(--rojo)"></i></span><b>Noche</b></button>
         <button class="tema" data-tema="carbon"><span class="muestra"><i style="width:30%;background:#1a1b1f"></i><i style="flex:1;background:#2a2b31"></i><i style="width:14%;background:var(--rojo)"></i></span><b>Carbón</b></button>
         <button class="tema" data-tema="claro"><span class="muestra"><i style="width:30%;background:#ffffff"></i><i style="flex:1;background:#eceef1"></i><i style="width:14%;background:var(--rojo)"></i></span><b>Claro</b></button>
-        <button class="tema" data-tema="rojo"><span class="muestra"><i style="width:30%;background:var(--riel-rojo)"></i><i style="flex:1;background:#121214"></i><i style="width:14%;background:#f4f4f5"></i></span><b>Barra de color</b></button>
+        <button class="tema" data-tema="rojo"><span class="muestra"><i style="width:30%;background:var(--riel-rojo)"></i><i style="flex:1;background:#2d111a"></i><i style="width:14%;background:#f4f4f5"></i></span><b>Barra de color</b></button>
       </div>
         <div class="tarjeta" style="padding:0 16px;margin-top:10px">
         <div class="opcion-col" id="colorTema"><span class="txt"><b>Color de la app</b><small>El de los botones, las bandas y lo que está elegido, también adentro de Haxball. Si casi no se ve sobre el fondo, se ajusta solo.</small></span>
@@ -768,13 +774,14 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
       </div>
       </div>
       <div class="cat" data-cat="cancha" data-sub="Lo que ves adentro de una sala.">
-      <h3>Efectos de River</h3>
-      <p class="nota" style="margin:-4px 0 10px">Elegí uno de los tres, o prendé y apagá cada cosa abajo.</p>
+      <h3>Gráficos</h3>
+      <p class="nota" style="margin:-4px 0 10px">Elegí uno de los tres y miralo al lado, o prendé y apagá cada cosa abajo. <span id="calidadNota"></span></p>
       <div class="presets" id="calidades">
-        <button class="preset" data-calidad="alta"><span class="marca"></span><span><b>Alta</b><small>Fuegos al entrar a la sala y festejo con pirotecnia en cada gol de tu equipo.</small></span></button>
-        <button class="preset" data-calidad="media"><span class="marca"></span><span><b>Media</b><small>Sin pirotecnia: en cada gol, sólo la banda de River con «GOL».</small></span></button>
-        <button class="preset" data-calidad="baja"><span class="marca"></span><span><b>Baja</b><small>Sin efectos de River en la cancha. Lo más liviano.</small></span></button>
+        <button class="preset" data-calidad="alta"><span class="marca"></span><span><b>Alta</b><small>El estadio lleno, bengalas y pirotecnia en los goles, estela de la pelota y repetición.</small></span></button>
+        <button class="preset" data-calidad="media"><span class="marca"></span><span><b>Media</b><small>Los carteles alrededor de la cancha, estela, repetición y el cartel de gol. Sin tribunas ni pirotecnia.</small></span></button>
+        <button class="preset" data-calidad="baja"><span class="marca"></span><span><b>Baja</b><small>La cancha pelada, con el cartel de gol y nada más. Para que la PC no sufra.</small></span></button>
       </div>
+      <div class="tarjeta" style="padding:0 16px;margin-bottom:12px" id="estadioOpciones"></div>
       <div class="tarjeta" style="padding:4px 16px">
         <label class="opcion"><span class="txt"><b>Fotos en la cancha</b><small>Tu foto y la de los del club que la compartieron (/perfil foto en Discord) en su jugador, con el aro del color del equipo. Sólo cambia lo que ves vos.</small></span>
           <span class="switch"><input type="checkbox" id="optFotos"><span></span></span></label>
@@ -797,8 +804,6 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
         <h3>Mientras jugás</h3>
       <p class="nota" id="capaNota" style="margin:-4px 0 10px">Se dibuja arriba de la cancha de Haxball, en cualquier sala y en las recs. Los cambios se ven al toque y sólo los ves vos.</p>
       <div class="tarjeta" style="padding:0 16px" id="capaOpciones"></div>
-        <h3>Estadio</h3>
-      <div class="tarjeta" style="padding:0 16px" id="estadioOpciones"></div>
         <h3>Marcador</h3>
       <div class="tarjeta" style="padding:0 16px" id="marcadorOpciones"></div>
         <h3>Cómo se ve la sala</h3>
@@ -1031,6 +1036,8 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
 <script src="color_tema.js"></script>
 <script src="camisetas.js"></script>
 <script src="teclas.js"></script>
+<script src="estadio.js"></script>
+<script src="nombres_sala.js"></script>
 
 <script>
 const $ = (id) => document.getElementById(id);
@@ -1061,6 +1068,8 @@ $("maximizar").onclick = () => { aj.panelGrande = !aj.panelGrande; ponerGrande()
 // ---------- todas las salas de Haxball, con filtros (como la lista de HaxOfi) ----------
 const filtroSalas = { clave: true, llenas: true, vacias: false, orden: "dist", pais: "", texto: "" };
 let salasHx = null;
+// el formato que dice el nombre («3v3», «x5»), para encontrarlo de un vistazo
+const formatoDe = (n) => { const m = /(?:^|[^\w])x\s?([1-9]|1[01])(?!\d)|(?:^|[^\d])([1-9]|1[01])\s?v\s?\2(?!\d)/i.exec(n); return `<span class="formato"${m ? ` data-n="${m[1] || m[2]}">x${m[1] || m[2]}` : ">"}</span>`; };
 const banderaEmoji = (c) => /^[a-z]{2}$/.test(c || "") ? String.fromCodePoint(...[...c.toUpperCase()].map((l) => 0x1f1a5 + l.charCodeAt(0))) : "🏳️";
 async function cargarSalas(forzar) {
   try { salasHx = await river.salasLista(forzar); } catch { salasHx = null; }
@@ -1076,15 +1085,16 @@ function pintarSalasHx() {
   // países con más salas, para filtrar de un toque
   const cuenta = {}; for (const r of salasHx.salas) cuenta[r.bandera] = (cuenta[r.bandera] || 0) + 1;
   const paises = Object.entries(cuenta).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([c]) => c);
-  $("paisesSalas").innerHTML = [["", "Todos"], ...paises.map((c) => [c, `${banderaEmoji(c)} ${c.toUpperCase()}`])]
+  $("paisesSalas").innerHTML = [["", "Todos"], ...paises.map((c) => [c, `<i class="bandera">${banderaEmoji(c)}</i> ${c.toUpperCase()}`])]
     .map(([c, n]) => `<button class="chip" data-pais="${c}" aria-pressed="${filtroSalas.pais === c}">${n}</button>`).join("");
+  $("cuentaSalas").textContent = `${salasHx.salas.reduce((n, r) => n + r.jugadores, 0).toLocaleString("es-AR")} jugadores en ${salasHx.salas.length.toLocaleString("es-AR")} salas`;
   t.innerHTML = l.length ? l.slice(0, 300).map((r) => `<button class="sala-fila${r.jugadores >= r.max ? " llena" : ""}" data-id="${esc(r.id)}" title="Entrar a ${esc(r.nombre)}">
-    <span>${banderaEmoji(r.bandera)}</span><span class="nom">${esc(r.nombre)}</span>
+    <span class="bandera" title="${esc(String(r.bandera || "").toUpperCase())}">${banderaEmoji(r.bandera)}</span><span class="nom">${esc(r.nombre)}</span>${formatoDe(r.nombre)}
     <span class="jug"><i><b style="width:${Math.round(100 * r.jugadores / Math.max(1, r.max))}%"></b></i>${r.jugadores}/${r.max}</span>
-    <span class="km">${r.dist != null ? r.dist + " km" : ""}</span><span class="candado">${r.clave ? "🔒" : ""}</span></button>`).join("")
+    <span class="km">${r.dist != null ? (r.dist < 1 ? "cerca" : r.dist + " km") : ""}</span><span class="candado">${r.clave ? "🔒" : ""}</span></button>`).join("")
     : '<p class="vacio" style="padding:14px">No hay salas con esos filtros.</p>';
 }
-$("tablaSalas").addEventListener("click", (e) => { const b = e.target.closest(".sala-fila"); if (b) river.sala(b.dataset.id); });
+$("tablaSalas").addEventListener("click", (e) => { const b = e.target.closest(".sala-fila"); if (b) entrarA(b.dataset.id); });
 $("paisesSalas").addEventListener("click", (e) => { const b = e.target.closest("[data-pais]"); if (b) { filtroSalas.pais = b.dataset.pais; pintarSalasHx(); } });
 document.querySelectorAll("[data-fs]").forEach((b) => b.onclick = () => { filtroSalas[b.dataset.fs] = !filtroSalas[b.dataset.fs]; b.setAttribute("aria-pressed", filtroSalas[b.dataset.fs]); pintarSalasHx(); });
 document.querySelectorAll("[data-orden]").forEach((b) => b.onclick = () => { filtroSalas.orden = b.dataset.orden;
@@ -1112,6 +1122,7 @@ function abrir(nombre, lado) {
   $("fondoPanel").hidden = false;
   river.panel(true);
   if (nombre === "bot") { refrescarBot(); pintarCarpetaBot(); }
+  if (nombre === "sala") { partidoSala = "auto"; traerPartidosSala(); }
   if (nombre === "jugar") { pintarProximo(); setTimeout(() => $("link").focus(), 30); }
   if (nombre === "ajustes") { claveVisible = false; pintarClave(); }
   if (nombre === "perfiles") { avisoPerfil(""); pintarPerfiles(); }
@@ -1142,7 +1153,7 @@ function cerrar() {
 }
 document.querySelectorAll(".nav[data-panel]").forEach((b) => (b.onclick = () => abrir(b.dataset.panel, ladoDe(b))));
 $("cerrar").onclick = cerrar;
-$("navEntrenar").onclick = () => { if (abierta) cerrar(); river.entrenar(); };  // partido contra la IA, en su propia ventana
+$("navEntrenar").onclick = () => irAEntrenar();  // partido contra la IA, en su propia ventana
 $("fondoPanel").addEventListener("mousedown", cerrar);  // tocar afuera del panel lo cierra (y vuelve a la cancha)
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && abierta === "ajustes" && $("buscarAj").value) { e.preventDefault(); return limpiarBusqueda(); }  // primero borra la búsqueda
@@ -1237,7 +1248,7 @@ const CAPA = [
   { k: "pelColor2", def: "#111111", t: "Color del dibujo", color: true, si: (c) => !["no", "lisa"].includes(c.pelota) },
   { k: "lineas", def: 3, t: "Grosor de las líneas de la cancha", min: 1, max: 8, paso: 0.5 },
   { k: "borde", def: 2, t: "Grosor del borde de los jugadores", min: 0.5, max: 6, paso: 0.5 },
-  { k: "estadio", en: "estadioOpciones", def: "no", t: "Estadio alrededor", d: "Carteles LED en el borde de la cancha y, si la cámara llega a ver más allá del mapa, las tribunas llenas. En los goles festejan. En una PC justa, dejalo en No.",
+  { k: "estadio", en: "estadioOpciones", def: "no", t: "Estadio", d: "Los carteles van en el borde de la cancha. Las tribunas se ven cuando entra la cancha completa en la pantalla, y en los goles saltan y prenden bengalas.",
     ops: [["no", "No"], ["carteles", "Carteles"], ["todo", "Carteles y tribunas"]] },
   { k: "estTexto", en: "estadioOpciones", def: "", t: "Qué dicen los carteles", d: "Vacío, los de River Camp.", texto: "DALE RIVER", largo: 40, si: (c) => c.estadio !== "no" },
   { k: "sonPalo", en: "sonidoOpciones", def: false, t: "Palo y red", d: "Un golpe cuando la pelota pega en el palo y el ruido de la red en los goles." },
@@ -1303,11 +1314,13 @@ async function deshacerAjuste() {
 }
 $("ajDeshacer").onclick = deshacerAjuste;
 addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z" && abierta === "ajustes" && !e.target.matches?.('input:not([type=checkbox]):not([type=range]),textarea')) { e.preventDefault(); deshacerAjuste(); } });
-const CALIDADES = {  // como la «calidad gráfica» de otros clientes: Media saca la pirotecnia, Baja todos los efectos
-  alta: { fuegosBienvenida: true, festejoGol: true, pirotecnia: true },
-  media: { fuegosBienvenida: false, festejoGol: true, pirotecnia: false },
-  baja: { fuegosBienvenida: false, festejoGol: false, pirotecnia: false },
+const CALIDADES = {  // todo lo que cuesta dibujar en la cancha. El cartel de GOL queda siempre: no pesa
+  alta: { fuegosBienvenida: true, festejoGol: true, pirotecnia: true, repeticionGol: true, capa: { estadio: "todo", estela: true } },
+  media: { fuegosBienvenida: false, festejoGol: true, pirotecnia: false, repeticionGol: true, capa: { estadio: "carteles", estela: true } },
+  baja: { fuegosBienvenida: false, festejoGol: true, pirotecnia: false, repeticionGol: false, capa: { estadio: "no", estela: false } },
 };
+const calidadPuesta = () => { const c = capaDe(); return Object.keys(CALIDADES).find((k) => Object.entries(CALIDADES[k]).every(([n, v]) => (n === "capa" ? Object.entries(v).every(([x, y]) => c[x] === y) : (aj[n] !== false) === v))); };
+const ponerCalidad = (k) => { const { capa, ...resto } = CALIDADES[k]; aj.capa = { ...(aj.capa || {}), ...capa }; return guardar({ ...resto, capa: aj.capa }); };
 function pintarAjustes() {
   $("optVos").checked = aj.marcarVos; $("optAnuncios").checked = aj.sinAnuncios !== false;
   $("optDiscord").checked = aj.discordPresencia; $("optSalaDiscord").checked = aj.discordMostrarSala; $("optUnirseDiscord").checked = aj.discordUnirse === true; $("optUnirseDiscord").disabled = $("optSalaDiscord").disabled = !aj.discordPresencia; $("unirseNota").hidden = !(aj.discordUnirse && aj.parchesJuego === false);
@@ -1315,7 +1328,7 @@ function pintarAjustes() {
   $("optFuegos").checked = aj.fuegosBienvenida; $("optFestejo").checked = aj.festejoGol;
   $("optPirotecnia").checked = aj.pirotecnia !== false; $("optPirotecnia").disabled = !aj.festejoGol;
   if (document.activeElement !== $("optNick")) $("optNick").value = aj.nickManual || "";
-  const calidad = Object.keys(CALIDADES).find((k) => Object.entries(CALIDADES[k]).every(([c, v]) => (aj[c] !== false) === v));
+  const calidad = calidadPuesta(); $("calidadNota").textContent = calidad ? "" : "Ahora está a tu gusto.";
   document.querySelectorAll("#calidades .preset").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.calidad === calidad)));
   document.querySelectorAll("#escala .chip").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.escala) === Number(aj.escala || 1))));
   document.querySelectorAll("#limitesSala .chip").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.limites === (aj.limitesSala || "clasico"))));
@@ -1379,7 +1392,7 @@ function pintarAmigos() {
   const e = amigosEstado; if (!e) return;
   if (!e.conectado) {
     $("amigos").innerHTML = `<div class="tarjeta"><p class="nota" style="margin:0 0 12px">Mirá quién del club está jugando y entrá a su sala. Es sólo para los del Discord de River Camp: para comprobarlo, Discord le confirma a la página del club quién sos y que estás en el server. Ese permiso se usa una vez y no se guarda.</p>
-      <div class="fila-btns"><button class="btn discord" data-am="conectar">Conectar con Discord</button><button class="btn" data-am="conectar-navegador">Con el navegador</button></div>
+      <div class="fila-btns"><button class="btn discord" data-am="conectar-navegador">Conectar con Discord</button><button class="btn" data-am="conectar">Iniciar sesión acá</button></div>
       <p class="nota" role="status" style="margin:10px 0 0"${amigosError ? "" : " hidden"}>${esc(amigosError)}</p></div>`; return;
   }
   const orden = { sala: 0, entrenar: 1, menu: 2 }, l = [...(amigosLista || [])].sort((a, b) => (b.codigo ? 1 : 0) - (a.codigo ? 1 : 0) || orden[a.estado] - orden[b.estado] || a.nombre.localeCompare(b.nombre, "es"));
@@ -1404,13 +1417,13 @@ async function verAmigos() {
 river.alAmigos((e) => { const estaba = amigosEstado?.conectado; amigosEstado = e; if (estaba && !e.conectado) { amigosLista = null; } pintarAmigos(); });
 $("amigos").addEventListener("click", async (ev) => {
   const b = ev.target.closest("button"); if (!b || amigosOcupado) return;
-  if (b.dataset.entrar) return river.sala(b.dataset.entrar);
+  if (b.dataset.entrar) return entrarA(b.dataset.entrar);
   amigosOcupado = true;
   try {
     if (b.dataset.mostrar) { amigosEstado = await river.amigos("mostrar", b.dataset.mostrar); pintarAmigos(); $("amigos").querySelector(`[data-mostrar="${b.dataset.mostrar}"]`)?.focus(); }
     else if (b.dataset.am === "salir") { amigosEstado = await river.amigos("salir"); amigosLista = null; amigosError = ""; pintarAmigos(); }
-    else { amigosError = b.dataset.am === "conectar" ? "Aceptá el permiso en la ventana de Discord." : "Aceptá el permiso en tu navegador y volvé."; pintarAmigos();
-      const r = await river.amigos(b.dataset.am); amigosEstado = r; amigosError = r.ok ? "" : r.mensaje || "No se pudo."; pintarAmigos(); if (r.ok) { avisar("Listo. Elegí qué ven de vos."); amigosOcupado = false; verAmigos(); } }
+    else { amigosOcupado = false; amigosError = b.dataset.am === "conectar" ? "Aceptá el permiso en la ventana de Discord." : "Se abrió tu navegador, donde ya tenés Discord iniciado: tocá Autorizar y volvés solo."; pintarAmigos();
+      const r = await river.amigos(b.dataset.am); if (r?.otraVez) return; amigosEstado = r; amigosError = r.ok ? "" : r.mensaje || "No se pudo."; pintarAmigos(); if (r.ok) { avisar("Listo. Elegí qué ven de vos."); amigosOcupado = false; verAmigos(); } }
   } finally { amigosOcupado = false; }
 });
 async function pintarProximo() {
@@ -1436,7 +1449,7 @@ $("optPirotecnia").onchange = (e) => guardar({ pirotecnia: e.target.checked });
 $("optFuegos").onchange = (e) => guardar({ fuegosBienvenida: e.target.checked });
 $("optFestejo").onchange = (e) => guardar({ festejoGol: e.target.checked });
 $("optNick").onchange = (e) => guardar({ nickManual: e.target.value.trim() });
-document.querySelectorAll("#calidades .preset").forEach((b) => (b.onclick = () => guardar(CALIDADES[b.dataset.calidad])));
+document.querySelectorAll("#calidades .preset").forEach((b) => (b.onclick = () => ponerCalidad(b.dataset.calidad)));
 $("optAvisos").onchange = (e) => guardar({ avisosPartido: e.target.checked });
 const clipVal = { recCuantas: () => String(aj.recCuantas || 20), clipSeg: () => String(aj.clipSeg || 30), clipCalidad: () => aj.clipCalidad || "720", clipGol: () => aj.clipGol || "no" };
 document.querySelectorAll(".clip-ops .chip").forEach((b) => (b.onclick = () => { const k = b.parentElement.id; guardar({ [k]: k === "clipSeg" || k === "recCuantas" ? Number(b.dataset.v) : b.dataset.v }); }));
@@ -1494,7 +1507,7 @@ document.addEventListener("click", (e) => {
 });
 
 /* ---------- crear sala (script de host de River Camp) ---------- */
-let modoSala = "ofis";
+let modoSala = "sin", partidosSala = [], partidoSala = "auto";
 const NOMBRES_MODO = { ofis: "Ofis", amis: "Amis", trains: "Trains", gana: "Gana sigue", sin: "Sin script" };
 const COMANDOS_MODO = {
   ofis: "Todos: !ayuda · !bb o !nv · !afk · !t (a tu equipo) · !poss · !dc. Admin: !river rojo|azul (camiseta de River) · !rec · !swap · !rr · !p · !mute · !clearbans.",
@@ -1508,20 +1521,39 @@ function elegirModo(m) {
   document.querySelectorAll("[data-modo]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.modo === m)));
   $("campoRiver").hidden = !(m === "ofis" || m === "amis");
   $("campoPorEquipo").hidden = m !== "trains" && m !== "gana";
-  const fijo = { ofis: "River Plate vs ??? · Ofi", amis: "River Plate vs ??? x5", trains: "Train River interno" }[m];
-  $("salaNombre").readOnly = !!fijo;
-  $("salaNombre").title = fijo ? "Las salas de ofis, amis y trains llevan siempre este nombre" : "";
-  if (fijo) $("salaNombre").value = fijo;
-  else if (!$("salaNombre").dataset.tocado || /^River Plate vs|^Train River/.test($("salaNombre").value)) $("salaNombre").value = `River Camp #5 · ${NOMBRES_MODO[m]}`;
+  $("campoBan").hidden = m !== "gana"; $("campoBan").style.display = m === "gana" ? "" : "none";
+  $("campoPartido").hidden = !(m === "ofis" || m === "amis");
+  if (m === "gana" && !$("salaPorEquipo").dataset.tocado) $("salaPorEquipo").value = "3";
+  if (m === "trains" && !$("salaPorEquipo").dataset.tocado) $("salaPorEquipo").value = "5";
+  pintarNombreSala();
 }
+// el nombre se arma solo (nombres_sala.js); en Gana sigue y Sin script lo podés cambiar
+function pintarNombreSala() {
+  const m = modoSala, fijo = ["ofis", "amis", "trains"].includes(m), { lista, solo } = partidosDeSala(partidosSala, m, Date.now() / 1000);
+  if (m === "ofis" || m === "amis") {
+    const cuando = (p) => new Date(p.ts * 1000).toLocaleString("es-AR", { weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+    const puesto = partidoSala === "auto" ? solo : lista.find((p) => String(p.ts) === partidoSala) || null;
+    const html = `<option value="">Ninguno${lista.length ? "" : " (no hay en la agenda)"}</option>` + lista.map((p) => `<option value="${p.ts}">${esc(p.rival || "Rival a confirmar")}${p.liga ? ", " + esc(p.liga) : ""}${p.modo ? ", " + esc(p.modo) : ""} (${esc(cuando(p))})</option>`).join("");
+    if ($("salaPartido").dataset.html !== html) { $("salaPartido").innerHTML = html; $("salaPartido").dataset.html = html; }
+    $("salaPartido").value = puesto ? String(puesto.ts) : "";
+  }
+  const partido = partidosSala.find((p) => String(p.ts) === $("salaPartido").value) || null;
+  $("salaNombre").readOnly = fijo; $("salaNombre").title = fijo ? "Las salas de ofis, amis y trains llevan siempre este nombre" : "";
+  if (fijo || $("salaNombre").dataset.tocado !== m) $("salaNombre").value = nombreDeSala({ modo: m, partido, porEquipo: Number($("salaPorEquipo").value), ban: $("salaBan").checked, nick: (aj.perfiles || []).find((x) => x.id === aj.perfilActivo)?.nombre || "" });
+}
+async function traerPartidosSala() { partidosSala = (await river.proximos().catch(() => null)) || []; pintarNombreSala(); }
+$("salaPartido").onchange = () => { partidoSala = $("salaPartido").value; pintarNombreSala(); };
+$("salaPorEquipo").onchange = () => { $("salaPorEquipo").dataset.tocado = "1"; pintarNombreSala(); };
+$("salaBan").onchange = pintarNombreSala;
+setInterval(() => { if (abierta === "sala" && !$("formCrearSala").hidden) pintarNombreSala(); }, 20000);  // al acercarse la hora, el partido se elige solo
 document.querySelectorAll("[data-modo]").forEach((b) => (b.onclick = () => elegirModo(b.dataset.modo)));
-$("salaNombre").oninput = () => ($("salaNombre").dataset.tocado = "1");
-elegirModo("ofis");
+$("salaNombre").oninput = () => ($("salaNombre").dataset.tocado = $("salaNombre").value.trim() ? modoSala : "");
+elegirModo("sin");
 $("formCrearSala").onsubmit = async (e) => {
   e.preventDefault();
   $("crearSala").disabled = true;
   const r = await river.crearSala({ modo: modoSala, nombre: $("salaNombre").value, clave: $("salaClave").value,
-    maxJugadores: $("salaMax").value, riverEs: $("salaRiver").value, porEquipo: $("salaPorEquipo").value, publica: $("salaPublica").checked });
+    maxJugadores: $("salaMax").value, riverEs: $("salaRiver").value, partido: Number($("salaPartido").value) || 0, ban: $("salaBan").checked, porEquipo: $("salaPorEquipo").value, publica: $("salaPublica").checked });
   $("crearSala").disabled = false;
   if (!r.ok) avisar(r.mensaje || "No pude crear la sala.");
 };
@@ -1545,7 +1577,7 @@ function pintarSala(s) {
 river.alSala(pintarSala);
 river.salaActual().then(pintarSala);
 $("copiarLink").onclick = async () => { await river.copiar($("salaLink").textContent); avisar("Link copiado"); };
-$("entrarSala").onclick = () => { river.sala($("salaLink").textContent); cerrar(); };
+$("entrarSala").onclick = () => entrarA($("salaLink").textContent);
 $("cerrarSala").onclick = async () => { $("cerrarSala").disabled = true; await river.cerrarSala(); $("cerrarSala").disabled = false; avisar("Sala cerrada"); };
 
 /* ---------- versión y actualización automática ---------- */
@@ -1644,14 +1676,14 @@ document.querySelectorAll("[data-rec]").forEach((b) => (b.onclick = async () => 
 }));
 
 /* ---------- jugar ---------- */
-$("formSala").onsubmit = (e) => { e.preventDefault(); river.sala($("link").value); $("link").value = ""; cerrar(); };
-$("verSalas").onclick = () => { river.sala(""); cerrar(); };
+$("formSala").onsubmit = (e) => { e.preventDefault(); const l = $("link").value.trim(); if (!l) return $("link").focus(); $("link").value = ""; entrarA(l); };
+$("verSalas").onclick = () => irAHaxball();
 $("paginaClub").onclick = () => river.paginaClub();
 const clicSala = async (e) => {
   const estrella = e.target.closest("[data-favorita]");
   if (estrella) { aj = { ...aj, ...(await river.favorita(estrella.dataset.favorita)) }; return pintarAjustes(); }
   const n = e.target.closest("[data-codigo]");
-  if (n) { river.sala(n.dataset.codigo); cerrar(); }
+  if (n) entrarA(n.dataset.codigo);
 };
 $("salas").onclick = clicSala; $("favoritas").onclick = clicSala;
 
@@ -1791,14 +1823,15 @@ function pintarCuentaDiscord() {
         <small>@${esc(c.usuario)} · Discord vinculado. Para que los del club vean tu foto: <b>/perfil foto</b> en el Discord.</small></span>
         <button class="btn chico" id="desvincular">Desvincular</button>`
     : `<span class="txt"><b>Vinculá tu Discord</b><small>Para usar tu foto de Discord como avatar. Sólo se leen tu nombre y tu foto.</small>
-        <span class="fila-btns" style="margin-top:8px"><button class="btn chico discord" id="vincular">En la app</button>
-        <button class="btn chico" id="vincularNav">Con el navegador</button></span></span>`;
+        <span class="fila-btns" style="margin-top:8px"><button class="btn chico discord" id="vincularNav">Vincular con mi navegador</button>
+        <button class="btn chico" id="vincular">Iniciar sesión acá</button></span></span>`;
 }
 $("cuentaDiscord").addEventListener("click", async (e) => {
   const enNavegador = e.target.closest("#vincularNav");
   if (e.target.closest("#vincular") || enNavegador) {
-    avisoPerfil(enNavegador ? "Se abrió Discord en tu navegador: aceptá el permiso ahí y volvé." : "Se abrió Discord: aceptá el permiso en esa ventana.");
+    avisoPerfil(enNavegador ? "Se abrió tu navegador, donde ya tenés Discord iniciado: tocá Autorizar y volvés solo." : "Se abrió Discord: aceptá el permiso en esa ventana.");
     const r = await river.discordCuenta(enNavegador ? "vincular-navegador" : "vincular");
+    if (r?.otraVez) return;
     aj = await river.ajustes(); pintarCuentaDiscord(); pintarYo(); pintarPerfiles();
     avisoPerfil(r?.ok ? "Listo: Discord vinculado." : r?.mensaje || "", !r?.ok);
   } else if (e.target.closest("#desvincular")) {
@@ -1928,7 +1961,7 @@ function cerrarBienvenida(despues) {
   if (despues) abrir(despues); else river.panel(!!(window.inicioAbierto && window.inicioAbierto()));
 }
 $("bienPerfil").onclick = () => cerrarBienvenida("perfiles");
-$("bienJugar").onclick = () => cerrarBienvenida(null);
+$("bienJugar").onclick = () => cerrarBienvenida("jugar");
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("bienvenida").hidden) cerrarBienvenida(null); });
 
 (async () => {
@@ -2318,6 +2351,7 @@ river.ajustes().then(aplicarFuentes).catch(() => aplicarFuentes({}));
 </script>
 <script src="inicio.js"></script>
 <script src="noche.js"></script>
+<script src="vista_cancha.js"></script>
 <script src="armazon.js"></script>
 </body>
 </html>

@@ -869,10 +869,10 @@ html.rv-auto [data-hook=popups]{opacity:0!important}
   background:transparent!important;color:var(--rv-gris)!important;box-shadow:none!important;min-width:0!important}
 .rv-barra-sala button:hover,.rv-barra-sala button.on{background:var(--rv-tarjeta2)!important;color:var(--rv-blanco)!important}
 .rv-barra-sala button.grabando{color:#ff5a63!important}
-.rv-rapido{position:fixed;right:16px;top:60px;z-index:60;width:300px;padding:14px 16px 16px;border-radius:16px;color:#f3f1ee;background:linear-gradient(180deg,#2c272ff5,#17141af5);box-shadow:inset 0 1px 0 #ffffff29,0 24px 50px #000b;font:600 14.5px "Segoe UI",system-ui,sans-serif;display:grid;gap:12px;user-select:none}
+.rv-rapido{position:fixed;right:16px;top:60px;z-index:60;width:300px;padding:14px 16px 16px;border-radius:16px;color:#fff7f2;background:linear-gradient(180deg,#2c272ff5,#17141af5);box-shadow:inset 0 1px 0 #ffffff29,0 24px 50px #000b;font:600 14.5px "Segoe UI",system-ui,sans-serif;display:grid;gap:12px;user-select:none}
 .rv-rapido header,.rv-rapido label{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.rv-rapido header b{font:800 22px/1 var(--rv-titulo)}.rv-rapido output{color:#c9c3cb;font-variant-numeric:tabular-nums}
 .rv-rapido input[type=range]{width:100%;margin:0;accent-color:#e30613}
-.rv-rapido button{min-height:36px;padding:0 12px!important;margin:0!important;border:0!important;border-radius:9px!important;color:#fff!important;background:linear-gradient(180deg,#46414b,#302c34)!important;box-shadow:inset 0 1px 0 #ffffff2e;font:600 13.5px "Segoe UI",sans-serif!important;cursor:pointer}
+.rv-rapido button{min-height:36px;padding:0 12px!important;margin:0!important;border:0!important;border-radius:9px!important;color:#fff!important;background:linear-gradient(180deg,#7a2c3e,#551d2b)!important;box-shadow:inset 0 1px 0 #ffffff2e;font:600 13.5px "Segoe UI",sans-serif!important;cursor:pointer}
 .rv-rapido button:hover{filter:brightness(1.15)}.rv-rapido :focus-visible{outline:2px solid #fff;outline-offset:2px}.rv-rapido button[aria-pressed=true]{background:linear-gradient(180deg,#ee3a44,#b20d18)!important}
 .rv-rapido [data-cerrar]{width:34px;padding:0!important;border-radius:50%!important;font-size:19px!important}
 .rv-rapido .rv-si{display:grid;grid-template-columns:1fr 1fr;gap:7px}.rv-rapido .rv-av{display:flex;gap:8px;align-items:center;margin:0}.rv-rapido .rv-av label{flex:1}
@@ -1016,10 +1016,20 @@ function colorearChat() {
 const fotoDePerfil = (x) => (x.foto === "propia" ? x.fotoPropia : x.foto === "discord" ? ajustes.discordCuenta?.foto : null) || null;
 // ---------- pantalla de inicio: la de elegir nick, con la cara de River Haxball y tus perfiles ----------
 let logoRiver = null;
+// si ya tenés nick, la pantalla de elegirlo se pasa sola. Sólo la primera vez que carga: «Cambiar nick» la muestra igual
+let entroSolo = false;
+function entrarSolo(vista, dialogo) {
+  if (entroSolo) return;
+  const campo = dialogo.querySelector("input"), ok = dialogo.querySelector('[data-hook="ok"]');
+  if (!campo || !ok) return;
+  entroSolo = true;
+  if ((ajustes.perfiles || []).some((x) => x.id === ajustes.perfilActivo) && campo.value.trim() && !ok.disabled) ok.click();
+}
 function mejorarInicio() {
   const vista = document.querySelector(".choose-nickname-view");
   const dialogo = vista?.querySelector(":scope > .dialog");
   if (!dialogo) return;
+  entrarSolo(vista, dialogo);
   if (!vista.querySelector(".rv-inicio")) {
     if (logoRiver === null) { try { logoRiver = ipcRenderer.sendSync("logo-river") || ""; } catch { logoRiver = ""; } }
     const cara = document.createElement("div");
@@ -1097,11 +1107,11 @@ try {
 // ---------- tema River: toda la interfaz de Haxball con los colores y letras de River Haxball ----------
 // Sólo CSS (colores, bordes, letras): no se mueve ni se tapa nada, así que todo se clickea igual que siempre.
 // También saca la barra de arriba de la página (HaxBall / News / Play / About / Community).
-const TEMA_RIVER = `:root{--rv-negro:#0e0c0f;--rv-fondo:#151317;--rv-tarjeta:#1e1b21;--rv-tarjeta2:#2c2830;--rv-hover:#3a353f;--rv-linea:#38333c;
-  --rv-rojo:#e30613;--rv-rojo2:#b8050f;--rv-rojo-rgb:227,6,19;--rv-sobre:#fff;--rv-blanco:#f3f1ee;--rv-gris:#bdb8c0;--rv-gris2:#8f8993;--rv-verde:#23a559;--rv-ambar:#f0b232;
+const TEMA_RIVER = `:root{--rv-negro:#16070c;--rv-fondo:#1f0b12;--rv-tarjeta:#2d111a;--rv-tarjeta2:#471a28;--rv-hover:#58202f;--rv-linea:#5f2837;
+  --rv-rojo:#e30613;--rv-rojo2:#b8050f;--rv-rojo-rgb:227,6,19;--rv-sobre:#fff;--rv-blanco:#fff7f2;--rv-gris:#e0c6c8;--rv-gris2:#b9959b;--rv-verde:#23a559;--rv-ambar:#f0b232;
   --rv-letra:"Segoe UI",system-ui,-apple-system,sans-serif;--rv-titulo:"River Barlow","Segoe UI",sans-serif}
 html[data-river-tema=carbon]{--rv-negro:#1a1b1f;--rv-fondo:#202126;--rv-tarjeta:#2a2b31;--rv-tarjeta2:#34353c;--rv-hover:#3d3e46;--rv-linea:#3b3c44}
-html[data-river-tema=noche],html[data-river-tema=rojo]{--rv-negro:#0e0c0f;--rv-fondo:#151317;--rv-tarjeta:#1e1b21;--rv-tarjeta2:#2c2830;--rv-hover:#3a353f;--rv-linea:#38333c}
+html[data-river-tema=noche],html[data-river-tema=rojo]{--rv-negro:#16070c;--rv-fondo:#1f0b12;--rv-tarjeta:#2d111a;--rv-tarjeta2:#471a28;--rv-hover:#58202f;--rv-linea:#5f2837}
 
 /* la página de afuera: sin la barra HaxBall / News / Play / About / Community, la cancha ocupa todo */
 .flexCol>.header{display:none!important}
@@ -1493,6 +1503,7 @@ function revisarSala() {
     return;
   }
   if (!enSala) return;
+  if (!sinSalaDesde) { marcador = null; olvidarJugada(); }  // el marcador y la jugada son de esa sala: en la próxima se empieza de cero
   // sólo cuenta como que saliste si no queda nada de la sala por 3 segundos seguidos
   if (!sinSalaDesde) { sinSalaDesde = Date.now(); setTimeout(programar, 3100); return; }
   if (Date.now() - sinSalaDesde < 3000) return;
@@ -1529,9 +1540,9 @@ function revisarGoles() {
   if (cambio) avisar({ tipo: "marcador", rojo: m.rojo, azul: m.azul, equipo: miEquipo });  // para Discord
   if (marcador && m.rojo + m.azul === 0) { marcador = m; return; }  // partido nuevo
   if (marcador && m.visible) {
-    if (m.rojo === marcador.rojo + 1 && m.azul === marcador.azul) avisar({ tipo: "gol", equipo: "rojo", nuestro: miEquipo === "rojo" });
-    if (m.azul === marcador.azul + 1 && m.rojo === marcador.rojo) avisar({ tipo: "gol", equipo: "azul", nuestro: miEquipo === "azul" });
-    const deQuien = m.rojo > marcador.rojo ? "rojo" : m.azul > marcador.azul ? "azul" : null;
+    // un gol es uno más de un lado y nada del otro: cualquier otro salto es que cambió el partido
+    const deQuien = m.rojo === marcador.rojo + 1 && m.azul === marcador.azul ? "rojo" : m.azul === marcador.azul + 1 && m.rojo === marcador.rojo ? "azul" : null;
+    if (deQuien) avisar({ tipo: "gol", equipo: deQuien, nuestro: miEquipo === deQuien });
     if (deQuien && deQuien === miEquipo) festejar("gol");
     if (deQuien) { repeticionGol(); clipDelGol(deQuien === miEquipo); }
   }
@@ -1665,7 +1676,7 @@ function barraSala() {
 
 // repetición del gol: se guardan los últimos 5 segundos de la cancha en chiquito (20 por segundo) y, con cada gol,
 // se pasan en una ventanita arriba a la derecha. Usa poca memoria (100 cuadros chicos que se reciclan).
-const REPE = { cuadros: [], prox: 0, lleno: 0, jugando: false, tomar: null };
+const REPE = { vez: 0, cuadros: [], prox: 0, lleno: 0, jugando: false, tomar: null };
 function tomarCuadroRepe() {
   if (REPE.jugando || capaGraba || ajustes.repeticionGol === false) return;
   const cancha = canchaDelJuego();
@@ -1680,9 +1691,10 @@ function tomarCuadroRepe() {
 REPE.tomar = setInterval(tomarCuadroRepe, 50);
 function repeticionGol() {
   if (ajustes.repeticionGol === false || REPE.jugando) return;
-  if (capaGraba) { setTimeout(repeticionDeLaCapa, 600); return; }
+  const vez = REPE.vez;
+  if (capaGraba) { setTimeout(() => repeticionDeLaCapa(vez), 600); return; }
   setTimeout(() => {  // un poquito después, para que entre la pelota adentro del arco
-    if (REPE.lleno < 20) return;
+    if (REPE.lleno < 20 || vez !== REPE.vez) return;
     const orden = [];
     for (let i = REPE.lleno; i > 0; i--) orden.push(REPE.cuadros[(REPE.prox - i + 100) % 100]);
     REPE.jugando = true;
@@ -1693,6 +1705,7 @@ function repeticionGol() {
     const g = lienzo.getContext("2d"), barra = caja.querySelector("i");
     let k = 0;
     const paso = setInterval(() => {
+      if (vez !== REPE.vez) return clearInterval(paso);
       if (k >= orden.length) {
         clearInterval(paso); caja.classList.add("sale");
         setTimeout(() => { caja.remove(); REPE.jugando = false; REPE.lleno = 0; }, 320);
@@ -1703,8 +1716,14 @@ function repeticionGol() {
   }, 600);
 }
 
-async function repeticionDeLaCapa() {
-  if (REPE.jugando || !document.body) return;
+// saliste de la sala: la repetición que estaba andando se va y no queda nada guardado de ese partido
+function olvidarJugada() {
+  REPE.vez++; REPE.lleno = 0;
+  document.querySelectorAll(".rv-repe").forEach((x) => x.remove()); REPE.jugando = false;
+  pedirCapa("window.__RC&&window.__RC.olvidar();0").catch(() => {});
+}
+async function repeticionDeLaCapa(vez) {
+  if (REPE.jugando || !document.body || vez !== REPE.vez) return;
   REPE.jugando = true;
   const caja = document.createElement("div"); caja.className = "rv-repe";
   caja.innerHTML = '<canvas width="480" height="270"></canvas><b>REPETICIÓN</b><i></i>';
@@ -1712,7 +1731,8 @@ async function repeticionDeLaCapa() {
   const barra = caja.querySelector("i");
   barra.style.transition = "width 5s linear";
   requestAnimationFrame(() => { barra.style.width = "100%"; });
-  try { if (!await pedirCapa('window.__RC.repetir(".rv-repe canvas",5)')) { caja.remove(); REPE.jugando = false; return; } } catch { /* se saca igual */ }
+  try { if (!await pedirCapa('window.__RC.repetir(".rv-repe canvas",5)')) { caja.remove(); if (vez === REPE.vez) REPE.jugando = false; return; } } catch { /* se saca igual */ }
+  if (vez !== REPE.vez) return caja.remove();
   caja.classList.add("sale");
   setTimeout(() => { caja.remove(); REPE.jugando = false; }, 320);
 }
@@ -1731,8 +1751,10 @@ function revisar() {
 }
 // le dice a la app si estás dentro de una sala o en los menús (en pantalla completa la barra sólo se va en la sala).
 // Sólo avisa el marco donde está Haxball de verdad: los otros no tienen sus pantallas.
-let enCancha = null;
+let enCancha = null, enLista = false;
 function avisarCancha() {
+  const lista = !!document.querySelector(".roomlist-view");
+  if (lista !== enLista) { enLista = lista; if (lista) avisar({ tipo: "lista" }); }  // la interfaz decide si pone la suya encima
   if (!document.querySelector('body>div>[class$="-view"], .game-view, .roomlist-view')) return;
   const si = !!document.querySelector(".game-view");
   if (si === enCancha) return;
@@ -1850,7 +1872,7 @@ let cssTemprano = false;
 
 // ---------- el estilo Noche adentro de Haxball: las mismas placas, luces y botones que el resto de la app ----------
 const ESTILO_CSS = `
-:root{--rv-placa:linear-gradient(180deg,color-mix(in srgb,var(--rv-tarjeta2) 78%,var(--rv-tarjeta)),var(--rv-tarjeta) 58%);--rv-boton:linear-gradient(180deg,#46414b,#302c34);
+:root{--rv-placa:linear-gradient(180deg,color-mix(in srgb,var(--rv-tarjeta2) 78%,var(--rv-tarjeta)),var(--rv-tarjeta) 58%);--rv-boton:linear-gradient(180deg,#7a2c3e,#551d2b);
   --rv-acento:linear-gradient(180deg,color-mix(in srgb,var(--rv-rojo) 84%,#fff),color-mix(in srgb,var(--rv-rojo) 84%,#000));
   --rv-som-boton:inset 0 1px 0 rgba(255,255,255,.18),0 4px 10px rgba(0,0,0,.4);--rv-som-acento:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -2px 0 rgba(0,0,0,.22),0 10px 22px -8px rgba(var(--rv-rojo-rgb),.6)}
 html[data-river-tema=carbon]{--rv-boton:linear-gradient(180deg,#50525c,#3a3c45)}

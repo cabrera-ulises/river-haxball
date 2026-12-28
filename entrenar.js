@@ -11,7 +11,7 @@ const entrenador = require("./entrenador_ia"); // lo que la IA aprendió en esta
 
 const PASO = 1000 / 60;
 let vista = null, partido = null, reloj = null, teclas = 0, pausado = false;
-let ctx = { ventana: () => null, alCambiar: () => {}, perfil: () => ({}), haxball: async () => null, archivosHaxball: async () => null };
+let ctx = { ventana: () => null, alCambiar: () => {}, perfil: () => ({}), haxball: async () => null, archivosHaxball: async () => null, alSalir: () => {} };
 let retraso = 0, entradas = []; // ping simulado: tus teclas llegan tarde, como en una sala de verdad
 let cosas = null; // el núcleo de Haxball, la IA, el modelo y la cancha (se cargan la primera vez)
 
@@ -137,8 +137,9 @@ function cerrar() {
 }
 
 // «Rejugá tu jugada»: abre la cancha con una situación de una rec (rejugar.js)
-let jugada = null;
+let jugada = null, vieneDe = "inicio";  // de qué pantalla se abrió, para volver ahí
 function rejugar(j) {
+  vieneDe = "partidos";
   if (vista) return vista.webContents.send("entrenar-jugada", j), enfocar();
   jugada = j; abrir();
 }
@@ -150,7 +151,7 @@ function enfocar() { if (vista) vista.webContents.focus(); }
 function registrar(opciones) {
   ctx = { ...ctx, ...opciones };
   const deLaVista = (e) => vista && e.sender === vista.webContents;
-  ipcMain.handle("entrenar", () => abrir());
+  ipcMain.handle("entrenar", () => { if (!vista) vieneDe = "inicio"; abrir(); });
   ipcMain.handle("entrenar-empezar", (e, cfg) => {
     if (!deLaVista(e)) return null;
     try { return empezar(cfg || {}); }
@@ -175,7 +176,7 @@ function registrar(opciones) {
   ipcMain.handle("entrenar-preferencias", async (e) => (deLaVista(e) ? (await ctx.haxball().catch(() => null)) : null));
   ipcMain.on("entrenar-pausa", (e, si) => { if (deLaVista(e)) { pausado = !!si; if (si) teclas = 0; } });
   ipcMain.on("entrenar-parar", (e) => { if (deLaVista(e)) parar(); });
-  ipcMain.on("entrenar-salir", (e) => { if (deLaVista(e)) cerrar(); });
+  ipcMain.on("entrenar-salir", (e) => { if (!deLaVista(e)) return; const de = vieneDe; cerrar(); ctx.alSalir(de); });
   // la IA que aprende en tu PC (entrenador_ia.js): prender, apagar, ver cómo va y exportar
   ipcMain.handle("entrenar-ia-pc", async (e, accion) => {
     if (!deLaVista(e)) return null;

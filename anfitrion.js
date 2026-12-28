@@ -142,7 +142,7 @@ function riverCampHost(cfg) {
     const o = (orden || "").toLowerCase();
     const soloAdmin = () => { if (!p.admin) decir("Ese comando es sólo para el admin.", p.id, GRIS); return !p.admin; };
     if (["ayuda", "help", "comandos", "h"].includes(o)) {
-      decir(`River Camp #5 · modo ${NOMBRE_MODO[modo]}`, p.id, ROJO_RIVER, "bold");
+      decir(modo === "sin" ? "Comandos de la sala" : `Sala de River Camp, modo ${NOMBRE_MODO[modo]}`, p.id, ROJO_RIVER, "bold");
       decir(AYUDA.todos, p.id, GRIS);
       if (p.admin && AYUDA.admin[modo]) decir(AYUDA.admin[modo], p.id, GRIS);
     } else if (o === "admin") {

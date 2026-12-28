@@ -304,6 +304,7 @@ function capaSala(N, BASE) {
   function guardarCuadro(s, dib) {
     const juego = s[N.juego], t = performance.now(), ult = cuadros[cuadros.length - 1];
     if (juego == null || !dib || (ult && t - ult.t < CADA)) return;
+    if (ult && t - ult.t > 2500) { cuadros = []; molde = null; }  // hubo un corte (saliste y entraste a otra sala): lo de antes no es de este partido
     principal = dib;
     const discos = juego[N.fisica][N.discos], jugs = s[N.jugadores], lienzo = lienzoDe(dib);
     let activos = 0;
@@ -510,6 +511,7 @@ function capaSala(N, BASE) {
     graba: () => aj.graba && fallas < 3 && typeof VideoEncoder !== "undefined",
     sinHalo: () => aj.halo && fallas < 3 && !dibujandoAparte,
     lineas: () => aj.lineas, borde: () => aj.borde, flechas: () => aj.flechas,
+    olvidar() { cuadros = []; molde = null; aparte = null; rastro = []; toque = null; intento = null; sala = null; },  // saliste de la sala
     ajustar(n) {
       const v = { ...BASE, ...(n || {}) };
       if (window.__RE) window.__RE.ajustar(n);

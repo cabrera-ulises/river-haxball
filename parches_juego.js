@@ -6,7 +6,7 @@ const ES_JUEGO = /^https:\/\/(www\.|html5\.)?haxball\.com\/[^?#]*\/game-min\.js(
 
 // [nombre, qué hace (para Ajustes), función que recibe el texto y devuelve el texto cambiado o null si no encontró el patrón]
 const { parche: recsSolas } = require("./recs_solas");
-const { capaSala, encontrarNombres, CAPA_BASE } = require("./capa_sala"), { estadioSala, ESTADIO_BASE } = require("./estadio");
+const { capaSala, encontrarNombres, CAPA_BASE } = require("./capa_sala"), { estadioSala, dibujoEstadio, ESTADIO_BASE } = require("./estadio");
 
 // cambia un pedazo que tiene que estar una sola vez (si está dos veces o ninguna, no se arriesga)
 function unaVez(js, re, por) {
@@ -106,7 +106,7 @@ const PARCHES = [
     if (gr && ga && vt) Object.assign(N, { golesRojo: gr[1], golesAzul: ga[1], tiempo: vt[1] });  // para el marcador de los clips
     const exp = js.match(/([\w$]+)\(\)\{return JSON\.stringify\(this\.([\w$]+)\(\)\)\}\2\(\)\{if\(!this\.[\w$]+\)throw/);
     if (exp) N.exportar = exp[1];  // para guardar el mapa de la sala
-    return `(${capaSala})(${JSON.stringify(N)},${JSON.stringify(CAPA_BASE)});(${estadioSala})(${JSON.stringify(N)},${JSON.stringify(ESTADIO_BASE)});\n${js}`;
+    return `(${capaSala})(${JSON.stringify(N)},${JSON.stringify(CAPA_BASE)});(${estadioSala})(${JSON.stringify(N)},${JSON.stringify(ESTADIO_BASE)},${dibujoEstadio});\n${js}`;
   }],
 ];
 

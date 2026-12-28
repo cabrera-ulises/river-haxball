@@ -1,0 +1,1 @@
+BanderasTwemoji.woff2: Twemoji Country Flags, gráficos de Twemoji (CC BY 4.0, https://github.com/twitter/twemoji), tipografía armada por TalkJS (MIT, https://github.com/talkjs/country-flag-emoji-polyfill).

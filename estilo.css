@@ -2,16 +2,17 @@
    Va último: le da a la barra, las pantallas, los carteles y los ajustes el mismo aspecto del Inicio (placas con degradé,
    luz de la tribuna, sombras). Sale de los colores del tema, así que anda en Noche, Carbón, Claro y Barra de color. */
 :root{
-  --negro:#0e0c0f;--fondo:#151317;--tarjeta:#1e1b21;--tarjeta2:#2c2830;--linea:#38333c;--blanco:#f3f1ee;--gris:#bdb8c0;--gris2:#8f8993;
+  --negro:#16070c;--fondo:#1f0b12;--tarjeta:#2d111a;--tarjeta2:#471a28;--linea:#5f2837;--blanco:#fff7f2;--gris:#e0c6c8;--gris2:#b9959b;
   --e-luz:rgba(255,255,255,.12);--e-som:rgba(0,0,0,.8);
   --e-placa:linear-gradient(180deg,color-mix(in srgb,var(--tarjeta2) 78%,var(--tarjeta)),var(--tarjeta) 58%);
-  --e-boton:linear-gradient(180deg,#46414b,#302c34);
+  --e-boton:linear-gradient(180deg,#7a2c3e,#551d2b);
   --e-rojo:linear-gradient(180deg,color-mix(in srgb,var(--rojo) 84%,#fff),color-mix(in srgb,var(--rojo) 84%,#000));
   --e-sombra:inset 0 1px 0 var(--e-luz),0 18px 34px -18px var(--e-som);
   --e-sombra-boton:inset 0 1px 0 rgba(255,255,255,.18),0 4px 10px rgba(0,0,0,.4);
   --e-sombra-rojo:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -2px 0 rgba(0,0,0,.22),0 10px 24px -6px rgba(var(--rojo-rgb),.55);
-  --e-cielo:radial-gradient(1000px 460px at 72% -12%,rgba(var(--rojo-rgb),.3),transparent 70%),radial-gradient(700px 420px at 8% 108%,rgba(var(--rojo-rgb),.16),transparent 70%),var(--negro)}
-body[data-tema=carbon]{--negro:#1a1b1f;--fondo:#202126;--tarjeta:#2a2b31;--tarjeta2:#373941;--linea:#44464f;--gris:#c0c3cb;--gris2:#9498a3;--e-boton:linear-gradient(180deg,#50525c,#3a3c45)}
+  --e-cielo:radial-gradient(1100px 520px at 78% -10%,rgba(var(--rojo-rgb),.5),transparent 70%),radial-gradient(900px 560px at 4% 110%,rgba(var(--rojo-rgb),.32),transparent 70%),
+    linear-gradient(118deg,transparent 0 61%,rgba(255,120,120,.07) 61% 62.2%,rgba(var(--rojo-rgb),.17) 62.2% 75%,rgba(255,120,120,.07) 75% 76.2%,transparent 76.2%),var(--negro)}
+body[data-tema=carbon]{--e-cielo:radial-gradient(1000px 460px at 72% -12%,rgba(var(--rojo-rgb),.26),transparent 70%),var(--negro);--negro:#1a1b1f;--fondo:#202126;--tarjeta:#2a2b31;--tarjeta2:#373941;--linea:#44464f;--gris:#c0c3cb;--gris2:#9498a3;--e-boton:linear-gradient(180deg,#50525c,#3a3c45)}
 body[data-tema=claro]{--negro:#ffffff;--fondo:#f1f0f2;--tarjeta:#ffffff;--tarjeta2:#efedf0;--linea:#d9d6dc;--blanco:#1a171c;--gris:#4d4852;--gris2:#6f6975;
   --e-luz:rgba(255,255,255,.9);--e-som:rgba(60,40,60,.34);--e-placa:linear-gradient(180deg,#fff,#faf9fb);--e-boton:linear-gradient(180deg,#fff,#e9e6eb);
   --e-sombra:inset 0 0 0 1px rgba(60,40,60,.09),0 14px 28px -18px var(--e-som);--e-sombra-boton:inset 0 0 0 1px rgba(60,40,60,.13),0 3px 8px -3px rgba(60,40,60,.3);
@@ -76,11 +77,28 @@ kbd{border-bottom:0;box-shadow:inset 0 -2px 0 rgba(0,0,0,.35)}
 .panel .cuerpo h3::before{display:none}
 .panel .tarjeta{padding-left:18px;padding-right:18px}
 
-/* Salas: la lista a la izquierda; el partido, los del club y las recientes a la derecha */
-.seccion[data-seccion=jugar].activa{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,370px);gap:0 28px;align-items:start}
-.sj-lista,.sj-lado{min-width:0}.sj-lista>:first-child,.sj-lado>h3:first-child{margin-top:0}
+/* Salas y Partidos: columnas que bajan cada una por su lado; el título y lo demás quedan quietos */
+body[data-panel=jugar] .panel,body[data-panel=partidos] .panel{--lado:max(28px,calc(50% - 800px))}
+body[data-panel=jugar] .panel .cuerpo,body[data-panel=partidos] .panel .cuerpo{overflow:hidden;padding-bottom:22px;display:grid;grid-template-rows:minmax(0,1fr)}
+.seccion[data-seccion=jugar].activa,.seccion[data-seccion=partidos].activa{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,340px) minmax(260px,320px);grid-template-rows:minmax(0,1fr);gap:0 24px;min-height:0;height:100%}
+.sj-lista,.pa-col{display:flex;flex-direction:column;min-height:0}
+.col{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 8px 12px 0;scrollbar-width:thin;scrollbar-color:var(--linea) transparent}
+.col[hidden]{display:none}.col>h3:first-child,.col>[hidden]:first-child+h3{margin-top:0!important}
+.pie-salas{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px}.pie-salas .btn{height:34px}.cuenta-salas{margin:0;font-weight:600;color:var(--gris)}
+.bandera{font:normal 17px/1 "Banderas","Segoe UI",sans-serif}
+.formato{justify-self:start;min-width:34px;font:700 13px/22px "Segoe UI",sans-serif;text-align:center;border-radius:6px;color:#fff}.formato[data-n]{background:#8a5a12}
+.formato[data-n="1"],.formato[data-n="2"]{background:#2e6fb7}.formato[data-n="3"]{background:#1c7f42}.formato[data-n="4"]{background:#a3591a}.formato[data-n="5"]{background:#b81420}.formato[data-n="7"]{background:#6d3fb0}
+.sj-server{display:flex;align-items:center;gap:12px;margin-bottom:22px;padding:14px;border-radius:13px;color:#fff;background:linear-gradient(115deg,color-mix(in srgb,var(--rojo) 88%,#000),color-mix(in srgb,var(--rojo) 46%,#1a060c));box-shadow:var(--e-sombra)}
+.sj-server[hidden]{display:none}.sj-server img{width:46px;height:46px;border-radius:12px}.sj-server span{flex:1;min-width:0}.sj-server b,.sj-server small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sj-server b{font:700 20px/1.15 var(--f-titulos)}.sj-server small i{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:#59e08a}
+.sj-res{display:grid;gap:6px;margin:0;padding:0;list-style:none}.sj-res li:not(.nota){display:flex;align-items:center;gap:12px;min-height:44px;padding:4px 12px;border-radius:10px}
+.sj-res .escudo-n{width:28px;height:28px}.sj-res .pa-res{font-size:20px;min-width:52px}.sj-res span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.sj-club .n-noticia{padding:9px 0;border-radius:0;border-bottom:1px solid color-mix(in srgb,var(--linea) 60%,transparent);color:var(--blanco)}.sj-club .n-noticia small{color:var(--gris)}
+.btn.blanco,.btn.blanco:hover{color:#2a0a12;background:linear-gradient(180deg,#fffaf6,#e9d9d4);box-shadow:inset 0 1px 0 #fff,0 5px 12px rgba(0,0,0,.35)}
+.sj-lista,.sj-lado{min-width:0}
 .sj-arriba{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}.sj-arriba .campo{flex:1;min-width:260px}.sj-arriba .btn{height:42px}
-.tabla-salas{max-height:none;overflow:visible;padding:4px}
+.tabla-salas{flex:1;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;padding:4px;scrollbar-width:thin;scrollbar-color:var(--linea) transparent}
+.sala-fila{grid-template-columns:28px minmax(0,1fr) 38px 120px 62px 22px}
 .sala-fila{border-bottom-color:color-mix(in srgb,var(--linea) 60%,transparent);border-radius:9px;min-height:44px}
 .sala-fila:hover{background:color-mix(in srgb,var(--blanco) 9%,transparent)}
 .proximo{border:0;border-radius:13px;background:linear-gradient(115deg,color-mix(in srgb,var(--rojo) 74%,#000),color-mix(in srgb,var(--rojo) 26%,#120d12) 72%);box-shadow:var(--e-sombra);color:#fff}
@@ -120,11 +138,21 @@ kbd{border-bottom:0;box-shadow:inset 0 -2px 0 rgba(0,0,0,.35)}
 .buscar-aj{margin-bottom:20px;height:46px}
 .buscando .de-cat{border-bottom:0;font-size:25px}
 @media (max-width:1180px){.ajustes.con-vista{grid-template-columns:180px minmax(0,1fr)!important}.con-vista .vista-cancha{grid-column:2;grid-row:1;position:static;margin-bottom:16px}.con-vista .vista-cancha canvas{aspect-ratio:3/1}.con-vista .cats{grid-row:2}.con-vista .cats-cuerpo{grid-row:3}.con-vista .grupos{grid-row:1/4}
-  .seccion[data-seccion=jugar].activa,.seccion[data-seccion=partidos].activa{grid-template-columns:minmax(0,1fr) 290px}}
+}
+@media (max-width:1420px){.seccion[data-seccion=jugar].activa,.seccion[data-seccion=partidos].activa{grid-template-columns:minmax(0,1fr) minmax(280px,340px)}.sj-club,#paVenimos{display:none}}
 @media (max-width:900px){.panel::before{display:none}.panel .cats{padding:0 0 12px}}
 
 /* ---------- Partidos ---------- */
-.seccion[data-seccion=partidos].activa{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,410px);gap:0 28px;align-items:start}
+.seccion[data-seccion=partidos].activa{grid-template-columns:minmax(0,1fr) minmax(320px,410px) minmax(260px,320px)}
+.pa-lista{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;align-content:start;padding:3px 8px 12px 3px!important;scrollbar-width:thin;scrollbar-color:var(--linea) transparent}
+.pa-lista button.de-g,.sj-res li.g{background:linear-gradient(90deg,rgba(38,160,86,.42),rgba(38,160,86,.1) 46%),var(--tarjeta)}
+.pa-lista button.de-p,.sj-res li.p{background:linear-gradient(90deg,rgba(236,40,54,.5),rgba(236,40,54,.12) 46%),var(--tarjeta)}
+.pa-lista button.de-e,.sj-res li.e{background:linear-gradient(90deg,rgba(240,190,90,.34),rgba(240,190,90,.08) 46%),var(--tarjeta)}
+.pa-uno.de-g{background:radial-gradient(420px 220px at 50% 0,rgba(38,160,86,.45),transparent),var(--e-placa)!important}.pa-uno.de-p{background:radial-gradient(420px 220px at 50% 0,rgba(236,40,54,.5),transparent),var(--e-placa)!important}
+.pa-otros{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}.pa-otros b{width:100%;font-size:14px}.pa-otros span,.pa-como{padding:3px 10px;border-radius:999px;font-weight:600;font-size:13.5px;color:#fff}.pa-otros .g{background:#1c7f42}.pa-otros .p{background:#b81420}.pa-otros .e{background:#80601c}
+.pa-numeros{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}.pa-numeros span{padding:12px 6px;border-radius:12px;text-align:center;font-size:13.5px;color:var(--gris);background:var(--e-placa);box-shadow:var(--e-sombra)}.pa-numeros b{display:block;font:800 30px/1 var(--f-titulos);color:var(--blanco)}
+.pa-racha{display:flex;align-items:flex-end;justify-content:space-between;height:78px;padding:12px 14px;border-radius:12px;background:var(--e-placa);box-shadow:var(--e-sombra)}.pa-racha i{display:flex;align-items:flex-end;gap:2px;padding-bottom:5px;border-bottom:4px solid #80601c}.pa-racha .g{border-color:#2bb164}.pa-racha .p{border-color:#ec2836}.pa-racha u,.pa-racha s{width:8px;border-radius:2px 2px 0 0;background:#fff7f2}.pa-racha s{background:#b9717c}
+.pa-top{margin:0;padding:0;list-style:none;display:grid;gap:10px}.pa-top li{display:grid;grid-template-columns:96px 1fr 24px;gap:10px;align-items:center}.pa-top span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.pa-top i{height:10px;border-radius:5px;background:var(--linea);overflow:hidden}.pa-top i b{display:block;height:100%;border-radius:5px;background:var(--e-rojo)}.pa-top strong{text-align:right;font:800 19px/1 var(--f-titulos)}
 .pa-barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:14px}
 .pa-barra .btn{margin-left:auto}
 .pa-lista{display:grid;gap:8px;margin:0;padding:0;list-style:none}
@@ -136,8 +164,8 @@ kbd{border-bottom:0;box-shadow:inset 0 -2px 0 rgba(0,0,0,.35)}
 .pa-lista span b,.pa-lista span small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pa-lista span b{font-size:15.5px;font-weight:600}.pa-lista span small{color:var(--gris);font-size:13.5px}
 .pa-como{padding:3px 10px;border-radius:999px;font-weight:600;font-size:13px;color:#fff}
-.pa-como.g{background:#1c7f42}.pa-como.e{background:#626068}.pa-como.p{background:#a81420}
-.pa-uno{position:sticky;top:0;padding:22px!important;overflow:hidden}
+.pa-como.g{background:#1c7f42}.pa-como.e{background:#80601c}.pa-como.p{background:#b81420}
+.pa-uno{padding:22px!important;overflow:hidden}
 .pa-uno .duelo{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:center}
 .pa-uno .duelo>div{flex:1;min-width:0;display:grid;justify-items:center;gap:8px;font:600 18px/1.1 var(--f-titulos)}
 .pa-uno .duelo .escudo-n{width:84px;height:84px;filter:drop-shadow(0 12px 14px rgba(0,0,0,.5))}
@@ -158,7 +186,7 @@ kbd{border-bottom:0;box-shadow:inset 0 -2px 0 rgba(0,0,0,.35)}
 .cabeza-visor{border-bottom-color:var(--linea)}
 .visor,.bienvenida,.cartel-act{background:rgba(8,6,9,.72);backdrop-filter:blur(7px)}
 .cerrar-visor{border-radius:50%;background:var(--e-boton);box-shadow:var(--e-sombra-boton);color:var(--blanco)}
-.aviso{width:auto;max-width:min(460px,calc(100vw - 48px));border-radius:12px;padding:13px 18px;font-weight:600;background:linear-gradient(180deg,#3d3742,#29252d);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 18px 40px rgba(0,0,0,.6)}
+.aviso{width:auto;max-width:min(460px,calc(100vw - 48px));border-radius:12px;padding:13px 18px;font-weight:600;background:linear-gradient(180deg,#6a2636,#421723);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 18px 40px rgba(0,0,0,.6)}
 
 .pa-goles li [data-rejugar]{margin-left:auto;flex:none;padding:5px 12px;font-size:13px;align-self:center}
 .pa-goles li.ellos [data-rejugar]{margin:0 auto 0 0}
@@ -168,3 +196,4 @@ kbd{border-bottom:0;box-shadow:inset 0 -2px 0 rgba(0,0,0,.35)}
 .pa-eq{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:start;margin-top:16px}
 .pa-eq>div:last-child{text-align:right}.pa-eq ul{list-style:none;margin:6px 0 0;padding:0;color:var(--gris);font-size:14px;overflow-wrap:anywhere}
 #ajDeshacer{flex:none;min-height:34px;height:34px;margin:0 -6px 0 10px;padding:0 14px;font-size:14px}
+@media (max-width:1420px){.seccion[data-seccion=partidos].activa{grid-template-columns:minmax(0,1fr) minmax(290px,370px)}}

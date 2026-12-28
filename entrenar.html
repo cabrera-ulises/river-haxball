@@ -10,7 +10,7 @@
 @font-face{font-family:"River Camp";font-weight:100 900;size-adjust:84%;src:url("recursos/RiverCamp.ttf")}
 @font-face{font-family:"Oswald River";font-weight:200 700;src:url("recursos/oswald-latin-wght-normal.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Oswald River";font-weight:200 700;src:url("recursos/oswald-latin-ext-wght-normal.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
-:root{--f-cancha:"Oswald River","Barlow Condensed",sans-serif;--negro:#0b0b0b;--fondo:#121214;--tarjeta:#19191c;--tarjeta2:#222226;--linea:#2a2a2f;--rojo:#e30613;--rojo2:#b8050f;
+:root{--f-cancha:"Oswald River","Barlow Condensed",sans-serif;--negro:#16070c;--fondo:#121214;--tarjeta:#19191c;--tarjeta2:#222226;--linea:#2a2a2f;--rojo:#e30613;--rojo2:#b8050f;
   --blanco:#f4f4f5;--gris:#9b9ea6;--gris2:#6b6e76;--verde:#23a559;--ambar:#f0b232;--azul:#3b6fd8}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -69,7 +69,7 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
 .cuenta{position:fixed;left:0;right:0;top:92px;text-align:center;z-index:5;pointer-events:none}
 .cuenta[hidden]{display:none}
 .cuenta b{display:block;font-size:96px;line-height:.9;text-shadow:0 6px 24px #000}
-.cuenta span{display:inline-block;margin-top:10px;padding:7px 16px;border-radius:10px;background:#151317e6;font-size:20px;color:var(--blanco)}
+.cuenta span{display:inline-block;margin-top:10px;padding:7px 16px;border-radius:10px;background:#1f0b12e6;font-size:20px;color:var(--blanco)}
 .cuenta b.salta{animation:cuenta .5s cubic-bezier(.2,.8,.2,1)}
 @keyframes cuenta{from{transform:scale(1.6);opacity:0}}
 @media(prefers-reduced-motion:reduce){.cuenta b.salta{animation:none}}
@@ -123,18 +123,18 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
 </style>
 <style>
 /* el estilo Noche, igual que el resto de la app */
-:root{--negro:#0e0c0f;--fondo:#151317;--tarjeta:#1e1b21;--tarjeta2:#2c2830;--linea:#38333c;--blanco:#f3f1ee;--gris:#bdb8c0;--gris2:#8f8993;
-  --e-boton:linear-gradient(180deg,#46414b,#302c34);--e-rojo:linear-gradient(180deg,color-mix(in srgb,var(--rojo) 84%,#fff),color-mix(in srgb,var(--rojo) 84%,#000));
+:root{--negro:#16070c;--fondo:#1f0b12;--tarjeta:#2d111a;--tarjeta2:#471a28;--linea:#5f2837;--blanco:#fff7f2;--gris:#e0c6c8;--gris2:#b9959b;
+  --e-boton:linear-gradient(180deg,#7a2c3e,#551d2b);--e-rojo:linear-gradient(180deg,color-mix(in srgb,var(--rojo) 84%,#fff),color-mix(in srgb,var(--rojo) 84%,#000));
   --e-som:inset 0 1px 0 rgba(255,255,255,.18),0 4px 10px rgba(0,0,0,.4);--e-somr:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -2px 0 rgba(0,0,0,.22),0 10px 24px -6px rgba(227,6,19,.55)}
-.menu{border:0;border-radius:20px;background:radial-gradient(640px 280px at 84% -12%,rgba(227,6,19,.34),transparent 72%),linear-gradient(180deg,#242027,#151317 46%);box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 40px 90px rgba(0,0,0,.75)}
-.menu .cuerpo{scrollbar-color:#4d4752 transparent}.menu header{border-bottom:0;padding-bottom:6px}.chip-pc{border:0;border-radius:9px;background:var(--e-boton);box-shadow:var(--e-som)}.menu header::after{display:none}
-.menu .cuerpo .botones{background:linear-gradient(transparent,#151317 34%)}
+.menu{border:0;border-radius:20px;background:radial-gradient(640px 280px at 84% -12%,rgba(227,6,19,.34),transparent 72%),linear-gradient(180deg,#3a1420,#1f0b12 46%);box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 40px 90px rgba(0,0,0,.75)}
+.menu .cuerpo{scrollbar-color:#74384a transparent}.menu header{border-bottom:0;padding-bottom:6px}.chip-pc{border:0;border-radius:9px;background:var(--e-boton);box-shadow:var(--e-som)}.menu header::after{display:none}
+.menu .cuerpo .botones{background:linear-gradient(transparent,#1f0b12 34%)}
 .btn{border:0!important;border-radius:10px!important;background:var(--e-boton)!important;box-shadow:var(--e-som)!important;font-family:"Segoe UI",system-ui,sans-serif!important;font-weight:600!important;letter-spacing:0!important;transition:transform .14s,filter .14s!important}
 .btn.prim{background:var(--e-rojo)!important;box-shadow:var(--e-somr)!important;color:#fff!important}
 .btn:hover{filter:brightness(1.13)}.btn:active{transform:translateY(1px) scale(.98)}
 .chips button{border:0;border-radius:999px;padding:8px 15px;background:var(--e-boton);box-shadow:var(--e-som);color:var(--blanco);font:600 14.5px "Segoe UI",system-ui,sans-serif;letter-spacing:0}
 .chips button[aria-pressed="true"]{background:var(--e-rojo);box-shadow:var(--e-somr)}
-.marcador .eq{background:linear-gradient(180deg,#3a353f,#1e1b21)}.marcador .gol.r{background:var(--e-rojo)}
+.marcador .eq{background:linear-gradient(180deg,#58202f,#2d111a)}.marcador .gol.r{background:var(--e-rojo)}
 </style>
 </head>
 <body>
@@ -200,7 +200,7 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
         <button type="button" data-v="ii">↙</button><button type="button" data-v="ic">↓</button><button type="button" data-v="id">↘</button></div></div>
       <p class="ayuda"><span id="ayudaTeclas">Flechas o WASD para moverte, <kbd>X</kbd> o <kbd>Espacio</kbd> para patear</span> (las mismas que tenés en Haxball), <kbd>1</kbd>…<kbd>9</kbd> zoom (<kbd>0</kbd> la cancha entera), <kbd>F11</kbd> pantalla completa,
         <kbd>Esc</kbd> pausa, <kbd>Enter</kbd> para decirle a la IA qué tenía que hacer. La IA juega por puestos según la formación y se ajustó sola jugando miles de partidos contra sí misma: en «Máximo» usa todo lo que sabe.</p>
-      <div class="botones"><button class="btn" id="salir">Volver a Haxball</button><button class="btn prim" id="jugar">Jugar</button></div>
+      <div class="botones"><button class="btn" id="salir">Salir</button><button class="btn prim" id="jugar">Jugar</button></div>
     </div>
   </section>
 </div>
@@ -738,7 +738,7 @@ function pausar() { pausa = true; apretadas = 0; pendientes = []; sala?.playerIn
   charla.innerHTML = `<label>Decile a la IA</label><div style="display:flex;gap:8px"><input maxlength="160" placeholder="ej: pasala más, bajen a defender" style="flex:1;padding:9px 12px;border-radius:8px;border:1px solid var(--linea);background:var(--tarjeta2);color:var(--blanco);font:inherit"><button class="btn">Decir</button></div>`;
   charla.onsubmit = (e) => { e.preventDefault(); const i = charla.querySelector("input"); decirleALaIA(i.value); i.value = ""; };
   mostrarMenu("Pausa", "El partido está frenado. Podés cambiar la extrapolación o decirle a la IA qué tenía que hacer.", [charla, filaExtrapolacion(),
-    fila(boton("Volver a Haxball", false, salir), boton("Reiniciar", false, jug ? () => empezar(jug) : volverAlMenu), boton("Seguir", true, seguir))]); }
+    fila(boton("Salir", false, salir), boton("Reiniciar", false, jug ? () => empezar(jug) : volverAlMenu), boton("Seguir", true, seguir))]); }
 function seguir() { historia = []; pendientes = []; pausa = false; sala?.setSimulationSpeed(1); $("velo").hidden = true; }
 function volverAlMenu() { jugando = false; cerrarSala(); mostrarMenu("Entrenar contra la IA", "Elegí y jugá otra.", menuInicial); }
 function salir() { cerrarSala(); puente ? puente.salir() : window.close(); }
@@ -755,7 +755,7 @@ function alTerminar() {
   const como = comoJugamos();
   if (como) { const sm = document.createElement("small"); sm.className = "como-jugamos"; sm.textContent = como; res.appendChild(sm); }
   mostrarMenu(r > a ? "¡Ganaste!" : r < a ? "Perdiste" : "Empate", "Fin del partido.",
-    [res, fila(boton("Volver a Haxball", false, salir), boton("Cambiar", false, () => mostrarMenu("Entrenar contra la IA", "Elegí y jugá otra.", menuInicial)), boton("Revancha", true, () => empezar()))]);
+    [res, fila(boton("Salir", false, salir), boton("Cambiar", false, () => mostrarMenu("Entrenar contra la IA", "Elegí y jugá otra.", menuInicial)), boton("Revancha", true, () => empezar()))]);
 }
 
 function festejo(eq, id) {

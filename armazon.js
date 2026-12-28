@@ -42,68 +42,44 @@
   // ---------- la cancha de Ajustes: los colores, las medidas y las texturas de Haxball, con lo que tenés puesto ----------
   const lienzo = $("vistaLienzo"), texturas = {}; let piso = "cemento", vistaAnda = false;
   const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  river.texturas?.().then(async (t) => { for (const [k, u] of Object.entries(t || {})) { const i = new Image(); i.src = u; try { await i.decode(); texturas[k] = i; } catch { /* queda el color liso */ } } if (quieto) dibujarVista(1500); }).catch(() => {});
+  river.texturas?.().then(async (t) => { for (const [k, u] of Object.entries(t || {})) { const i = new Image(); i.src = u; try { await i.decode(); texturas[k] = i; } catch { /* queda el color liso */ } } if (quieto) dibujarVista(VistaCancha.FOTO); }).catch(() => {});
   const pintarPiso = () => vista.querySelectorAll("[data-piso]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.piso === piso)));
-  vista.querySelectorAll("[data-piso]").forEach((b) => (b.onclick = () => { piso = b.dataset.piso; pintarPiso(); if (quieto) dibujarVista(1500); })); pintarPiso();
+  vista.querySelectorAll("[data-piso]").forEach((b) => (b.onclick = () => { piso = b.dataset.piso; pintarPiso(); if (quieto) dibujarVista(VistaCancha.FOTO); })); pintarPiso();
   const seVe = () => abierta === "ajustes" && ajustes.classList.contains("con-vista") && !document.hidden;
-  function verVista() { if (!seVe()) return; if (quieto) return dibujarVista(1500); if (!vistaAnda) { vistaAnda = true; requestAnimationFrame(pasoVista); } }
+  function verVista() { if (!seVe()) return; if (quieto) return dibujarVista(VistaCancha.FOTO); if (!vistaAnda) { vistaAnda = true; requestAnimationFrame(pasoVista); } }
   function pasoVista(t) { if (!seVe()) { vistaAnda = false; return; } dibujarVista(t); requestAnimationFrame(pasoVista); }
   document.addEventListener("visibilitychange", verVista);
-  const suave = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }, mez = (a, b, k) => a + (b - a) * k;
-  const discos = new Map();
-  function disco(kit, letra) {  // el jugador, con el mismo dibujo que la app le pone encima a Haxball
-    const id = JSON.stringify(kit) + letra; if (!discos.has(id)) { if (discos.size > 60) discos.clear(); const c = document.createElement("canvas"); c.width = c.height = 128; Camisetas.dibujar(c.getContext("2d"), kit, 128, letra); discos.set(id, c); } return discos.get(id);
-  }
   function dibujarVista(t) {
-    if (!lienzo.clientWidth) return;
-    const r = Math.min(devicePixelRatio || 1, 2), W = Math.round(lienzo.clientWidth * r), H = Math.round(lienzo.clientHeight * r);
-    if (lienzo.width !== W || lienzo.height !== H) { lienzo.width = W; lienzo.height = H; }
-    const g = lienzo.getContext("2d"), v = capaDe(), T = (t / 1000) % 6, E = Math.max(W / 480, H / 330), kits = Camisetas.limpiar(aj.camisetas);
-    const rojo = kits.para === "no" ? { a: 0, t: "#ffffff", c: ["#e56e56"] } : kits.rojo, azul = kits.para === "no" ? { a: 0, t: "#ffffff", c: ["#5689e5"] } : kits.azul;
-    const yo = [mez(-60, 90, suave(T / 2)) + mez(0, -150, suave((T - 3.6) / 2.4)), mez(70, 20, suave(T / 2)) + mez(0, 50, suave((T - 3.6) / 2.4))];
-    const pel = (q) => q < 2 ? [mez(-37, 115, suave(q / 2)), mez(68, 16, suave(q / 2))] : q < 3.4 ? [mez(115, 225, 1 - (1 - (q - 2) / 1.4) ** 2), mez(16, -78, 1 - (1 - (q - 2) / 1.4) ** 2)] : [mez(225, -37, suave((q - 3.6) / 2.4)), mez(-78, 68, suave((q - 3.6) / 2.4))];
-    const b = pel(T), cam = [yo[0] * 0.6 + 40, yo[1] * 0.35], cem = piso === "cemento";
-    const fondo = (img, color) => { if (!img) return color; const p = g.createPattern(img, "repeat"); p.setTransform(new DOMMatrix().scale(0.5)); return p; };  // Haxball las dibuja a la mitad… del zoom 2x
-    const base = () => g.setTransform(E, 0, 0, E, W / 2 - cam[0] * E, H / 2 - cam[1] * E);
-    base(); g.imageSmoothingEnabled = false;
-    g.fillStyle = cem ? fondo(texturas.concrete2, "#575757") : "#718c5a"; g.fillRect(cam[0] - 500, cam[1] - 400, 1000, 800);
-    g.fillStyle = cem ? fondo(texturas.concrete, "#6d6d6d") : fondo(texturas.grass, "#718c5a"); g.fillRect(-370, -170, 740, 340);
-    g.imageSmoothingEnabled = true; g.lineWidth = 3; g.strokeStyle = cem ? "#e9cc6e" : "#c7e6bd"; g.strokeRect(-370, -170, 740, 340);
-    g.beginPath(); if (cem) g.setLineDash([15, 15]); g.moveTo(0, -170); g.lineTo(0, 170); g.stroke(); g.setLineDash([]);
-    if (cem) { g.beginPath(); g.strokeStyle = "#85acf3"; g.arc(0, 0, 75, -Math.PI / 2, Math.PI / 2); g.stroke(); g.beginPath(); g.strokeStyle = "#e18977"; g.arc(0, 0, 75, Math.PI / 2, -Math.PI / 2); g.stroke(); } else { g.beginPath(); g.arc(0, 0, 75, 0, 7); g.stroke(); }
-    const redondo = (x, y, R, c, borde = "#000") => { g.beginPath(); g.arc(x, y, R, 0, 7); g.fillStyle = c; g.fill(); g.lineWidth = 2; g.strokeStyle = borde; g.stroke(); };
-    for (const y of [-64, 64]) redondo(370, y, 8, "#ccccff");
-    if (v.estela) for (let i = 16; i > 0; i--) { const p = pel(Math.max(0, T - i * 0.03)); g.globalAlpha = 0.3 * (1 - i / 17); g.fillStyle = "#fff"; g.beginPath(); g.arc(p[0], p[1], 9 * (1 - i / 20), 0, 7); g.fill(); } g.globalAlpha = 1;
-    const w = Math.sin(t / 700) * 8, p = (aj.perfiles || []).find((x) => x.id === aj.perfilActivo);
-    const J = [[yo[0], yo[1], rojo, [...(p?.avatar || "9")].slice(0, 2).join(""), ""], [-55, -70 + w, rojo, "5", "tebam"], [212 + w, -100, rojo, "7", "Pereyra"], [165, 52 - w, azul, "2", "rival"], [262, -20 + w, azul, "10", "rival"], [20 - w, -10, azul, "8", "rival"]];
-    if (v.halo) { g.beginPath(); g.arc(yo[0], yo[1], v.haloTam, 0, 7); g.globalAlpha = 0.75; g.strokeStyle = v.haloColor; g.lineWidth = 3; g.stroke(); g.globalAlpha = 1; }
-    else { g.beginPath(); g.arc(yo[0], yo[1], 25, 0, 7); g.globalAlpha = 0.3; g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke(); g.globalAlpha = 1; }
-    const patea = T > 1.95 && T < 2.2; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.font = '14px "Segoe UI",Arial,sans-serif';
-    J.forEach((j, i) => { g.drawImage(disco(j[2], j[3]), j[0] - 16.5, j[1] - 16.5, 33, 33); if (!i && patea) { g.beginPath(); g.arc(j[0], j[1], 15, 0, 7); g.lineWidth = 2; g.strokeStyle = v.falseo ? "#ff3030" : "#fff"; g.stroke(); } g.fillStyle = "#fff"; if (j[4]) g.fillText(j[4], j[0], j[1] + 31); });
-    if (v.toque === "aro" || v.toque === "ambos") { g.beginPath(); g.arc(b[0], b[1], 14, 0, 7); g.lineWidth = 3; g.strokeStyle = rojo.c[Math.min(1, rojo.c.length - 1)]; g.stroke(); }
-    redondo(b[0], b[1], 10, "#fff");
-    g.setTransform(r, 0, 0, r, 0, 0); const w2 = W / r, h2 = H / r;
-    const lugar = (d, an, al) => { const [y, x] = String(d).split("-"); return [x === "izq" ? 10 : x === "der" ? w2 - an - 10 : (w2 - an) / 2, y === "abajo" ? h2 - al - 10 : 10]; };
-    if (v.toque === "cartel" || v.toque === "ambos") { const [x, y] = lugar(v.toquePos, 130, 26); g.fillStyle = "rgba(16,16,18,.82)"; g.beginPath(); g.roundRect(x, y, 130, 26, 6); g.fill(); g.fillStyle = "#fff"; g.font = '600 13px "Segoe UI",sans-serif'; g.fillText(`Último: ${p?.nombre || "vos"}`.slice(0, 20), x + 65, y + 18); }
-    if (v.mini) {
-      const an = Math.min(w2 * 0.6, v.miniTam * 0.72), al = an / 2, [x, y] = lugar(v.miniPos, an, al), z = (an - 16) / 740 * v.miniZoom;
-      g.save(); g.globalAlpha = v.miniOpacidad; g.fillStyle = "#17181a"; g.beginPath(); g.roundRect(x, y, an, al, 6); g.fill(); g.clip(); g.translate(x + an / 2, y + al / 2); if (v.miniZoom > 1) g.translate(-b[0] * z, -b[1] * z);
-      g.strokeStyle = "rgba(255,255,255,.4)"; g.lineWidth = 1; g.strokeRect(-370 * z, -170 * z, 740 * z, 340 * z); g.beginPath(); g.moveTo(0, -170 * z); g.lineTo(0, 170 * z); g.stroke();
-      J.forEach((j, i) => { g.fillStyle = i ? j[2].c[0] : "#fff"; g.beginPath(); g.arc(j[0] * z, j[1] * z, 3.2, 0, 7); g.fill(); }); g.fillStyle = "#ffd34d"; g.beginPath(); g.arc(b[0] * z, b[1] * z, 2.4, 0, 7); g.fill(); g.restore();
-    }
+    const kits = Camisetas.limpiar(aj.camisetas), no = kits.para === "no", p = (aj.perfiles || []).find((x) => x.id === aj.perfilActivo);
+    VistaCancha.dibujar(lienzo, t, { capa: capaDe(), piso, texturas, avatar: [...(p?.avatar || "9")].slice(0, 2).join(""),
+      kits: { rojo: no ? { a: 0, t: "#ffffff", c: ["#e56e56"] } : kits.rojo, azul: no ? { a: 0, t: "#ffffff", c: ["#5689e5"] } : kits.azul },
+      festejo: aj.festejoGol !== false, pirotecnia: aj.pirotecnia !== false, repeticion: aj.repeticionGol !== false });
   }
 
-  // ---------- Salas: dos columnas ----------
-  const sj = document.querySelector('[data-seccion="jugar"]'), izq = document.createElement("div"), der = document.createElement("div");
-  izq.className = "sj-lista"; der.className = "sj-lado"; sj.dataset.titulo = "Salas"; sj.dataset.sub = "Elegí una de la lista o pegá el link.";
-  const hijos = [...sj.children], titulo = (t) => hijos.find((h) => h.tagName === "H3" && h.textContent.trim() === t), arriba = document.createElement("div"); arriba.className = "sj-arriba";
-  const crearBtn = document.createElement("button"); crearBtn.className = "btn"; crearBtn.textContent = "Crear sala"; crearBtn.onclick = () => abrir("sala");
+  // ---------- Salas: la lista, lo tuyo y lo del club. Cada columna baja sola: al girar la ruedita no se va lo demás ----------
+  const sj = document.querySelector('[data-seccion="jugar"]'), columna = (c) => { const d = document.createElement("div"); d.className = c; return d; }, izq = columna("sj-lista"), der = columna("sj-lado col"), mas = columna("sj-club col");
+  sj.dataset.titulo = "Salas"; sj.dataset.sub = "Elegí una de la lista o pegá el link.";
+  const hijos = [...sj.children], titulo = (t) => hijos.find((h) => h.tagName === "H3" && h.textContent.trim() === t), arriba = columna("sj-arriba");
+  const crearBtn = document.createElement("button"); crearBtn.className = "btn blanco"; crearBtn.textContent = "Crear sala"; crearBtn.onclick = () => abrir("sala");
   $("verSalas").lastChild.textContent = "La lista de Haxball"; arriba.append($("formSala"), crearBtn, $("verSalas"));
   titulo("Todas las salas").remove();
-  izq.append(arriba, sj.querySelector(".filtros-salas"), $("paisesSalas"), $("tablaSalas"));
-  der.append($("proximo"), titulo("Amigos del club"), $("amigos"), $("bloqueFavoritas"), titulo("Salas recientes"), $("salas"));
-  hijos.filter((h) => h.classList.contains("fila-btns") && h.parentElement === sj).forEach((h) => { h.style.marginTop = "18px"; $("verClips").hidden = true; der.append(h); });
-  sj.append(izq, der);
+  const pie = columna("pie-salas"); pie.append($("cuentaSalas"), $("actualizarSalas"));
+  izq.append(arriba, sj.querySelector(".filtros-salas"), $("paisesSalas"), pie, $("tablaSalas"));
+  der.append($("proximo"), titulo("Salas recientes"), $("salas"), $("bloqueFavoritas"), titulo("Amigos del club"), $("amigos"));
+  mas.innerHTML = '<div class="sj-server" id="sjServer" hidden></div><h3>Últimos resultados</h3><ul class="sj-res" id="sjRes"></ul><h3>Noticias</h3><div id="sjNoticias"></div>';
+  hijos.filter((h) => h.classList.contains("fila-btns") && h.parentElement === sj).forEach((h) => { h.style.marginTop = "18px"; $("verClips").hidden = true; mas.append(h); });
+  sj.append(izq, der, mas);
+  async function pintarLadoSalas() {
+    const [c, n] = await Promise.all([river.clubResumen().catch(() => null), river.noticias().catch(() => null)]), s = c?.servidor;
+    $("sjServer").hidden = !s;
+    if (s) { $("sjServer").innerHTML = `${s.icono ? `<img src="${esc(s.icono)}" alt="">` : ""}<span><b>${esc(s.nombre || "River Camp #5")}</b><small><i></i>${Number(s.enLinea ?? s.online ?? 0)} en línea, ${Number(s.miembros ?? 0)} miembros</small></span><button class="btn blanco chico">Discord</button>`; $("sjServer").querySelector("button").onclick = () => river.abrirDiscord(); }
+    const r = c?.resultados || []; escudosPa.size || (escudosPa = new Map(((await river.escudos("lista", r.map(nombreDe)).catch(() => null)) || []).map((x) => [x.nombre, x])));
+    $("sjRes").replaceChildren(...r.map((p) => { const li = document.createElement("li"), q = queSalio(p); li.className = q; li.innerHTML = `<b class="pa-res">${p.gf} - ${p.gc}</b><span>${esc(nombreDe(p))}</span>`; li.prepend(escudoPa(nombreDe(p))); return li; }));
+    if (!r.length) $("sjRes").innerHTML = '<li class="nota">Todavía no hay resultados.</li>';
+    const l = [...(n?.club || []).slice(0, 2).map((x) => [x.texto, x.autor ? "Discord, " + x.autor : "Discord del club", x.link]), ...(n?.river || []).slice(0, 8).map((x) => [x.titulo, x.medio || "River", x.link])];
+    $("sjNoticias").replaceChildren(...l.map(([t, m, u]) => { const b = document.createElement("button"); b.className = "n-noticia"; b.innerHTML = `${esc(window.sinMarcas(t))}<small>${esc(m)}</small>`; if (u) b.onclick = () => river.abrirNoticia(u); return b; }));
+    if (!l.length) $("sjNoticias").innerHTML = '<p class="nota">Sin noticias por ahora.</p>';
+  }
 
   // ---------- Partidos: los del club, uno por uno, y tus clips ----------
   const COMO = { g: "Ganamos", e: "Empatamos", p: "Perdimos" }, TIPOS = { ofi: "Ofi", amistoso: "Amistoso" };
@@ -155,20 +131,31 @@
     $("paRecord").innerHTML = l.length ? `<span><b>${n.g}</b>${n.g === 1 ? "ganado" : "ganados"}</span><span><b>${n.e}</b>${n.e === 1 ? "empatado" : "empatados"}</span><span><b>${n.p}</b>${n.p === 1 ? "perdido" : "perdidos"}</span>` : "";
     document.querySelectorAll("[data-pa]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pa === filtro)));
     $("paLista").replaceChildren(...l.map((p) => {
-      const li = document.createElement("li"), b = document.createElement("button"), q = queSalio(p); b.setAttribute("aria-pressed", String(p.id === elegido));
+      const li = document.createElement("li"), b = document.createElement("button"), q = queSalio(p); b.className = "de-" + q; b.setAttribute("aria-pressed", String(p.id === elegido));
       b.innerHTML = `<b class="pa-res">${p.gf} - ${p.gc}</b><span><b>${esc(nombreDe(p))}</b><small>${esc(cuando(p, "short"))}</small></span><span class="pa-como ${q}">${COMO[q]}</span>`;
       b.prepend(escudoPa(nombreDe(p))); b.onclick = () => { elegido = p.id; pintarPartidos(); $("paLista").querySelector("[aria-pressed=true]")?.focus(); }; li.append(b); return li;
     }));
     if (!l.length) $("paLista").innerHTML = '<li class="nota">No hay partidos de este tipo todavía.</li>';
-    pintarUno(partidos.find((p) => p.id === elegido));
+    pintarUno(partidos.find((p) => p.id === elegido)); pintarVenimos(l);
+  }
+  // cómo venimos: la racha, los goles y quiénes los hicieron, de los partidos que estás viendo
+  function pintarVenimos(l) {
+    const c = $("paVenimos"); c.hidden = !l.length; if (!l.length) return;
+    const suma = (k) => l.reduce((n, p) => n + p[k], 0), ultimos = l.slice(0, 10).reverse(), gana = Math.round(100 * l.filter((p) => queSalio(p) === "g").length / l.length), tabla = new Map();
+    for (const p of l) for (const g of p.goles) if (g.nuestro && !g.contra && g.autor) tabla.set(g.autor, (tabla.get(g.autor) || 0) + 1);
+    const top = [...tabla].sort((a, b) => b[1] - a[1]).slice(0, 6), max = top[0]?.[1] || 1, t = Math.max(...ultimos.map((p) => Math.max(p.gf, p.gc)), 1);
+    c.innerHTML = `<h3>Cómo venimos</h3><div class="pa-numeros"><span><b>${gana}%</b>ganados</span><span><b>${suma("gf")}</b>a favor</span><span><b>${suma("gc")}</b>en contra</span></div>
+      <div class="pa-racha" role="img" aria-label="Los últimos ${ultimos.length}, del más viejo al más nuevo: ${ultimos.map((p) => COMO[queSalio(p)].toLowerCase()).join(", ")}">${ultimos.map((p) => `<i class="${queSalio(p)}" title="${esc(nombreDe(p))}: ${p.gf} - ${p.gc}"><u style="height:${8 + 40 * p.gf / t}px"></u><s style="height:${8 + 40 * p.gc / t}px"></s></i>`).join("")}</div>
+      ${top.length ? `<h3>Goleadores</h3><ol class="pa-top">${top.map(([n, g]) => `<li><span>${esc(n)}</span><i><b style="width:${Math.round(100 * g / max)}%"></b></i><strong>${g}</strong></li>`).join("")}</ol>` : ""}`;
   }
   const cuando = (p, largo) => [`${TIPOS[p.tipo] || "Partido"}${p.liga && p.tipo === "ofi" ? " de la " + p.liga : ""}`, p.modo, new Date(p.ts * 1000).toLocaleDateString("es-AR", { day: "numeric", month: largo })].filter(Boolean).join(", ");
   function pintarUno(p) {
-    const c = $("paUno"); c.hidden = !p; if (!p) return;
+    const c = $("paUno"); c.hidden = !p; if (!p) return; c.className = "tarjeta pa-uno de-" + queSalio(p);
+    const otros = partidos.filter((x) => x.id !== p.id && nombreDe(x) === nombreDe(p) && nombreDe(p) !== "Rival sin cargar");
     c.innerHTML = `<div class="duelo"><div class="mio"></div><b>${p.gf} - ${p.gc}</b><div class="suyo"></div></div><p class="cuando">${esc(cuando(p, "long"))}${p.df ? ". Se definió por DF" : ""}</p>
       ${p.goles.length ? `<ul class="pa-goles">${p.goles.map((g, i) => `<li class="${g.nuestro ? "" : "ellos"}"><time>${Number.isFinite(g.t) ? minuto(g.t) : ""}</time><span>${esc(g.autor || "Gol")}${g.contra ? " en contra" : g.asist && g.asist !== g.autor ? `, pase de ${esc(g.asist)}` : ""}</span>${p.jugadas.includes(i) ? `<button class="btn chico" data-rejugar="${i}" title="Jugala vos, contra la IA, desde 4 segundos antes">Rejugar</button>` : ""}</li>`).join("")}</ul>` : ""}
       ${p.posesion ? `<div class="pa-pose"><span><b>${Math.round(p.posesion)}%</b>Posesión<b>${100 - Math.round(p.posesion)}%</b></span><div><i style="width:${Math.round(p.posesion)}%"></i></div></div>` : ""}
-      ${p.figura ? `<p style="margin:14px 0 0">La figura fue <b>${esc(p.figura.replace(/\s*\(([\d.,]+)\)$/, ""))}</b>${/\(([\d.,]+)\)$/.test(p.figura) ? `, con ${esc(p.figura.match(/\(([\d.,]+)\)$/)[1].replace(".", ","))}` : ""}.</p>` : ""}<div class="pa-botones"></div>`;
+      ${p.figura ? `<p style="margin:14px 0 0">La figura fue <b>${esc(p.figura.replace(/\s*\(([\d.,]+)\)$/, ""))}</b>${/\(([\d.,]+)\)$/.test(p.figura) ? `, con ${esc(p.figura.match(/\(([\d.,]+)\)$/)[1].replace(".", ","))}` : ""}.</p>` : ""}${otros.length ? `<div class="pa-otros"><b>Las otras veces</b>${otros.slice(0, 5).map((x) => `<span class="${queSalio(x)}">${x.gf} - ${x.gc}</span>`).join("")}</div>` : ""}<div class="pa-botones"></div>`;
     c.querySelector(".mio").append(escudoDe({ nombre: "River", url: "recursos/escudo.png" }), "River"); c.querySelector(".suyo").append(escudoPa(nombreDe(p)), nombreDe(p));
     c.querySelectorAll("[data-rejugar]").forEach((x) => (x.onclick = async () => {
       const antes = x.textContent; x.disabled = true; x.textContent = "Armando…";
@@ -182,20 +169,45 @@
   $("paClips").onclick = () => abrirVisor();
   river.alEscudos?.(() => abierta === "partidos" && verPartidos());
 
-  // ---------- la barra ----------
-  const abrirDeAntes = abrir;
-  abrir = function (nombre, lado) { abrirDeAntes(nombre, lado); if (abierta === "partidos") verPartidos(); if (abierta === "ajustes") pintarGrupo(); pintarBarra(); };
-  const cerrarDeAntes = cerrar;
-  cerrar = function () { cerrarDeAntes(); pintarBarra(); };
+  // ---------- la barra y a dónde se vuelve ----------
+  // Tus pantallas son éstas: la lista propia de Haxball aparece sólo si la pedís. Al cerrar un panel, salir de una sala o de
+  // Entrenar, volvés a una pantalla de River (o a la sala, si estás en una).
+  let enSala = false, entrenando = false, vieja = false, yendo = 0;
+  const enCasa = () => !enSala && !entrenando && !vieja && Date.now() - yendo > 5000;
+  const abrirDeAntes = abrir, cerrarDeAntes = cerrar;
+  abrir = function (nombre, lado) {
+    if (nombre === "jugar") { vieja = false; if (abierta !== "jugar") pintarLadoSalas(); }
+    abrirDeAntes(nombre, lado); document.body.dataset.panel = abierta || "";
+    if (abierta === "partidos") verPartidos(); if (abierta === "ajustes") pintarGrupo(); pintarBarra();
+  };
+  const soltar = () => { if (abierta) cerrarDeAntes(); document.body.dataset.panel = ""; };
+  cerrar = function () { soltar(); if (enCasa() && !window.inicioAbierto()) window.abrirInicio(); pintarBarra(); };
+  window.entrarA = (codigo) => { yendo = Date.now(); soltar(); window.cerrarInicio(); river.sala(codigo); pintarBarra(); };
+  window.irAEntrenar = () => { yendo = Date.now(); soltar(); window.cerrarInicio(); river.entrenar(); };
+  window.irAHaxball = () => {
+    if (enSala) { cerrar(); return avisar("Estás en una sala: salí y ahí aparece la lista."); }
+    vieja = true; soltar(); window.cerrarInicio(); river.sala(""); pintarBarra();
+  };
+  window.enSalaAhora = () => enSala;
+  river.alJuego((e) => {
+    if (e.tipo === "sala") { enSala = true; if (abierta === "jugar") soltar(); }
+    if (e.tipo === "salir") enSala = false;
+    if (e.tipo === "lista") { enSala = false; if (!vieja && !entrenando && !abierta && !window.inicioAbierto() && $("visor").hidden) { yendo = 0; abrir("jugar"); } }
+    pintarBarra();
+  });
+  river.alEntrenar((si) => { entrenando = si; pintarBarra(); });
+  river.alVolver((de) => { entrenando = false; yendo = 0; if (!enSala && !abierta && !window.inicioAbierto()) de === "partidos" ? abrir("partidos") : window.abrirInicio(); pintarBarra(); });
+  river.alCerrarInicio(() => { yendo = Date.now(); soltar(); pintarBarra(); });
   function pintarBarra() {
     const ini = !abierta && window.inicioAbierto?.();
-    $("navInicio").classList.toggle("activo", !!ini);
+    $("navInicio").classList.toggle("activo", !!ini); $("navEntrenar").classList.toggle("activo", entrenando && !abierta && !ini);
     document.querySelector('.nav[data-panel="jugar"]').classList.toggle("activo", abierta === "jugar" || abierta === "sala");
   }
-  $("navInicio").onclick = () => { if (abierta) cerrar(); if (!window.inicioAbierto()) window.abrirInicio(); pintarBarra(); };
+  $("navInicio").onclick = () => { vieja = false; soltar(); if (!window.inicioAbierto()) window.abrirInicio(); pintarBarra(); };
   for (const k of ["abrirInicio", "cerrarInicio"]) { const f = window[k]; window[k] = (...a) => { const r = f(...a); pintarBarra(); return r; }; }
   new MutationObserver(pintarBarra).observe($("noche"), { attributes: true, attributeFilter: ["hidden"] });
-  document.querySelectorAll(".nav[data-panel]").forEach((b) => (b.onclick = () => abrir(b.dataset.panel)));
+  // tocar la pantalla en la que ya estás no la cierra (salvo en una sala, donde te devuelve al partido)
+  document.querySelectorAll(".nav[data-panel]").forEach((b) => (b.onclick = () => { if (abierta !== b.dataset.panel || enSala || vieja) abrir(b.dataset.panel); }));
   $("cerrar").onclick = () => cerrar();
   $("yo").title = "Tus perfiles"; pintarBarra();
 })();

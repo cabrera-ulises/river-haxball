@@ -81,10 +81,10 @@ async function colorDeEscudo(x) {
     if (!fijo.clientWidth) return;
     const [g] = medir(fijo), rojo = getComputedStyle(document.body).getPropertyValue("--rojo").trim() || "#e30613";
     let s = 7; const az = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    const cielo = g.createLinearGradient(0, 0, 0, 380); cielo.addColorStop(0, "#120d16"); cielo.addColorStop(1, "#2a1a26"); g.fillStyle = cielo; g.fillRect(-400, -400, 2200, 1100);
+    const cielo = g.createLinearGradient(0, 0, 0, 380); cielo.addColorStop(0, "#2a0710"); cielo.addColorStop(1, "#6d1222"); g.fillStyle = cielo; g.fillRect(-400, -400, 2200, 1100);
     for (let f = 0; f < 23; f++) for (let i = 0; i < 230; i++) {
       const x = -700 + i * 6.1 + (f % 2) * 3 + az() * 2, q = pr(x, -232 - f * 10, 8 + f * 11), r = az(), mio = x < -18 + az() * 36;
-      g.globalAlpha = Math.max(0.1, 0.36 + 0.5 * az() - f * 0.011);
+      g.globalAlpha = Math.max(0.2, 0.6 + 0.4 * az() - f * 0.014);
       g.fillStyle = mio ? (r < 0.5 ? rojo : r < 0.8 ? "#f1ece8" : "#2a2024") : (r < 0.55 ? colorRival : r < 0.8 ? "#f1ece8" : "#20262a");
       g.beginPath(); g.arc(q[0], q[1], 2.6 * q[2], 0, 7); g.fill();
     }
@@ -92,7 +92,7 @@ async function colorDeEscudo(x) {
     camino(g, [[-900, -222], [900, -222], [900, -222, 13], [-900, -222, 13]]); g.fillStyle = "#17131a"; g.fill();
     // la cancha: la del gol (pasto, cemento o color liso, con sus líneas) o una común
     const c = gol?.cancha, tipo = c ? c.bg.tipo : 1, e = esc3d, an = c ? (c.bg.ancho || c.ancho) * e : 370, al = c ? (c.bg.alto || c.alto) * e : 170;
-    const [afuera, dentro, raya] = tipo === 2 ? ["#4c4c4e", "#6d6d6d", "#717172"] : tipo === 1 ? ["#5c7448", "#718c5a", "#7b9763"] : ["#3c3f46", "#4a4d55", "#4d5058"];
+    const [afuera, dentro, raya] = ["#3a6634", "#4c8a42", "#589a4d"];  // siempre verde: el cemento, tan grande y de fondo, apagaba toda la pantalla
     camino(g, [[-900, -222], [900, -222], [900, 300], [-900, 300]]); g.fillStyle = afuera; g.fill();
     for (let i = 0; i < 10; i++) { const p = (2 * an) / 10; camino(g, [[-an + i * p, -al], [-an + (i + 1) * p + 0.4, -al], [-an + (i + 1) * p + 0.4, al], [-an + i * p, al]]); g.fillStyle = i % 2 ? dentro : raya; g.fill(); }
     g.strokeStyle = tipo === 1 ? "#c7e6bd" : "#f0f0ee"; g.lineWidth = 2.6; g.lineJoin = "round";
@@ -128,6 +128,7 @@ async function colorDeEscudo(x) {
     const cosas = c0.p.map((p) => { const s = sig.get(p[0]) || p, q = gol.jugadores[p[0]]; return { x: mezcla(p[1], s[1]) * e, y: mezcla(p[2], s[2]) * ye, R: 12, q }; });
     cosas.push({ x: mezcla(c0.b[0], c1.b[0]) * e, y: mezcla(c0.b[1], c1.b[1]) * ye, R: 6.5, b: true });
     cosas.sort((a, b) => a.y - b.y);
+    let cartel = null; const tapas = [];
     for (const o of cosas) {
       const [x, y, k] = pr(o.x, o.y), R = o.R * k, alto = (o.b ? 5 : 8) * k, mio = o.q && o.q.eq === gol.nuestro;
       g.fillStyle = "rgba(0,0,0,.38)"; g.beginPath(); g.ellipse(x + 4 * k, y + 3 * k, R * 1.12, R * SA * 1.12, 0, 0, 7); g.fill();
@@ -137,7 +138,14 @@ async function colorDeEscudo(x) {
       if (mio) { g.save(); g.rotate(0.6); g.fillStyle = "#e30613"; g.fillRect(-R * 0.34, -R * 1.2, R * 0.68, R * 2.4); g.restore(); }
       if (o.q?.av) { g.font = `700 ${R * 0.95}px Arial,sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; if (mio) { g.lineWidth = 3; g.strokeStyle = "#fff"; g.strokeText(o.q.av, 0, 1); } g.fillStyle = mio ? "#111" : "#fff"; g.fillText(o.q.av, 0, 1); }
       g.restore();
-      if (o.q && o.q.nick === gol.autor) { g.font = '600 15px "Segoe UI",sans-serif'; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.lineWidth = 4; g.strokeStyle = "rgba(0,0,0,.6)"; g.strokeText(gol.autor, x, y - alto - R * SA - 7); g.fillStyle = "#fff"; g.fillText(gol.autor, x, y - alto - R * SA - 7); }
+      if (o.q && o.q.nick === gol.autor) cartel = { x, y: y - alto - R * SA };
+      tapas.push([x, y - alto - R * SA - 3, R + 3]);
+    }
+    if (cartel) {  // el nombre del goleador va arriba de todos; si hay otro jugador atrás, sube hasta que no lo pise
+      g.font = '700 16px "Segoe UI",sans-serif'; const m = g.measureText(gol.autor).width / 2 + 9; let y = cartel.y - 9;
+      for (let n = 0; n < 4; n++) { const pisa = tapas.filter(([tx, ty, tr]) => Math.abs(tx - cartel.x) < m + tr && ty < y + 4 && ty + tr * 1.4 > y - 20 && ty < cartel.y - 6); if (!pisa.length) break; y = Math.min(...pisa.map((q) => q[1])) - 7; }
+      g.fillStyle = "rgba(22,7,12,.82)"; g.beginPath(); g.roundRect(cartel.x - m, y - 17, 2 * m, 23, 6); g.fill(); if (y < cartel.y - 12) { g.strokeStyle = "rgba(22,7,12,.82)"; g.lineWidth = 2; g.beginPath(); g.moveTo(cartel.x, y + 6); g.lineTo(cartel.x, cartel.y); g.stroke(); }
+      g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillStyle = "#fff"; g.fillText(gol.autor, cartel.x, y);
     }
     g.globalAlpha = 1;
   }
@@ -189,8 +197,8 @@ async function colorDeEscudo(x) {
       datos?.enSala ? boton("Volver a la sala", () => cerrarNoche(), "alto ir")
         : p && datos.sala ? boton("Entrar a la sala", () => entrarA(datos.sala), "alto ir")
         : cerca ? boton("Entrar con el link", () => abrir("jugar"), "alto ir")
-        : boton("Ver las salas", () => cerrarNoche(), "alto ir"),
-      boton("Entrenar", () => { cerrarNoche(); river.entrenar(); }, "alto"));
+        : boton("Ver las salas", () => abrir("jugar"), "alto ir"),
+      boton("Entrenar", () => window.irAEntrenar(), "alto"));
   }
   const tilde = '<svg class="n-si" viewBox="0 0 18 18" role="img" aria-label="Listo"><path d="M3 9.5 7.2 14 15 4.5"/></svg>', falta = '<svg class="n-no" viewBox="0 0 18 18" role="img" aria-label="Falta"><path d="M9 3v7M9 14.5v.1"/></svg>';
   function pintarListo() {
@@ -215,12 +223,14 @@ async function colorDeEscudo(x) {
       for (const g of goles) { const i = document.createElement("i"); i.className = g.nuestro ? "n" : "r"; i.style.left = `${(g.t / fin) * 100}%`; i.title = `${Math.floor(g.t / 60)}:${dos(Math.floor(g.t % 60))} ${g.autor}${g.contra ? " (en contra)" : ""}`; l.append(i); }
       hoja.push(l);
     }
+    if (datos.racha?.length > 1) { const r = nodo('<div class="n-racha"><small>Los últimos</small></div>'); r.append(...datos.racha.map((x) => nodo(`<i class="${x}" title="${{ g: "Ganado", e: "Empatado", p: "Perdido" }[x]}">${{ g: "G", e: "E", p: "P" }[x]}</i>`))); hoja.push(r); }
+    if (!u.rec) hoja.push(boton("Ver los partidos", () => abrir("partidos")));
     if (u.rec) hoja.push(boton("Ver la rec y los números", () => river.verPartido(u.id)));
     c.replaceChildren(...hoja);
   }
   function pintarSalas() {
     const l = (aj?.salasRecientes || []).filter((s) => s.nombre || s.codigo).slice(0, 6), c = $("nSalas");
-    if (!l.length) return c.replaceChildren(nodo('<p class="n-nota">Las últimas salas en las que entres quedan acá, para volver con un clic.</p>'), boton("Ver las salas", () => cerrarNoche()));
+    if (!l.length) return c.replaceChildren(nodo('<p class="n-nota">Las últimas salas en las que entres quedan acá, para volver con un clic.</p>'), boton("Ver las salas", () => abrir("jugar")));
     const u = nodo('<ul class="n-lista"></ul>');
     for (const s of l) { const li = nodo(`<li><span><b>${esc(s.nombre || "Sala " + s.codigo)}</b><small>${esc(typeof hace === "function" ? hace(s.cuando) : "")}</small></span></li>`), b = boton("Ir", () => entrarA(s.codigo)); b.setAttribute("aria-label", "Entrar a " + (s.nombre || s.codigo)); li.append(b); u.append(li); }
     c.replaceChildren(u);
@@ -239,6 +249,7 @@ async function colorDeEscudo(x) {
   }
   // el texto de Discord sin sus marcas (# títulos, **negritas**, menciones, links)
   const sinMarcas = (t) => { const l = String(t || "").replace(/<a?:\w+:\d+>|<[@#&!]+\d+>|<t:\d+(:\w)?>/g, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/https?:\/\/\S+/g, "").replace(/(^|\s)(#{1,3}|-#|>)(?=\s)/g, "$1").replace(/[*_~`|]{2,}|`/g, "").replace(/\s+/g, " ").trim(); return l.length > 90 ? l.slice(0, 88).replace(/\s+\S*$/, "") + "…" : l; };
+  window.sinMarcas = sinMarcas;
   async function pintarNoticias() {
     const n = await river.noticias().catch(() => null), c = $("nNoticias");
     const l = [...(n?.club || []).slice(0, 2).map((x) => ({ t: x.texto, s: x.autor ? "Discord, " + x.autor : "Discord del club", l: x.link })), ...(n?.river || []).slice(0, 4).map((x) => ({ t: x.titulo, s: x.medio || "River", l: x.link }))];
@@ -307,8 +318,8 @@ async function colorDeEscudo(x) {
   window.cerrarInicio = () => { noche.cerrar(); clasico.cerrar(); };
   river.alCerrarInicio?.(() => window.cerrarInicio());  // entraste a una sala: el Inicio no la tiene que tapar
   river.alCerrarTodo?.(() => { if (abierta) cerrar(); if (!$("visor").hidden && window.cerrarVisor) cerrarVisor(); window.cerrarInicio(); });
-  document.querySelector(".escudo").addEventListener("click", () => (window.inicioAbierto() ? window.cerrarInicio() : window.abrirInicio()));
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && abierto && !abierta && $("visor").hidden) { e.preventDefault(); e.stopPropagation(); cerrarNoche(); } }, true);
+  document.querySelector(".escudo").addEventListener("click", () => { if (abierta) return cerrar(); if (!window.inicioAbierto()) window.abrirInicio(); else if (window.enSalaAhora()) window.cerrarInicio(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && abierto && !abierta && $("visor").hidden && window.enSalaAhora()) { e.preventDefault(); e.stopPropagation(); cerrarNoche(); } }, true);
 
   // ---------- los escudos, en Ajustes → General ----------
   async function pintarEscudos() {

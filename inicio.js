@@ -7,11 +7,11 @@
 
   const OPCIONES = [
     { id: "jugar", t: "Jugar", d: "Las salas de Haxball, tus favoritas y las que visitaste.", cta: "Ver las salas",
-      ir: () => cerrarInicio(), extra: extraJugar },
+      ir: () => abrir("jugar"), extra: extraJugar },
     { id: "partido", t: "Partido del club", d: "El próximo oficial o amistoso de River Camp.", cta: "Ir al partido",
       ir: () => abrir("jugar"), extra: extraPartido },
     { id: "entrenar", t: "Entrenar", d: "Un partido contra la IA de River, en tu PC y sin internet. Elegí mapa, cuántos juegan, formación y dificultad.", cta: "Entrar a la cancha",
-      ir: () => { cerrarInicio(); river.entrenar(); }, extra: extraEntrenar },
+      ir: () => window.irAEntrenar(), extra: extraEntrenar },
     { id: "sala", t: "Crear sala", d: "Ofis, amis o trains con el script del club: goles anunciados, rec automática y equipos parejos.", cta: "Armar la sala",
       ir: () => abrir("sala") },
     { id: "recs", t: "Repeticiones", d: "Tus recs con posesión, remates, pases, mapa de calor y los lujos marcados en la línea de tiempo. Llega en la próxima versión.",
@@ -359,7 +359,7 @@
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); elegir(elegida + (e.key === "ArrowDown" ? 1 : -1)); }
     else if (e.key === "Enter") { e.preventDefault(); entrar(); }
     else if (/^[1-8]$/.test(e.key)) { elegir(Number(e.key) - 1); entrar(); }
-    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); cerrarInicio(); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (window.enSalaAhora()) cerrarInicio(); }
   }, true);
   addEventListener("resize", () => abierto && elegir(elegida));
 })();

@@ -51,6 +51,8 @@ delete ajustes.fpsIlimitados; delete ajustes.preset; delete ajustes.fpsLimite;
 // El «Sin límite» experimental de antes (--disable-frame-rate-limit con D3D9) pasa a 240.
 if (ajustes.fpsSinLimite) ajustes.fps = 240;
 delete ajustes.fpsSinLimite;
+// «Baja» apagaba también el cartel de GOL: ahora lo deja, quieto y sin pirotecnia (interfaz.html, CALIDADES)
+if (ajustes.graficosV !== 2) { if (ajustes.festejoGol === false && ajustes.fuegosBienvenida === false && ajustes.pirotecnia === false) ajustes.festejoGol = true; ajustes.graficosV = 2; }
 if (![0, 120, 240, 480, 5000].includes(ajustes.fps)) ajustes.fps = 0;
 if (![1, 0.75, 0.5].includes(ajustes.escala)) ajustes.escala = 1;
 // Lo recomienda la wiki del headless de Haxball: sin esto a algunos jugadores les cuesta conectarse a la sala que hostea la PC
@@ -347,8 +349,9 @@ ipcMain.handle("version", () => app.getVersion());
 entrenar.registrar({
   mapas: () => misMapas,
   atajo: (tecla) => atajo(tecla),
+  alSalir: (de) => interfaz?.webContents.send("volver", de),  // vuelve a la pantalla de River de la que salió, no a la lista de Haxball
   ventana: () => ventana,
-  alCambiar: () => { acomodar(); amigos?.cambio(); },  // al abrir o cerrar la cancha de Entrenar, Haxball se esconde o vuelve
+  alCambiar: (si) => { acomodar(); amigos?.cambio(); interfaz?.webContents.send("entrenando", !!si); },  // al abrir o cerrar la cancha de Entrenar, Haxball se esconde o vuelve
   perfil: () => {
     const p = (ajustes.perfiles || []).find((x) => x.id === ajustes.perfilActivo);
     return p ? { nombre: p.nombre, avatar: p.avatar } : {};
@@ -517,6 +520,7 @@ ipcMain.handle("inicio-datos", async () => {
     proximo: proximos.find((p) => p.ts * 1000 > Date.now() - 2 * 3600 * 1000) || null,
     ultimo: u ? { rival: u.rival, gf: u.gf, gc: u.gc, ts: u.ts, tipo: u.tipo, liga: u.liga, df: !!u.df, figura: u.figura || "", id: u.id, rec: !!u.rec_pagina,
       goles: (u.goles_detalle || []).slice(0, 30).map((g) => ({ t: g.t, nuestro: !!g.river, autor: g.autor || "", contra: !!g.contra })) } : null,
+    racha: (datosClub?.resultados || []).filter((r) => Number.isFinite(r.gf) && Number.isFinite(r.gc)).slice(0, 6).map((r) => (r.gf > r.gc ? "g" : r.gf < r.gc ? "p" : "e")),
     sala: salaDelPartido, enSala: partido.enSala,
   };
 });
@@ -620,7 +624,7 @@ function mostrarGuiaSS(pantalla, nota) {
     const a = pantalla.workArea, ancho = Math.min(470, a.width), alto = 108;
     ssFoto = null;
     ssGuia = new BrowserWindow({ width: ancho, height: alto, x: Math.round(a.x + (a.width - ancho) / 2), y: a.y + 8, frame: false, resizable: false, alwaysOnTop: true, skipTaskbar: true,
-      focusable: true, show: false, backgroundColor: "#19171c", webPreferences: { preload: path.join(__dirname, "preload-ss.js"), contextIsolation: true, sandbox: true } });
+      focusable: true, show: false, backgroundColor: "#260e16", webPreferences: { preload: path.join(__dirname, "preload-ss.js"), contextIsolation: true, sandbox: true } });
     ssGuia.setAlwaysOnTop(true, "screen-saver");
     ssGuia.setContentProtection(true);
     ssGuia.loadFile(path.join(__dirname, "ss.html"));
@@ -1003,14 +1007,17 @@ const TIPO_DE_MODO = { ofis: "ofi", amis: "amistoso", trains: "entrenamiento" };
 const avisarSala = () => interfaz?.webContents.send("sala", sala);
 const fechaRec = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}-${String(d.getHours()).padStart(2, "0")}h${String(d.getMinutes()).padStart(2, "0")}m`;
 
-const NOMBRE_FIJO = { ofis: "River Plate vs ??? · Ofi", amis: "River Plate vs ??? x5", trains: "Train River interno" };
+const { nombreDeSala } = require("./nombres_sala");
+ipcMain.handle("proximos", async () => { await traerProximos(); return proximos.map((p) => ({ ts: p.ts, tipo: p.tipo, liga: p.liga || "", modo: p.modo || "", rival: p.rival || "" })); });
 async function crearSala(pedido) {
   if (ventanaSala) return { ok: false, mensaje: "Ya hay una sala abierta: cerrala antes de crear otra." };
   const modo = ["ofis", "amis", "trains", "gana", "sin"].includes(pedido.modo) ? pedido.modo : "sin";
   if (!datosClub) await traerProximos();
+  const elegido = proximos.find((p) => p.ts === Number(pedido.partido)) || null;
+  const deSiempre = nombreDeSala({ modo, partido: elegido, porEquipo: pedido.porEquipo, ban: pedido.ban, nick: (ajustes.perfiles || []).find((x) => x.id === ajustes.perfilActivo)?.nombre });
   const config = {
     // ofis, amis y trains llevan siempre el mismo nombre (así se reconocen en la lista de salas)
-    modo, nombre: NOMBRE_FIJO[modo] || String(pedido.nombre || "").trim().slice(0, 60) || "River Camp #5",
+    modo, nombre: (["ofis", "amis", "trains"].includes(modo) ? "" : String(pedido.nombre || "").trim().slice(0, 60)) || deSiempre,
     clave: String(pedido.clave || "").trim().slice(0, 30) || null, publica: !!pedido.publica,
     maxJugadores: Math.max(2, Math.min(30, parseInt(pedido.maxJugadores, 10) || 16)),
     riverEs: pedido.riverEs === "azul" ? "azul" : "rojo",
@@ -1590,13 +1597,15 @@ function vincularDiscord(modo, { permiso = "identify", usar = null } = {}) {
 }
 // con el navegador: Discord vuelve a http://127.0.0.1:53134/callback, donde la app escucha un ratito (5 minutos, sólo
 // en esta PC). La llave viene después del #, que el navegador no manda: una paginita la lee y se la pasa a la app.
-let servidorVuelta = null;
+let servidorVuelta = null, cortarVuelta = null;
 function vincularEnNavegador(url, estado, usar) {
   const http = require("http");
   try { servidorVuelta?.close(); } catch { /* ya */ }
+  cortarVuelta?.();  // si cerraste la pestaña y tocaste de nuevo, no hay que esperar a que venza la anterior
   return new Promise((listo) => {
     let terminado = false;
-    const terminar = (r) => { if (terminado) return; terminado = true; clearTimeout(reloj); setTimeout(() => { try { servidor.close(); } catch { /* ya */ } }, 1500); listo(r); };
+    cortarVuelta = () => terminar({ ok: false, otraVez: true, mensaje: "" });
+    const terminar = (r) => { if (terminado) return; terminado = true; clearTimeout(reloj); setTimeout(() => { try { servidor.close(); } catch { /* ya */ } }, r.otraVez ? 0 : 1500); listo(r); };
     const pagina = (titulo, texto) => `<!doctype html><meta charset="utf-8"><title>River Haxball</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#0b0b0b;color:#f4f4f5;font:16px 'Segoe UI',sans-serif;text-align:center"><div><h1 style="font-size:34px;margin:0 0 10px">${titulo}</h1><p style="color:#9b9ea6;margin:0">${texto}</p></div>`;
     const servidor = servidorVuelta = http.createServer(async (pedido, resp) => {
       const u = new URL(pedido.url, `http://127.0.0.1:${PUERTO_VUELTA}`);
@@ -1615,7 +1624,8 @@ function vincularEnNavegador(url, estado, usar) {
       resp.statusCode = 404; resp.end("");
     });
     const reloj = setTimeout(() => terminar({ ok: false, mensaje: "Pasaron 5 minutos sin respuesta de Discord. Probá de nuevo." }), 5 * 60 * 1000);
-    servidor.on("error", () => terminar({ ok: false, mensaje: `No pude escuchar en el puerto ${PUERTO_VUELTA}: cerrá otra River Haxball abierta y probá de nuevo.` }));
+    let intentos = 0;
+    servidor.on("error", () => (++intentos < 8 && !terminado) ? setTimeout(() => { try { servidor.listen(PUERTO_VUELTA, "127.0.0.1", () => shell.openExternal(url)); } catch { /* sigue el próximo */ } }, 300) : terminar({ ok: false, mensaje: `No pude escuchar en el puerto ${PUERTO_VUELTA}: cerrá otra River Haxball abierta y probá de nuevo.` }));
     servidor.listen(PUERTO_VUELTA, "127.0.0.1", () => shell.openExternal(url));
   });
 }
@@ -1638,7 +1648,7 @@ ipcMain.handle("amigos", async (e, accion, dato) => {
     await traerProximos();
     const r = await vincularDiscord(accion === "conectar-navegador" ? "navegador" : "app", { permiso: "identify guilds",
       usar: async (llave) => { const x = await amigos.entrar(llave); return x.ok ? x : { ok: false, mensaje: x.error }; } });
-    return { ...amigos.estado(), ok: r.ok, mensaje: r.mensaje };
+    return { ...amigos.estado(), ok: r.ok, otraVez: r.otraVez, mensaje: r.mensaje };
   }
   return null;
 });
