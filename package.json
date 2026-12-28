@@ -52,11 +52,22 @@
       "video.js",
       "color_tema.js",
       "entrenador_ia.js",
-      "ia/**"
+      "ia/**",
+      "noche.js",
+      "noche.css",
+      "escudos.js",
+      "gol_fondo.js",
+      "club.json",
+      "ss.js",
+      "ss.html",
+      "preload-ss.js",
+      "estilo.css",
+      "armazon.js"
     ],
     "asarUnpack": [
       "ia/**",
-      "vendor/haxball-api.js"
+      "vendor/haxball-api.js",
+      "gol_fondo.js"
     ],
     "win": {
       "icon": "recursos/icono.ico",
@@ -78,6 +89,14 @@
         "provider": "github",
         "owner": "cabrera-ulises",
         "repo": "river-haxball"
+      }
+    ],
+    "protocols": [
+      {
+        "name": "River Haxball",
+        "schemes": [
+          "riverhaxball"
+        ]
       }
     ]
   },

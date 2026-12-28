@@ -17,13 +17,14 @@ const PAGINA = "https://rivercamp.pages.dev";
 // otro esquema (file:, ms-settings:, un programa registrado) podría abrir cualquier cosa en la PC.
 const abrirWeb = (url) => { if (/^https?:\/\//i.test(String(url || ""))) shell.openExternal(url); };
 const DATOS_CLUB = process.env.RIVERHAX_DATOS || "https://cabrera-ulises.github.io/rivercamp/datos.json";  // lo que publica River Bot para la página
+const PAGINA_ARCHIVOS = DATOS_CLUB.replace(/\/datos\.json.*$/, "");  // de ahí salen también las recs y los escudos
 const HEADLESS = process.env.RIVERHAX_HEADLESS || "https://www.haxball.com/headless";  // la página oficial para hostear
 
 // ---------- ajustes ----------
 const AJUSTES_BASE = {
   discordPresencia: true, discordAppId: "", discordMostrarSala: false, discordUnirse: false,
   fuegosBienvenida: true, festejoGol: true, pirotecnia: true, escala: 1, fps: 0,
-  carpetaBot: "", nickManual: "", marcarVos: true, salasRecientes: [], sinAnuncios: true,
+  carpetaBot: "", nickManual: "", marcarVos: true, salasRecientes: [], sinAnuncios: true, inicioEstilo: "noche",
   salasFavoritas: [], favoritasLista: [], perfiles: [], perfilActivo: "", limitesSala: "clasico", discordCuenta: null, fotosCancha: true, avisosPartido: true, clips: true, arrancarConWindows: false, tema: "noche", silenciados: [],
   bienvenidaVista: false, panelGrande: false,
   atajosChat: [{ atajo: "/e", texto: "/extrapolation" }, { atajo: ";vr", texto: "VAMOS RIVER" }],
@@ -260,7 +261,7 @@ function atajos(evento, tecla) {  // sólo en la barra y el panel de River (no e
 let esperandoTecla = false;  // en Ajustes están eligiendo una tecla: F9 y F11 también se pueden elegir
 ipcMain.on("esperando-tecla", (e, si) => { if (interfaz && e.sender === interfaz.webContents) esperandoTecla = !!si; });
 // la barra de la sala (adentro de Haxball) abre los paneles de River
-ipcMain.on("abrir-panel-juego", (e, nombre) => { if (["perfiles", "ajustes", "jugar", "sala"].includes(nombre)) interfaz?.webContents.send("abrir-panel", nombre); });
+ipcMain.on("abrir-panel-juego", (e, nombre) => { if (["perfiles", "ajustes", "jugar", "sala", "partidos"].includes(nombre)) interfaz?.webContents.send("abrir-panel", nombre); });
 ipcMain.on("atajo", (e, tecla) => { if (juego && e.sender === juego.webContents) atajo(String(tecla)); });
 
 function aLosMarcos(canal, dato) {
@@ -286,7 +287,7 @@ function crearVentana() {
   // para abrir la próxima vez donde la dejaste
   let anotar = null;
   const donde = () => { clearTimeout(anotar); anotar = setTimeout(() => { if (!ventana || ventana.isDestroyed?.() || ventana.isFullScreen() || ventana.isMinimized()) return;
-    ajustes.ventanaDonde = { ...ventana.getNormalBounds(), maximizada: ventana.isMaximized() }; guardarAjustes(); }, 800); };
+    if (ssAntes) return; ajustes.ventanaDonde = { ...ventana.getNormalBounds(), maximizada: ventana.isMaximized() }; guardarAjustes(); }, 800); };
   for (const q of ["resize", "move", "maximize", "unmaximize"]) ventana.on(q, donde);
   interfaz = new WebContentsView({ webPreferences: { preload: path.join(__dirname, "preload-interfaz.js"), contextIsolation: true, sandbox: true,
                                                      backgroundThrottling: false } });  // los fundidos siguen aunque la ventana quede atrás
@@ -313,6 +314,7 @@ function crearVentana() {
     try { entrenar.cerrar(); } catch { /* que el cierre nunca quede a medias */ }
     for (const vista of [juego, interfaz]) { try { vista?.webContents.close(); } catch { /* ya estaba cerrada */ } }
     ventana = interfaz = juego = null;
+    ssAntes = null; try { ssGuia?.destroy(); } catch { /* ya estaba */ } ssGuia = null;
     cartelAbierto = false;
     partido = { enSala: false, nombre: "", desde: null, rojo: 0, azul: 0, equipo: null };
     actualizarPresencia();
@@ -486,6 +488,130 @@ ipcMain.handle("abrir-noticia", (e, url) => {
 });
 
 // para la columna de River al lado de la lista de salas: lo mismo que muestra la página del club
+// ---------- el Inicio nuevo (noche.js): el último partido, el gol de fondo y los escudos ----------
+const CLUB = require("./club.json");
+const escudos = require("./escudos").crear({ carpeta: path.join(app.getPath("userData"), "escudos"), pagina: PAGINA_ARCHIVOS });
+const golDeFondo = require("./gol_fondo").crear({ carpeta: path.join(app.getPath("userData"), "inicio"), pagina: PAGINA_ARCHIVOS });
+let escudosPedidos = 0;
+function clubesConocidos() {
+  const n = [...proximos.map((p) => p.rival), ...(datosClub?.resultados || []).map((r) => r.rival)];
+  return n.filter((x) => x && x !== "???");
+}
+ipcMain.handle("inicio-datos", async () => {
+  await traerProximos();
+  if (Date.now() - escudosPedidos > 30 * 60 * 1000) { escudosPedidos = Date.now(); escudos.traer().then((si) => si && interfaz?.webContents.send("escudos")); }
+  const u = (datosClub?.resultados || [])[0];
+  return {
+    club: { nombre: CLUB.nombre, corto: CLUB.corto, escudo: CLUB.escudo, colores: CLUB.colores },
+    proximo: proximos.find((p) => p.ts * 1000 > Date.now() - 2 * 3600 * 1000) || null,
+    ultimo: u ? { rival: u.rival, gf: u.gf, gc: u.gc, ts: u.ts, tipo: u.tipo, liga: u.liga, df: !!u.df, figura: u.figura || "", id: u.id, rec: !!u.rec_pagina,
+      goles: (u.goles_detalle || []).slice(0, 30).map((g) => ({ t: g.t, nuestro: !!g.river, autor: g.autor || "", contra: !!g.contra })) } : null,
+    sala: salaDelPartido, enSala: partido.enSala,
+  };
+});
+ipcMain.handle("partidos", async () => {
+  await traerProximos();
+  if (!datosClub) return null;
+  return { partidos: (datosClub.resultados || []).filter((r) => Number.isFinite(r.gf) && Number.isFinite(r.gc)).map((r) => ({ id: String(r.id), ts: r.ts, tipo: r.tipo, liga: r.liga, modo: r.modo, rival: r.rival, gf: r.gf, gc: r.gc,
+    df: !!r.df, figura: r.figura || "", posesion: r.posesion || null, rec: !!r.rec_pagina,
+    goles: (r.goles_detalle || []).slice(0, 40).map((g) => ({ t: g.t, nuestro: !!g.river, autor: g.autor || "", asist: g.asist || "", contra: !!g.contra })) })) };
+});
+// el pasto y el cemento de Haxball, para la cancha de Ajustes: los de la página del club, guardados después de la primera vez
+ipcMain.handle("texturas", async () => {
+  const dir = path.join(app.getPath("userData"), "texturas"), out = {};
+  await Promise.all(["grass", "concrete", "concrete2"].map(async (k) => {
+    const f = path.join(dir, k + ".png");
+    try {
+      if (!fs.existsSync(f)) { const r = await fetch(`${PAGINA_ARCHIVOS}/img/cancha/${k}.png`); if (!r.ok) return; fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(f, Buffer.from(await r.arrayBuffer())); }
+      out[k] = "data:image/png;base64," + fs.readFileSync(f).toString("base64");
+    } catch { /* sin internet: va el color liso */ }
+  }));
+  return out;
+});
+ipcMain.handle("inicio-gol", () => golDeFondo(datosClub?.resultados));
+ipcMain.handle("ver-partido", (e, id) => { if (/^\d{5,25}$/.test(String(id))) shell.openExternal(`${PAGINA.replace(/\/$/, "")}/partido.html?id=${id}`); });
+ipcMain.handle("escudos", async (e, accion, dato) => {
+  if (accion === "lista") return escudos.lista([...clubesConocidos(), ...(Array.isArray(dato) ? dato.map(String) : [])]);
+  let r = null;
+  if (accion === "borrar") r = { ok: escudos.borrar(dato) };
+  else if (accion === "soltar") r = escudos.guardar((Array.isArray(dato) ? dato : []).slice(0, 200));
+  else if (accion === "elegir") {
+    const d = await dialog.showOpenDialog(ventana, { title: "Elegí los escudos (podés marcar varios)", properties: ["openFile", "multiSelections"], filters: [{ name: "Imágenes", extensions: ["png", "webp", "jpg", "jpeg", "svg", "gif"] }] });
+    if (d.canceled) return null;
+    r = escudos.guardar(d.filePaths.slice(0, 200).map((f) => ({ nombre: dato && d.filePaths.length === 1 ? dato + path.extname(f) : path.basename(f), bytes: fs.statSync(f).size > 4e6 ? null : fs.readFileSync(f) })));
+  }
+  if (r) interfaz?.webContents.send("escudos");
+  return r;
+});
+
+// ---------- !ss: todo acomodado para la captura de la firma (ss.js) ----------
+const ss = require("./ss");
+let ssAntes = null, ssGuia = null;
+async function armarSS() {
+  if (!ventana || !partido.enSala) return { ok: false, mensaje: "Primero entrá a la sala: en la captura se tiene que ver su nombre y tu nick." };
+  if (ssAntes) return { ok: true };
+  mostrarVentana();
+  ssAntes = { completa: ventana.isFullScreen(), maximizada: ventana.isMaximized(), bounds: ventana.getNormalBounds(), minimo: ventana.getMinimumSize(), discord: null };
+  const pantalla = screen.getDisplayMatching(ventana.getBounds()), r = ss.repartir(pantalla.workArea);
+  if (panelAbierto || visorAbierto) interfaz?.webContents.send("cerrar-todo");
+  if (ssAntes.completa) { pantallaCompleta = false; ventana.setFullScreen(false); await new Promise((ok) => setTimeout(ok, 500)); }
+  if (!ventana) return { ok: false };
+  if (ventana.isMaximized()) ventana.unmaximize();
+  ventana.setMinimumSize(640, 480);
+  ventana.setBounds(r.app); acomodar();
+  aLosMarcos("ss", true);
+  mostrarGuiaSS(pantalla, r.app, "Acomodando Discord…");
+  // tu perfil: Discord lo abre con su propio link. Sin la cuenta vinculada no se sabe cuál es.
+  const id = /^\d{15,22}$/.test(ajustes.discordCuenta?.id || "") ? ajustes.discordCuenta.id : null;
+  await shell.openExternal(id ? `discord://-/users/${id}` : "discord://").catch(() => {});
+  const fisico = process.platform === "win32" ? screen.dipToScreenRect(null, r.discord) : r.discord;
+  const d = await ss.moverPrograma(ss.DISCORD, fisico);
+  if (!ssAntes || !ventana) return { ok: false };  // lo cortaste mientras tanto
+  ssAntes.discord = d.ok ? d : null;
+  if (id) await shell.openExternal(`discord://-/users/${id}`).catch(() => {});  // al achicarse, Discord a veces cierra el perfil
+  setTimeout(() => { if (ssAntes && ventana) { ventana.moveTop(); ventana.focus(); aLosMarcos("ss", true); } }, 700);
+  mostrarGuiaSS(pantalla, r.app, !d.ok ? "No encontré Discord abierto: ponelo a la izquierda." : id ? "" : "Vinculá tu Discord en Perfiles y la próxima se abre tu perfil solo.");
+  return { ok: true };
+}
+async function volverDeSS() {
+  const a = ssAntes; if (!a) return;
+  ssAntes = null;
+  try { ssGuia?.destroy(); } catch { /* ya no estaba */ } ssGuia = null;
+  aLosMarcos("ss", false);
+  if (a.discord) ss.moverPrograma(ss.DISCORD, a.discord, { maximizada: a.discord.maximizada });
+  if (!ventana || ventana.isDestroyed?.()) return;
+  ventana.setMinimumSize(...a.minimo); ventana.setBounds(a.bounds);
+  if (a.maximizada) ventana.maximize();
+  if (a.completa) { pantallaCompleta = true; ventana.setFullScreen(true); }
+  acomodar(); juego?.webContents.focus();
+}
+// la guía va en su propia ventanita y Windows no la deja salir en las capturas
+function mostrarGuiaSS(pantalla, donde, nota) {
+  if (!ssGuia || ssGuia.isDestroyed()) {
+    const ancho = 430, alto = 236;
+    ssGuia = new BrowserWindow({ width: ancho, height: alto, x: donde.x + donde.width - ancho - 14, y: donde.y + donde.height - alto - 14, frame: false, resizable: false, alwaysOnTop: true, skipTaskbar: true,
+      focusable: true, show: false, backgroundColor: "#19171c", webPreferences: { preload: path.join(__dirname, "preload-ss.js"), contextIsolation: true, sandbox: true } });
+    ssGuia.setContentProtection(true);
+    ssGuia.loadFile(path.join(__dirname, "ss.html"));
+    ssGuia.once("ready-to-show", () => ssGuia?.showInactive());
+    ssGuia.on("closed", () => { ssGuia = null; volverDeSS(); });
+  }
+  const mandar = () => ssGuia?.webContents.send("nota", nota);
+  ssGuia.webContents.isLoading() ? ssGuia.webContents.once("did-finish-load", mandar) : mandar();
+}
+ipcMain.handle("ss", () => armarSS());
+ipcMain.on("ss-volver", (e) => { if (ssGuia && e.sender === ssGuia.webContents) volverDeSS(); });
+
+// ---------- el link del aviso de Discord: riverhaxball://sala/CODIGO entra directo ----------
+let salaDelPartido = null;  // la que llegó por el aviso: el Inicio la usa para «Entrar a la sala»
+const linkDe = (argv) => (argv || []).map((a) => /^riverhaxball:\/\/sala\/([\w-]{6,30})\/?$/i.exec(String(a))?.[1]).find(Boolean) || null;
+function entrarPorLink(codigo) {
+  salaDelPartido = codigo;
+  mostrarVentana();
+  const ir = () => { entrenar.cerrar(); interfaz?.webContents.send("cerrar-inicio"); abrirSala(codigo); juego?.webContents.focus(); };
+  if (interfaz?.webContents.isLoading()) interfaz.webContents.once("did-finish-load", () => setTimeout(ir, 300)); else ir();
+}
+
 ipcMain.handle("club-resumen", async () => {
   await traerProximos();
   if (!datosClub) return null;
@@ -555,13 +681,14 @@ ipcMain.handle("cantos-carpeta", async () => {
 ipcMain.on("canto-termino", () => { if (partido.enSala) cantar("partido"); });  // el que sigue, mientras estés en la sala
 
 ipcMain.on("juego", (e, evento) => {
+  if (evento?.tipo === "ss") return void armarSS().then((r) => { if (!r.ok && r.mensaje) aLosMarcos("nota-chat", r.mensaje); });
   if (process.env.RIVERHAX_DEBUG) console.log("[juego]", JSON.stringify(evento));
   interfaz?.webContents.send("juego", evento);
   if (evento.tipo === "silenciar") return silenciar(evento.nick, evento.quitar);
   if (evento.tipo === "sala" || evento.tipo === "nombre") nombrarSala(evento.nombre);
   if (evento.tipo === "gol" && evento.nuestro) cantar("gol");
   if (evento.tipo === "sala") cantar("partido");
-  if (evento.tipo === "salir") callar();
+  if (evento.tipo === "salir") { callar(); volverDeSS(); }
   if (evento.tipo === "empezo") {  // arrancó el partido y estás en otra ventana
     if (!ventana || ventana.isFocused() || !evento.equipo) return;
     if (ajustes.alEmpezar === "parpadea") ventana.flashFrame(true);
@@ -1495,7 +1622,8 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   // otra vez abierto (doble clic, o una tarea del clic derecho en la barra de tareas): se usa la que ya está
-  app.on("second-instance", (e, argv) => { if (process.env.RIVERHAX_DEBUG) console.log("[segunda]", argv.join(" ")); if (tareaDe(argv)) hacerTarea(argv); else mostrarVentana(); });
+  app.on("second-instance", (e, argv) => { if (process.env.RIVERHAX_DEBUG) console.log("[segunda]", argv.join(" ")); if (linkDe(argv)) entrarPorLink(linkDe(argv)); else if (tareaDe(argv)) hacerTarea(argv); else mostrarVentana(); });
+  if (app.isPackaged) app.setAsDefaultProtocolClient("riverhaxball");
   app.whenReady().then(async () => {
     configurarDiscord();
     ponerArranque();
@@ -1507,7 +1635,8 @@ if (!app.requestSingleInstanceLock()) {
       if (!bandeja) return app.quit();
     } else if (!soloBandeja) {
       crearVentana();
-      if (tarea) hacerTarea(process.argv);
+      if (linkDe(process.argv)) entrarPorLink(linkDe(process.argv));
+      else if (tarea) hacerTarea(process.argv);
     }
     traerProximos().then(revisarAvisos);
     setInterval(traerProximos, 5 * 60 * 1000);

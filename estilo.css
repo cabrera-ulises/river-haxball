@@ -1,0 +1,161 @@
+/* ============ EL ESTILO DE TODA LA APP ============
+   Va último: le da a la barra, las pantallas, los carteles y los ajustes el mismo aspecto del Inicio (placas con degradé,
+   luz de la tribuna, sombras). Sale de los colores del tema, así que anda en Noche, Carbón, Claro y Barra de color. */
+:root{
+  --negro:#0e0c0f;--fondo:#151317;--tarjeta:#1e1b21;--tarjeta2:#2c2830;--linea:#38333c;--blanco:#f3f1ee;--gris:#bdb8c0;--gris2:#8f8993;
+  --e-luz:rgba(255,255,255,.12);--e-som:rgba(0,0,0,.8);
+  --e-placa:linear-gradient(180deg,color-mix(in srgb,var(--tarjeta2) 78%,var(--tarjeta)),var(--tarjeta) 58%);
+  --e-boton:linear-gradient(180deg,#46414b,#302c34);
+  --e-rojo:linear-gradient(180deg,color-mix(in srgb,var(--rojo) 84%,#fff),color-mix(in srgb,var(--rojo) 84%,#000));
+  --e-sombra:inset 0 1px 0 var(--e-luz),0 18px 34px -18px var(--e-som);
+  --e-sombra-boton:inset 0 1px 0 rgba(255,255,255,.18),0 4px 10px rgba(0,0,0,.4);
+  --e-sombra-rojo:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -2px 0 rgba(0,0,0,.22),0 10px 24px -6px rgba(var(--rojo-rgb),.55);
+  --e-cielo:radial-gradient(1000px 460px at 72% -12%,rgba(var(--rojo-rgb),.3),transparent 70%),radial-gradient(700px 420px at 8% 108%,rgba(var(--rojo-rgb),.16),transparent 70%),var(--negro)}
+body[data-tema=carbon]{--negro:#1a1b1f;--fondo:#202126;--tarjeta:#2a2b31;--tarjeta2:#373941;--linea:#44464f;--gris:#c0c3cb;--gris2:#9498a3;--e-boton:linear-gradient(180deg,#50525c,#3a3c45)}
+body[data-tema=claro]{--negro:#ffffff;--fondo:#f1f0f2;--tarjeta:#ffffff;--tarjeta2:#efedf0;--linea:#d9d6dc;--blanco:#1a171c;--gris:#4d4852;--gris2:#6f6975;
+  --e-luz:rgba(255,255,255,.9);--e-som:rgba(60,40,60,.34);--e-placa:linear-gradient(180deg,#fff,#faf9fb);--e-boton:linear-gradient(180deg,#fff,#e9e6eb);
+  --e-sombra:inset 0 0 0 1px rgba(60,40,60,.09),0 14px 28px -18px var(--e-som);--e-sombra-boton:inset 0 0 0 1px rgba(60,40,60,.13),0 3px 8px -3px rgba(60,40,60,.3);
+  --e-cielo:radial-gradient(1000px 460px at 72% -12%,rgba(var(--rojo-rgb),.16),transparent 70%),linear-gradient(180deg,#f7f5f8,#ebe8ed)}
+
+/* ---------- la barra de arriba: Inicio, Salas, Partidos y Entrenar; a la derecha, vos y Ajustes ---------- */
+.riel{background:linear-gradient(180deg,color-mix(in srgb,var(--tarjeta) 60%,var(--negro)),var(--negro));border-bottom:0;box-shadow:inset 0 -1px 0 var(--e-luz),0 8px 20px -8px rgba(0,0,0,.6);gap:4px;padding:0 16px;align-items:center}
+body[data-tema=claro] .riel{box-shadow:inset 0 -1px 0 rgba(60,40,60,.12),0 8px 20px -14px rgba(60,40,60,.5)}
+body[data-tema=rojo] .riel{background:linear-gradient(180deg,color-mix(in srgb,var(--riel-rojo) 88%,#fff),var(--riel-rojo))}
+.escudo{margin-right:10px;padding-right:0}.escudo::after{display:none}
+.escudo img{width:40px;height:40px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5))}
+.escudo b,.version-riel{display:none!important}
+.nav{height:42px;padding:0 17px;border-radius:9px;font:600 15.5px "Segoe UI",system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--blanco)}
+.nav svg{display:none}.nav.solo-icono svg{display:block}.nav.solo-icono{padding:0 11px}
+.nav:hover{background:color-mix(in srgb,var(--blanco) 13%,transparent)}
+.nav.activo,body[data-tema=rojo] .nav.activo{color:var(--negro);background:linear-gradient(180deg,var(--blanco),color-mix(in srgb,var(--blanco) 86%,var(--negro)));box-shadow:0 6px 16px -4px rgba(0,0,0,.6)}
+body[data-tema=rojo] .nav.activo{color:#17151a;background:#fff}
+.nav.activo::before{display:none}
+.nav .punto{right:3px;top:3px}
+.yo{background:var(--e-boton);box-shadow:var(--e-sombra-boton);height:42px;padding-left:6px}
+.yo:hover{background:var(--e-boton);filter:brightness(1.13)}
+@media (max-width:1100px){.nav .txt{display:inline}}
+@media (max-width:760px){.nav{padding:0 11px;font-size:14.5px}}
+
+/* ---------- placas, botones y campos ---------- */
+.tarjeta,.lista li:not(.vacia),.perfiles li:not(.vacia),.preset,.clip,.tema,.tabla-salas,.pasos li,.kit-lado,.kit-poner,.panel .mapa,.buscar-aj,.cuenta-discord,
+.panel .cuerpo .tarjeta,.panel .cuerpo .fila-perfil,.panel .cuerpo .modo{background:var(--e-placa);box-shadow:var(--e-sombra);border-radius:13px}
+.panel .cuerpo .opcion,.panel .cuerpo .opcion-col{border-radius:0;box-shadow:none}
+.cuenta-discord{border:0;box-shadow:var(--e-sombra),inset 0 0 0 1.5px #5865f266}
+.lista li:not(.vacia):hover,.perfiles li:not(.vacia):hover,.preset:hover,.tema:hover{background:var(--e-placa);filter:brightness(1.12)}
+.preset[aria-pressed=true],.tema[aria-pressed=true],.perfiles li.elegido{border-color:var(--rojo);background:var(--e-placa);box-shadow:var(--e-sombra),0 0 0 1px var(--rojo),0 12px 30px -14px rgba(var(--rojo-rgb),.7)}
+.btn{height:38px;border-radius:9px;background:var(--e-boton);box-shadow:var(--e-sombra-boton);font-weight:600;transition:transform .14s cubic-bezier(.2,.8,.3,1),filter .14s}
+.btn:hover{background:var(--e-boton);filter:brightness(1.13);transform:translateY(-1px)}
+.btn:active{transform:translateY(1px) scale(.98)}
+.btn[disabled]{transform:none;filter:none}
+.btn.rojo,.btn.rojo:hover{background:var(--e-rojo);box-shadow:var(--e-sombra-rojo)}
+.btn.peligro.seguro{background:var(--e-rojo)}
+.chip{background:color-mix(in srgb,var(--negro) 70%,transparent);border-color:var(--linea);padding:7px 13px;font-weight:600}
+.chip:hover{background:var(--tarjeta2)}
+.chip[aria-pressed=true]{border-color:var(--rojo);background:rgba(var(--rojo-rgb),.24)}
+.campo input,.entrada,.filtros-salas input{height:42px;border-radius:9px;border:1px solid var(--linea);background:color-mix(in srgb,var(--negro) 72%,var(--tarjeta));box-shadow:inset 0 2px 5px rgba(0,0,0,.24)}
+textarea.entrada{height:auto}
+select.entrada{background-color:color-mix(in srgb,var(--negro) 72%,var(--tarjeta))}
+.switch span{background:color-mix(in srgb,var(--gris2) 60%,var(--fondo));box-shadow:inset 0 2px 4px rgba(0,0,0,.35)}
+.switch span::after{box-shadow:0 2px 4px rgba(0,0,0,.45);transition:transform .2s cubic-bezier(.3,1.5,.5,1)}
+.switch input:checked+span{background:var(--e-rojo)}
+kbd{border-bottom:0;box-shadow:inset 0 -2px 0 rgba(0,0,0,.35)}
+.nota,.opcion small,.opcion-col .txt small,.preset small{font-size:13.5px;line-height:1.45}
+
+/* ---------- las pantallas: título arriba y el contenido a lo ancho ---------- */
+.panel,.panel.derecha,.panel.max,.panel.ancho{--p-cielo:var(--e-cielo);--p-tarjeta:var(--tarjeta);--p-suave:var(--gris);--p-texto:var(--blanco);--p-borde:transparent;--lado:max(28px,calc(50% - 590px));
+  grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);background:var(--e-cielo)}
+.panel::before,.panel::after,.panel .cabeza::after{display:none}
+.panel .cabeza,.panel.max .cabeza{grid-column:1;grid-row:1;padding:26px calc(var(--lado) + 60px) 14px var(--lado)}
+.panel .cabeza h2{font:800 clamp(34px,5vh,46px)/1 var(--f-titulos)}
+.panel .cabeza p,.panel.max .cabeza p{margin-top:6px;max-width:70ch;font-size:15px}
+.panel .cerrar{position:absolute;top:26px;right:var(--lado);width:42px;height:42px;border-radius:50%;background:var(--e-boton);box-shadow:var(--e-sombra-boton)}
+.panel .cerrar:hover{background:var(--e-boton);color:var(--blanco);filter:brightness(1.2)}
+.panel .cuerpo,.panel.max .cuerpo{grid-column:1;grid-row:2;padding:8px var(--lado) 50px;scrollbar-color:var(--linea) transparent}
+.panel .seccion.activa{max-width:none}
+.panel .cuerpo h3{margin:26px 0 11px;padding:0;font:600 23px/1.1 var(--f-titulos)}
+.panel .cuerpo h3::before{display:none}
+.panel .tarjeta{padding-left:18px;padding-right:18px}
+
+/* Salas: la lista a la izquierda; el partido, los del club y las recientes a la derecha */
+.seccion[data-seccion=jugar].activa{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,370px);gap:0 28px;align-items:start}
+.sj-lista,.sj-lado{min-width:0}.sj-lista>:first-child,.sj-lado>h3:first-child{margin-top:0}
+.sj-arriba{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}.sj-arriba .campo{flex:1;min-width:260px}.sj-arriba .btn{height:42px}
+.tabla-salas{max-height:none;overflow:visible;padding:4px}
+.sala-fila{border-bottom-color:color-mix(in srgb,var(--linea) 60%,transparent);border-radius:9px;min-height:44px}
+.sala-fila:hover{background:color-mix(in srgb,var(--blanco) 9%,transparent)}
+.proximo{border:0;border-radius:13px;background:linear-gradient(115deg,color-mix(in srgb,var(--rojo) 74%,#000),color-mix(in srgb,var(--rojo) 26%,#120d12) 72%);box-shadow:var(--e-sombra);color:#fff}
+.proximo::after{display:none}.proximo .que{color:#fff;font-size:14px}.proximo .vs{padding:0;font-size:27px}
+.proximo .falta{background:#fff;color:#17151a}
+
+/* Crear sala: los modos a la izquierda y los datos a la derecha */
+#formCrearSala:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 28px;align-items:start}
+#formCrearSala .modos{grid-row:1/9}#formCrearSala>:not(.modos){grid-column:2}#formCrearSala>h3{margin-top:0}
+/* Perfiles: la lista a la izquierda y el que editás a la derecha */
+.seccion[data-seccion=perfiles].activa{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:0 28px;align-items:start;grid-auto-rows:min-content}
+.seccion[data-seccion=perfiles]>*{grid-column:1}.seccion[data-seccion=perfiles]>.editor-perfil{grid-column:2;grid-row:1/12}
+.editor-perfil>h3:first-child{margin-top:0!important}
+.seccion[data-seccion=bot],.seccion[data-seccion=rec]{max-width:720px!important}
+
+/* ---------- Ajustes: seis temas, con lo de cada uno en pestañas y la cancha a la vista ---------- */
+.panel .ajustes,.panel.max .ajustes{display:grid;grid-template-columns:200px minmax(0,1fr);grid-template-rows:auto auto;gap:0 30px;align-items:start}
+.panel.ancho{--lado:max(28px,calc(50% - 690px))}
+.grupos{grid-row:1/3;position:sticky;top:0;display:flex;flex-direction:column;gap:4px}
+.grupos button{display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:9px;font:600 16px "Segoe UI",sans-serif;text-align:left;color:var(--blanco)}
+.grupos button:hover{background:color-mix(in srgb,var(--blanco) 11%,transparent)}
+.grupos button[aria-selected=true]{color:var(--negro);background:linear-gradient(180deg,var(--blanco),color-mix(in srgb,var(--blanco) 86%,var(--negro)));box-shadow:0 8px 18px -6px rgba(0,0,0,.6)}
+.panel .cats{grid-column:2;position:static;inset:auto;width:auto;min-width:0;height:auto;flex-direction:row;flex-wrap:wrap;gap:6px;padding:0 0 16px;overflow:visible}
+.panel .cats hr,.panel .cats button.otro-grupo{display:none}
+.panel .cats.uno{display:none}
+.panel .cats button{height:38px;padding:0 15px;border-radius:999px;font:600 14.5px "Segoe UI",sans-serif;color:var(--blanco);background:var(--e-boton);box-shadow:var(--e-sombra-boton)}
+.panel .cats button svg{display:none}
+.panel .cats button:hover{background:var(--e-boton);color:var(--blanco);filter:brightness(1.14)}
+.panel .cats button[aria-selected=true]{transform:none;color:var(--sobre-rojo);background:var(--e-rojo);box-shadow:var(--e-sombra-rojo)}
+.panel .cats button[aria-selected=true]::before{display:none}
+.cats-cuerpo{grid-column:2;min-width:0}
+.ajustes.con-vista{grid-template-columns:200px minmax(0,1fr) minmax(330px,37%)!important}
+.vista-cancha{display:none;grid-column:3;grid-row:1/3;position:sticky;top:0}
+.con-vista .vista-cancha{display:block}
+.vista-cancha canvas{display:block;width:100%;aspect-ratio:16/11;border-radius:13px;box-shadow:0 0 0 1px var(--e-luz),0 22px 44px -16px #000;background:#718c5a}
+.vista-cancha .elegir{margin-top:12px}.vista-cancha p{margin:10px 0 0}
+.buscar-aj{margin-bottom:20px;height:46px}
+.buscando .de-cat{border-bottom:0;font-size:25px}
+@media (max-width:1180px){.ajustes.con-vista{grid-template-columns:180px minmax(0,1fr)!important}.con-vista .vista-cancha{grid-column:2;grid-row:1;position:static;margin-bottom:16px}.con-vista .vista-cancha canvas{aspect-ratio:3/1}.con-vista .cats{grid-row:2}.con-vista .cats-cuerpo{grid-row:3}.con-vista .grupos{grid-row:1/4}
+  .seccion[data-seccion=jugar].activa,.seccion[data-seccion=partidos].activa{grid-template-columns:minmax(0,1fr) 290px}}
+@media (max-width:900px){.panel::before{display:none}.panel .cats{padding:0 0 12px}}
+
+/* ---------- Partidos ---------- */
+.seccion[data-seccion=partidos].activa{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,410px);gap:0 28px;align-items:start}
+.pa-barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:14px}
+.pa-barra .btn{margin-left:auto}
+.pa-lista{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.pa-lista button{display:grid;grid-template-columns:40px 92px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;min-height:60px;padding:8px 16px;border-radius:13px;text-align:left;background:var(--e-placa);box-shadow:var(--e-sombra);transition:transform .16s cubic-bezier(.2,.8,.3,1),filter .16s}
+.pa-lista button:hover{transform:translateX(4px);filter:brightness(1.12)}
+.pa-lista button[aria-pressed=true]{box-shadow:var(--e-sombra),0 0 0 2px var(--rojo)}
+.pa-lista .escudo-n{width:40px;height:40px}
+.pa-res{font:800 29px/1 var(--f-titulos);font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap}
+.pa-lista span b,.pa-lista span small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pa-lista span b{font-size:15.5px;font-weight:600}.pa-lista span small{color:var(--gris);font-size:13.5px}
+.pa-como{padding:3px 10px;border-radius:999px;font-weight:600;font-size:13px;color:#fff}
+.pa-como.g{background:#1c7f42}.pa-como.e{background:#626068}.pa-como.p{background:#a81420}
+.pa-uno{position:sticky;top:0;padding:22px!important;overflow:hidden}
+.pa-uno .duelo{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:center}
+.pa-uno .duelo>div{flex:1;min-width:0;display:grid;justify-items:center;gap:8px;font:600 18px/1.1 var(--f-titulos)}
+.pa-uno .duelo .escudo-n{width:84px;height:84px;filter:drop-shadow(0 12px 14px rgba(0,0,0,.5))}
+.pa-uno .duelo>b{font:800 52px/1 var(--f-titulos);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pa-uno .cuando{text-align:center;margin:12px 0 0;color:var(--gris)}
+.pa-goles{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:7px;max-height:36vh;overflow-y:auto;scrollbar-width:thin}
+.pa-goles li{display:flex;gap:10px;align-items:baseline}
+.pa-goles li.ellos{flex-direction:row-reverse;text-align:right;color:var(--gris)}
+.pa-goles time{flex:none;width:42px;font-variant-numeric:tabular-nums;color:var(--gris)}
+.pa-pose{margin-top:16px}.pa-pose>div{display:flex;height:9px;margin-top:6px;border-radius:5px;overflow:hidden;background:#6f7d99}.pa-pose i{background:var(--e-rojo)}
+.pa-pose span{display:flex;justify-content:space-between;font-size:14px}
+.pa-botones{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.pa-record{display:flex;flex-wrap:wrap;gap:6px 26px;margin:0 0 18px;font-size:15px}.pa-record b{font:800 26px/1 var(--f-titulos);margin-right:7px}
+
+/* ---------- carteles ---------- */
+.caja-visor,.caja-act,.caja-bien{border:0;border-radius:18px;background:var(--e-cielo);box-shadow:inset 0 1px 0 var(--e-luz),0 40px 90px rgba(0,0,0,.7)}
+.caja-bien::after{display:none}
+.cabeza-visor{border-bottom-color:var(--linea)}
+.visor,.bienvenida,.cartel-act{background:rgba(8,6,9,.72);backdrop-filter:blur(7px)}
+.cerrar-visor{border-radius:50%;background:var(--e-boton);box-shadow:var(--e-sombra-boton);color:var(--blanco)}
+.aviso{width:auto;max-width:min(460px,calc(100vw - 48px));border-radius:12px;padding:13px 18px;font-weight:600;background:linear-gradient(180deg,#3d3742,#29252d);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 18px 40px rgba(0,0,0,.6)}

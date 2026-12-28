@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Listo para la SS</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src 'self'">
+<style>
+@font-face{font-family:"Barlow Condensed";font-weight:800;src:url("recursos/BarlowCondensed-800.ttf")}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;padding:16px 18px;color:#f3f1ee;background:linear-gradient(180deg,#2c272f,#17151a);border:1px solid #4a444e;font:14.5px/1.4 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;-webkit-app-region:drag;user-select:none}
+h1{margin:0 0 8px;font:800 26px/1 "Barlow Condensed",sans-serif}
+ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:3px 14px}
+#nota{margin:8px 0 0;color:#ffd27a}#nota:empty{display:none}
+p.chico{margin:auto 0 0;color:#c2bdc4;font-size:13px}
+.pie{display:flex;align-items:center;gap:14px;margin-top:10px}
+kbd{padding:1px 6px;border-radius:5px;background:#3b3540;font:inherit;font-weight:600}
+button{-webkit-app-region:no-drag;margin-left:auto;min-height:38px;padding:0 16px;border:0;border-radius:9px;background:linear-gradient(180deg,#ff3b45,#c20d18);color:#fff;font:600 14.5px "Segoe UI",sans-serif;cursor:pointer;white-space:nowrap}
+button:hover{filter:brightness(1.1)}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+</style></head><body>
+<h1>Sacá la captura</h1>
+<ul><li>Tu perfil de Discord</li><li>Tu nick en la sala</li><li>El nombre de la sala</li><li>La hora y la fecha</li></ul>
+<p id="nota" role="status"></p>
+<p class="chico">Fijate que se vean las cuatro cosas. Este cartel no sale en la captura.</p>
+<div class="pie"><span><kbd>Impr Pant</kbd></span><button id="volver">Volver a como estaba</button></div>
+<script>document.getElementById("volver").onclick=()=>guia.volver();guia.alNota((t)=>{document.getElementById("nota").textContent=t;});</script>
+</body></html>

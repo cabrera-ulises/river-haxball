@@ -114,6 +114,21 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
 .resultado small{display:block;font-size:18px;color:var(--gris);margin-top:6px}
 .resultado small.como-jugamos{font-size:14px;max-width:520px;margin:10px auto 0;line-height:1.35}
 </style>
+<style>
+/* el estilo Noche, igual que el resto de la app */
+:root{--negro:#0e0c0f;--fondo:#151317;--tarjeta:#1e1b21;--tarjeta2:#2c2830;--linea:#38333c;--blanco:#f3f1ee;--gris:#bdb8c0;--gris2:#8f8993;
+  --e-boton:linear-gradient(180deg,#46414b,#302c34);--e-rojo:linear-gradient(180deg,color-mix(in srgb,var(--rojo) 84%,#fff),color-mix(in srgb,var(--rojo) 84%,#000));
+  --e-som:inset 0 1px 0 rgba(255,255,255,.18),0 4px 10px rgba(0,0,0,.4);--e-somr:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -2px 0 rgba(0,0,0,.22),0 10px 24px -6px rgba(227,6,19,.55)}
+.menu{border:0;border-radius:20px;background:radial-gradient(640px 280px at 84% -12%,rgba(227,6,19,.34),transparent 72%),linear-gradient(180deg,#242027,#151317 46%);box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 40px 90px rgba(0,0,0,.75)}
+.menu .cuerpo{scrollbar-color:#4d4752 transparent}.menu header{border-bottom:0;padding-bottom:6px}.chip-pc{border:0;border-radius:9px;background:var(--e-boton);box-shadow:var(--e-som)}.menu header::after{display:none}
+.menu .cuerpo .botones{background:linear-gradient(transparent,#151317 34%)}
+.btn{border:0!important;border-radius:10px!important;background:var(--e-boton)!important;box-shadow:var(--e-som)!important;font-family:"Segoe UI",system-ui,sans-serif!important;font-weight:600!important;letter-spacing:0!important;transition:transform .14s,filter .14s!important}
+.btn.prim{background:var(--e-rojo)!important;box-shadow:var(--e-somr)!important;color:#fff!important}
+.btn:hover{filter:brightness(1.13)}.btn:active{transform:translateY(1px) scale(.98)}
+.chips button{border:0;border-radius:999px;padding:8px 15px;background:var(--e-boton);box-shadow:var(--e-som);color:var(--blanco);font:600 14.5px "Segoe UI",system-ui,sans-serif;letter-spacing:0}
+.chips button[aria-pressed="true"]{background:var(--e-rojo);box-shadow:var(--e-somr)}
+.marcador .eq{background:linear-gradient(180deg,#3a353f,#1e1b21)}.marcador .gol.r{background:var(--e-rojo)}
+</style>
 </head>
 <body>
 <canvas id="lienzo"></canvas>

@@ -584,7 +584,7 @@ function pintarClub() {
     : `<p class="rv-nada" style="margin:0 0 12px">No hay partidos anotados.</p>`;
   const lista = (club.resultados || []).map((r) => {
     const letra = r.gf > r.gc ? "G" : r.gf < r.gc ? "P" : "E";
-    return `<li><span class="rv-letra ${letra}">${letra}</span><span class="rv-score">${r.gf}-${r.gc}</span><span class="rv-rival">vs ${escapar(r.rival || "?")}</span></li>`;
+    return `<li><span class="rv-letra ${letra}">${letra}</span><span class="rv-score">${r.gf}-${r.gc}</span><span class="rv-rival">vs ${escapar(r.rival && r.rival !== "???" ? r.rival : "rival sin cargar")}</span></li>`;
   }).join("");
   const rec = club.record;
   cuerpo.innerHTML = `<p class="rv-subtitulo">Próximo partido</p>${proximo}
@@ -1077,11 +1077,11 @@ try {
 // ---------- tema River: toda la interfaz de Haxball con los colores y letras de River Haxball ----------
 // Sólo CSS (colores, bordes, letras): no se mueve ni se tapa nada, así que todo se clickea igual que siempre.
 // También saca la barra de arriba de la página (HaxBall / News / Play / About / Community).
-const TEMA_RIVER = `:root{--rv-negro:#0b0b0b;--rv-fondo:#121214;--rv-tarjeta:#19191c;--rv-tarjeta2:#222226;--rv-hover:#2c2c31;--rv-linea:#2a2a2f;
-  --rv-rojo:#e30613;--rv-rojo2:#b8050f;--rv-rojo-rgb:227,6,19;--rv-sobre:#fff;--rv-blanco:#f4f4f5;--rv-gris:#9b9ea6;--rv-gris2:#6b6e76;--rv-verde:#23a559;--rv-ambar:#f0b232;
+const TEMA_RIVER = `:root{--rv-negro:#0e0c0f;--rv-fondo:#151317;--rv-tarjeta:#1e1b21;--rv-tarjeta2:#2c2830;--rv-hover:#3a353f;--rv-linea:#38333c;
+  --rv-rojo:#e30613;--rv-rojo2:#b8050f;--rv-rojo-rgb:227,6,19;--rv-sobre:#fff;--rv-blanco:#f3f1ee;--rv-gris:#bdb8c0;--rv-gris2:#8f8993;--rv-verde:#23a559;--rv-ambar:#f0b232;
   --rv-letra:"Segoe UI",system-ui,-apple-system,sans-serif;--rv-titulo:"River Barlow","Segoe UI",sans-serif}
 html[data-river-tema=carbon]{--rv-negro:#1a1b1f;--rv-fondo:#202126;--rv-tarjeta:#2a2b31;--rv-tarjeta2:#34353c;--rv-hover:#3d3e46;--rv-linea:#3b3c44}
-html[data-river-tema=noche],html[data-river-tema=rojo]{--rv-negro:#0b0b0b;--rv-fondo:#121214;--rv-tarjeta:#19191c;--rv-tarjeta2:#222226;--rv-hover:#2c2c31;--rv-linea:#2a2a2f}
+html[data-river-tema=noche],html[data-river-tema=rojo]{--rv-negro:#0e0c0f;--rv-fondo:#151317;--rv-tarjeta:#1e1b21;--rv-tarjeta2:#2c2830;--rv-hover:#3a353f;--rv-linea:#38333c}
 
 /* la página de afuera: sin la barra HaxBall / News / Play / About / Community, la cancha ocupa todo */
 .flexCol>.header{display:none!important}
@@ -1332,7 +1332,7 @@ function ponerTema() {
   if (cssTemprano || document.getElementById("river-hax-tema")) return;  // ya entró antes de que cargue la página
   const s = document.createElement("style");
   s.id = "river-hax-tema";
-  s.textContent = [cssFuentes(), TEMA_RIVER, SALAS_CSS, SALA_CSS, SALA_CSS_2].join("\n");
+  s.textContent = [cssFuentes(), TEMA_RIVER, SALAS_CSS, SALA_CSS, SALA_CSS_2, ESTILO_CSS].join("\n");
   document.head.appendChild(s);
 }
 
@@ -1825,6 +1825,52 @@ function pedirFotos(ya) {
 // Si se pone cuando la página ya cargó, se alcanza a ver medio segundo el Haxball de siempre. Con insertCSS entra
 // con la página misma (este archivo corre antes que Haxball, en cada marco).
 let cssTemprano = false;
+
+// ---------- el estilo Noche adentro de Haxball: las mismas placas, luces y botones que el resto de la app ----------
+const ESTILO_CSS = `
+:root{--rv-placa:linear-gradient(180deg,color-mix(in srgb,var(--rv-tarjeta2) 78%,var(--rv-tarjeta)),var(--rv-tarjeta) 58%);--rv-boton:linear-gradient(180deg,#46414b,#302c34);
+  --rv-acento:linear-gradient(180deg,color-mix(in srgb,var(--rv-rojo) 84%,#fff),color-mix(in srgb,var(--rv-rojo) 84%,#000));
+  --rv-som-boton:inset 0 1px 0 rgba(255,255,255,.18),0 4px 10px rgba(0,0,0,.4);--rv-som-acento:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -2px 0 rgba(0,0,0,.22),0 10px 22px -8px rgba(var(--rv-rojo-rgb),.6)}
+html[data-river-tema=carbon]{--rv-boton:linear-gradient(180deg,#50525c,#3a3c45)}
+body{background:radial-gradient(1000px 460px at 72% -12%,rgba(var(--rv-rojo-rgb),.3),transparent 70%) fixed,radial-gradient(700px 420px at 8% 108%,rgba(var(--rv-rojo-rgb),.16),transparent 70%) fixed,var(--rv-negro)!important}
+.dialog,.room-view>.container,html[data-river-tema=rojo] .dialog,html[data-river-tema=rojo] .room-view>.container{border:0!important;border-radius:18px!important;
+  background:radial-gradient(640px 260px at 82% -14%,rgba(var(--rv-rojo-rgb),.26),transparent 72%),linear-gradient(180deg,color-mix(in srgb,var(--rv-tarjeta) 88%,var(--rv-tarjeta2)),var(--rv-fondo) 42%)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 34px 80px -10px rgba(0,0,0,.8)!important}
+.game-view .room-view>.container{background:radial-gradient(640px 260px at 82% -14%,rgba(var(--rv-rojo-rgb),.24),transparent 72%),linear-gradient(180deg,color-mix(in srgb,var(--rv-tarjeta) 95%,transparent),color-mix(in srgb,var(--rv-fondo) 95%,transparent) 42%)!important}
+.dialog>h1::before,.room-view>.container>h1::before{display:none!important}
+.dialog>h1{border-bottom-color:transparent!important}
+.dialog button:not(.rv-pest button),.room-view button,.room-view>.container button,.disconnected-view button,.dialog .file-btn label,.room-view>.container .file-btn label,.chatbox-view-contents>.input button,.replay-controls-view button{
+  background:var(--rv-boton)!important;box-shadow:var(--rv-som-boton)!important;border:0!important;transition:transform .14s cubic-bezier(.2,.8,.3,1),filter .14s!important}
+.dialog button:hover:not(:disabled),.room-view button:hover:not(:disabled),.disconnected-view button:hover,.dialog .file-btn label:hover,.chatbox-view-contents>.input button:hover,.replay-controls-view button:hover{background:var(--rv-boton)!important;filter:brightness(1.14)}
+.dialog button:active:not(:disabled),.room-view button:active:not(:disabled){transform:translateY(1px) scale(.98)}
+.dialog button[data-hook=join]:not(:disabled),.dialog button[data-hook=ok],.dialog button[data-hook=play],.create-room-view button[data-hook=create],.pick-stadium-view button[data-hook=pick],.kick-player-view button[data-hook=kick],
+.connecting-view button,.disconnected-view button[data-hook=ok],.room-view button[data-hook=stop-btn]:not(:disabled),.rv-pegar button{background:var(--rv-acento)!important;box-shadow:var(--rv-som-acento)!important;color:var(--rv-sobre)!important}
+.dialog button[data-hook=join]:hover:not(:disabled),.dialog button[data-hook=ok]:hover,.create-room-view button[data-hook=create]:hover,.pick-stadium-view button[data-hook=pick]:hover,.room-view button[data-hook=stop-btn]:hover:not(:disabled),.rv-pegar button:hover{background:var(--rv-acento)!important}
+.room-view button[data-hook=start-btn]:not(:disabled),.room-view button[data-hook=start-btn]:hover:not(:disabled){background:linear-gradient(180deg,#3cc173,#178243)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 22px -8px rgba(35,165,89,.7)!important}
+/* las pestañas y los iconos sueltos no son botones con relieve */
+.dialog .rv-pestanas button,.rv-noticias .rv-pest button,.dialog .rv-estrella,.rv-acciones button{box-shadow:none!important;background:none!important}
+.dialog .rv-pestanas button{padding:8px 15px!important;border:0!important;margin:0 0 8px!important;border-radius:999px!important;font:600 14.5px/1.2 var(--rv-letra)!important;color:var(--rv-blanco)!important}
+.dialog .rv-pestanas button:hover{background:color-mix(in srgb,var(--rv-blanco) 11%,transparent)!important}
+.dialog .rv-pestanas button[aria-selected=true]{background:linear-gradient(180deg,#fff,#dcd7d2)!important;color:#17151a!important}
+.rv-pestanas{border-bottom:0!important}
+.dialog input:not([type=range]):not([type=checkbox]),.room-view>.container input:not([type=range]),.dialog select,.room-view>.container select{background-color:color-mix(in srgb,var(--rv-negro) 72%,var(--rv-tarjeta))!important;box-shadow:inset 0 2px 5px rgba(0,0,0,.24)}
+/* la lista y la sala */
+.roomlist-view .list tbody tr:hover{background:color-mix(in srgb,var(--rv-blanco) 9%,transparent)!important}
+.roomlist-view .list table.header{background:none!important}
+.room-view>.container>.teams .player-list-view .list{border:0;border-radius:13px;background:color-mix(in srgb,var(--rv-negro) 62%,transparent)!important;box-shadow:inset 0 2px 8px rgba(0,0,0,.35)}
+.room-view .player-list-item{border-radius:9px!important;background:var(--rv-placa)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)!important}
+.room-view .t-red .player-list-item{box-shadow:inset 4px 0 0 #e56e56,inset 0 1px 0 rgba(255,255,255,.1)!important}
+.room-view .t-blue .player-list-item{box-shadow:inset 4px 0 0 #5689e5,inset 0 1px 0 rgba(255,255,255,.1)!important}
+.room-view .player-list-item.river-yo{background:linear-gradient(90deg,rgba(var(--rv-rojo-rgb),.34),rgba(var(--rv-rojo-rgb),.12))!important}
+.room-view .player-list-view>.buttons [data-hook=join-btn]{border-radius:11px!important}
+.room-view>.container>.teams .player-list-view.t-red button[data-hook=join-btn],.room-view>.container>.teams .player-list-view.t-red button[data-hook=join-btn]:hover{background:linear-gradient(180deg,#a9483a,#6d2a21)!important;color:#fff!important}
+.room-view>.container>.teams .player-list-view.t-blue button[data-hook=join-btn],.room-view>.container>.teams .player-list-view.t-blue button[data-hook=join-btn]:hover{background:linear-gradient(180deg,#3d66b4,#223f78)!important;color:#fff!important}
+.rv-costado>*,.rv-noticias{border:0!important;border-radius:18px!important}
+/* la barrita de la sala */
+.rv-barra-sala{padding:4px;border-radius:13px;background:linear-gradient(180deg,color-mix(in srgb,var(--rv-tarjeta2) 92%,transparent),color-mix(in srgb,var(--rv-fondo) 92%,transparent));box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 10px 24px rgba(0,0,0,.5)}
+.rv-barra-sala button{background:none!important;box-shadow:none!important}
+.rv-barra-sala button:hover,.rv-barra-sala button.on{background:color-mix(in srgb,var(--rv-blanco) 15%,transparent)!important}
+`;
 try {
   const carbon = ajustes.tema === "carbon"
     ? ":root{--rv-negro:#1a1b1f;--rv-fondo:#202126;--rv-tarjeta:#2a2b31;--rv-tarjeta2:#34353c;--rv-hover:#3d3e46;--rv-linea:#3b3c44}" : "";
@@ -1832,7 +1878,7 @@ try {
   const acentoTemprano = ac ? `:root{--rv-rojo:${ac.rojo};--rv-rojo2:${ac.rojo2};--rv-rojo-rgb:${ac.rgb};--rv-sobre:${ac.sobre}}` : "";
   let rielInicial = 0;
   try { rielInicial = Number(ipcRenderer.sendSync("riel-ya")) || 0; } catch { /* sin barra */ }
-  webFrame.insertCSS([cssFuentes(), TEMA_RIVER, SALAS_CSS, SALA_CSS, SALA_CSS_2, carbon, acentoTemprano, `html{--rv-riel:${rielInicial}px}`].join("\n"),
+  webFrame.insertCSS([cssFuentes(), TEMA_RIVER, SALAS_CSS, SALA_CSS, SALA_CSS_2, ESTILO_CSS, carbon, acentoTemprano, `html{--rv-riel:${rielInicial}px}`].join("\n"),
     { cssOrigin: "author" });
   cssTemprano = true;
 } catch { /* queda el <style> de siempre (ponerTema) */ }
@@ -1985,6 +2031,14 @@ window.addEventListener("keydown", (e) => {
   const campo = e.target;
   if (!(campo instanceof HTMLInputElement) || !campo.matches(ENTRADA_CHAT)) return;
   const t = campo.value.trim();
+  if (/^[!/]ss$/i.test(t)) {  // no se manda a la sala: acomoda todo para la captura (main.js, armarSS)
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    campo.value = ""; campo.blur();
+    notaEnElChat("Acomodo la pantalla para la SS…");
+    avisar({ tipo: "ss" });
+    return;
+  }
   const orden = t.match(/^\/(silenciar|desilenciar)(?:\s+(.+))?$/i);
   if (orden) {  // no se manda a la sala: es sólo para vos
     e.preventDefault();
@@ -2023,6 +2077,24 @@ function mostrarSilenciados() {  // al cambiar la lista se revisa todo de nuevo
     p.classList.toggle("river-silenciado", lista.includes(quienDijo(p)));
   }
 }
+
+// ---------- !ss: la sala con el cartel de tu nick abierto, como lo piden las ligas ----------
+// Es lo mismo que abrir el menú y hacer clic derecho en tu nick: no cambia nada de lo que se ve.
+ipcRenderer.on("nota-chat", (e, t) => { if (document.querySelector(".game-view")) notaEnElChat(String(t)); });
+ipcRenderer.on("ss", async (e, si) => {
+  if (!document.querySelector(".game-view")) return;
+  const cartel = () => document.querySelector('[data-hook="admin"]')?.closest(".dialog");
+  if (!si) { cartel()?.querySelector('[data-hook="close"]')?.click(); return; }
+  if (cartel()) return;
+  if (!document.querySelector(".room-view")) { tocar("menu"); await dormir(150); }
+  marcarYo();
+  const nick = miNick();
+  const fila = document.querySelector(".room-view .player-list-item.river-yo")
+    || [...document.querySelectorAll(".room-view .player-list-item")].find((f) => textoPropio(f.querySelector('[data-hook="name"]') || f) === nick);
+  if (!fila) return notaEnElChat("No encontré tu nick en la lista: hacele clic derecho vos.");
+  fila.scrollIntoView({ block: "nearest" });
+  fila.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 }));
+});
 
 // ---------- tu ping al chat: doble clic en el gráfico de ping (abajo, al lado del chat) ----------
 // Sirve para reclamar en un ofi: manda ping, ping máximo, FPS y los paquetes perdidos (las barritas rojas del gráfico).

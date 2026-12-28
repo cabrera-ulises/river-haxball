@@ -347,14 +347,11 @@
     river.inicioFondo(false).catch(() => {});
     if (!abierta) river.panel(false);
   }
-  river.alCerrarInicio?.(() => cerrarInicio());  // entraste a una sala: el Inicio no la tiene que tapar
-  window.inicioAbierto = () => abierto;
-  window.abrirInicio = abrirInicio;
-  window.cerrarInicio = cerrarInicio;
+  // cuál se abre (éste o el nuevo, noche.js) lo decide noche.js, según Ajustes → General
+  window.INICIO_CLASICO = { abrir: abrirInicio, cerrar: cerrarInicio, abierto: () => abierto };
 
   $("ctaIni").onclick = entrar;
   $("yoIni").onclick = () => abrir("perfiles");
-  document.querySelector(".escudo").addEventListener("click", () => (abierto ? cerrarInicio() : abrirInicio()));
   // teclado: flechas para elegir, Enter para entrar, 1-8 directo, Esc a Haxball (si no hay un panel abierto encima)
   document.addEventListener("keydown", (e) => {
     const foco = document.activeElement; // escribir en un cuadro visible no mueve el menú (uno escondido de un panel cerrado, sí)
@@ -365,7 +362,4 @@
     else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); cerrarInicio(); }
   }, true);
   addEventListener("resize", () => abierto && elegir(elegida));
-
-  // al arrancar la app, se abre en el Inicio (se puede apagar en Ajustes → General)
-  river.ajustes().then((a) => { if (!a || a.abrirEnInicio !== false) abrirInicio(); }).catch(() => abrirInicio());
 })();

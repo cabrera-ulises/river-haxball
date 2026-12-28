@@ -388,22 +388,18 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
 </style>
 <link rel="stylesheet" href="inicio.css">
 <link rel="stylesheet" href="pantallas.css">
+<link rel="stylesheet" href="noche.css">
+<link rel="stylesheet" href="estilo.css">
 </head>
 <body>
 <nav class="riel" aria-label="River Haxball">
   <button class="escudo" title="Inicio" aria-label="Ir al Inicio"><img src="recursos/logo.png" alt=""><b>River Haxball</b></button>
   <div class="version-riel" id="versionRiel" title="Versión de River Haxball"></div>
-  <button class="nav" data-panel="jugar" title="Jugar" aria-label="Jugar">
-    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5l3.6 2.6-1.4 4.2H9.8L8.4 10.1z"/><path d="M12 3v4.5M20.5 9.5l-4.9.6M17.3 19.3l-3.1-5M6.7 19.3l3.1-5M3.5 9.5l4.9.6"/></svg><span class="txt">Jugar</span></button>
-  <button class="nav" data-panel="perfiles" title="Perfiles" aria-label="Perfiles">
-    <svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0115 0"/></svg><span class="txt">Perfiles</span></button>
-  <button class="nav" id="navClips" title="Clips" aria-label="Clips">
-    <svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg><span class="txt">Clips</span></button>
-  <button class="nav" data-panel="sala" title="Crear sala" aria-label="Crear sala">
-    <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14M3 9.5h3v5H3M21 9.5h-3v5h3"/><circle cx="12" cy="12" r="2.2"/></svg><span class="txt">Crear sala</span>
-    <span class="punto" id="puntoSala" hidden></span></button>
-  <button class="nav" id="navEntrenar" title="Entrenar contra la IA (sin internet)" aria-label="Entrenar contra la IA">
-    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v4l3.5 2.5M12 7.5 8.5 10l1.3 4h4.4l1.3-4M9.8 14l-2.3 3.2M14.2 14l2.3 3.2M3.6 11l4.9-1M20.4 11l-4.9-1"/></svg><span class="txt">Entrenar</span></button>
+  <button class="nav" id="navInicio"><span class="txt">Inicio</span></button>
+  <button class="nav" data-panel="jugar"><span class="txt">Salas</span><span class="punto" id="puntoSala" hidden></span></button>
+  <button class="nav" data-panel="partidos"><span class="txt">Partidos</span></button>
+  <button class="nav" id="navEntrenar" title="Un partido contra la IA, sin internet"><span class="txt">Entrenar</span></button>
+  <button id="navClips" hidden></button>
   <div class="espacio"></div>
   <button class="nav solo-icono" data-panel="bot" id="navBot" hidden title="River Bot" aria-label="River Bot">
     <svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9.5 16.5h5"/></svg>
@@ -438,6 +434,25 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
     <button class="sonido-ini" id="sonidoIni" aria-pressed="true" title="Sonidos del menú" aria-label="Sonidos del menú"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10H4z"/><path d="M16.5 9a4 4 0 010 6M19 6.5a7.5 7.5 0 010 11"/></svg></button>
     <span class="espacio-ini"></span>
   </div>
+</section>
+
+<!-- INICIO, estilo Noche (noche.css / noche.js): el que se usa si no elegís el de antes -->
+<section class="noche" id="noche" hidden tabindex="-1" aria-label="Inicio">
+  <div class="n-cancha" id="nCancha" aria-hidden="true"><canvas id="nFijo"></canvas><canvas id="nVivo"></canvas><div class="n-humo a"></div><div class="n-humo b"></div><div class="n-velo"></div></div>
+  <div class="n-heroe" id="nHeroe">
+    <div class="n-club izq" id="nMio"></div>
+    <div class="n-centro"><p id="nArriba"></p><p class="n-grande" id="nGrande" role="timer" aria-live="off"></p><p id="nAbajo"></p><div class="n-botones" id="nBotones"></div></div>
+    <div class="n-club der" id="nRival" hidden></div>
+  </div>
+  <div class="n-listo n-placa" id="nListo" hidden><h2>Listo para el ofi</h2><ul id="nListoItems"></ul><button class="n-btn" id="nSS">Armar la SS</button></div>
+  <div class="n-tarjetas">
+    <section class="n-placa"><h2>Último partido</h2><div id="nUltimo" style="display:contents"></div></section>
+    <section class="n-placa"><h2>Volver a una sala</h2><div id="nSalas" style="display:contents"></div></section>
+    <section class="n-placa"><h2>Los del club ahora</h2><div id="nClub" style="display:contents"></div></section>
+    <section class="n-placa solo-ancho"><h2>Novedades</h2><div id="nNoticias" style="display:contents"></div></section>
+  </div>
+  <button class="n-btn n-sonido" id="nSonido" aria-pressed="true" aria-label="Sonidos del Inicio" title="Sonidos del Inicio"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10H4z"/><path class="ondas" d="M16.500 9a4 4 0 010 6M19 6.500a7.500 7.500 0 010 11"/><path class="cruz" d="M17 9.500l5 5M22 9.500l-5 5"/></svg></button>
+  <div class="n-telon" id="nTelon" role="status" hidden><i></i><div></div></div>
 </section>
 
 <div class="visor" id="visor" hidden>
@@ -531,6 +546,16 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
       <div class="tabla-salas" id="tablaSalas"><p class="vacio">Cargando las salas de Haxball…</p></div>
       <h3>Salas recientes</h3>
       <ul class="lista salas" id="salas"></ul>
+    </section>
+
+    <!-- PARTIDOS (armazon.js) -->
+    <section class="seccion" data-seccion="partidos" data-titulo="Partidos" data-sub="Los últimos del club, con sus goles, y las jugadas que guardaste.">
+      <div>
+        <div class="pa-barra"><button class="chip" data-pa="todos">Todos</button><button class="chip" data-pa="ofi">Ofis</button><button class="chip" data-pa="amistoso">Amistosos</button><button class="btn" id="paClips">Mis clips</button></div>
+        <p class="pa-record" id="paRecord"></p>
+        <ul class="pa-lista" id="paLista"><li class="nota">Buscando los partidos…</li></ul>
+      </div>
+      <div class="tarjeta pa-uno" id="paUno" hidden></div>
     </section>
 
     <!-- SALA (script de host de River Camp) -->
@@ -718,6 +743,11 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
           <span class="switch"><input type="checkbox" id="optArranque"><span></span></span></label>
         <label class="opcion"><span class="txt"><b>Abrir en el Inicio</b><small>Al abrir la app, el menú con la IA jugando de fondo. Apagado, arranca directo en las salas. El escudo de arriba siempre te lleva al Inicio.</small></span>
           <span class="switch"><input type="checkbox" id="optInicio"><span></span></span></label>
+        <label class="opcion"><span class="txt"><b>Inicio de antes</b><small>El de la tribuna y el menú grande, en vez del nuevo con los escudos y la cuenta para el partido.</small></span>
+          <span class="switch"><input type="checkbox" id="optInicioAntes"><span></span></span></label>
+        <details class="mas" id="escudosCaja"><summary>Escudos de los clubes</summary>
+          <div class="escudos-soltar" id="escudosZona"><b>Arrastrá todos los escudos juntos</b><small class="nota">El nombre del archivo dice de quién es: palmeiras.png, potrero street.png</small><button class="btn" id="escudosElegir">Elegir archivos</button></div>
+          <ul class="escudos-lista" id="escudosLista"></ul></details>
         <label class="opcion"><span class="txt"><b>Mejoras de River adentro de Haxball</b><small>Zoom con 8 y 9 (2,75x y 3x) y todo lo de Cancha → Mientras jugás. La app le hace estos cambios al juego cuando lo carga; si algún día Haxball anda raro, apagalo (se aplica al recargar Haxball).</small></span>
           <span class="switch"><input type="checkbox" id="optParches"><span></span></span></label>
         <label class="opcion"><span class="txt"><b>Salir de la sala sin confirmar</b><small>Al tocar Salir te vas de una, sin el cartel de «¿Salir de la sala?».</small></span>
@@ -739,7 +769,7 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
       </div>
       <div class="cat" data-cat="cancha" data-sub="Lo que ves adentro de una sala.">
       <h3>Efectos de River</h3>
-      <p class="nota" style="margin:-4px 0 10px">Elegí uno de los tres o prendé y apagá cada cosa abajo.</p>
+      <p class="nota" style="margin:-4px 0 10px">Elegí uno de los tres, o prendé y apagá cada cosa abajo.</p>
       <div class="presets" id="calidades">
         <button class="preset" data-calidad="alta"><span class="marca"></span><span><b>Alta</b><small>Fuegos al entrar a la sala y festejo con pirotecnia en cada gol de tu equipo.</small></span></button>
         <button class="preset" data-calidad="media"><span class="marca"></span><span><b>Media</b><small>Sin pirotecnia: en cada gol, sólo la banda de River con «GOL».</small></span></button>
@@ -1286,7 +1316,7 @@ function pintarAjustes() {
   if (typeof pintarTeclas === "function") pintarTeclas();
   if (typeof pintarColor === "function") { pintarColor(); pintarKits(); }
   document.querySelectorAll(".tema").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tema === (aj.tema || "noche"))));
-  $("optAvisos").checked = aj.avisosPartido !== false; $("optClips").checked = aj.clips !== false; $("optArranque").checked = !!aj.arrancarConWindows; $("optInicio").checked = aj.abrirEnInicio !== false; $("optSalirDirecto").checked = !!aj.salirSinConfirmar; $("optParches").checked = aj.parchesJuego !== false; $("optRepe").checked = aj.repeticionGol !== false; $("optBarraSala").checked = aj.barraSala !== false;
+  $("optAvisos").checked = aj.avisosPartido !== false; $("optClips").checked = aj.clips !== false; $("optArranque").checked = !!aj.arrancarConWindows; $("optInicio").checked = aj.abrirEnInicio !== false; $("optInicioAntes").checked = aj.inicioEstilo === "clasico"; $("optSalirDirecto").checked = !!aj.salirSinConfirmar; $("optParches").checked = aj.parchesJuego !== false; $("optRepe").checked = aj.repeticionGol !== false; $("optBarraSala").checked = aj.barraSala !== false;
   if (document.activeElement !== $("optAtajos")) $("optAtajos").value = (aj.atajosChat || []).map((a) => `${a.atajo} = ${a.texto}`).join("\n");
   $("silenciados").innerHTML = (aj.silenciados || []).length
     ? aj.silenciados.map((n) => `<li><span class="nom">${esc(n)}</span>
@@ -2271,5 +2301,7 @@ $("cargarFuente").onclick = async () => {
 river.ajustes().then(aplicarFuentes).catch(() => aplicarFuentes({}));
 </script>
 <script src="inicio.js"></script>
+<script src="noche.js"></script>
+<script src="armazon.js"></script>
 </body>
 </html>
