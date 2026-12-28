@@ -776,7 +776,7 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
         <button class="preset" data-calidad="baja"><span class="marca"></span><span><b>Baja</b><small>Sin efectos de River en la cancha. Lo más liviano.</small></span></button>
       </div>
       <div class="tarjeta" style="padding:4px 16px">
-        <label class="opcion"><span class="txt"><b>Fotos en la cancha</b><small>Tu foto y la de los del club que la compartieron (/foto en Discord) en su jugador, con el aro del color del equipo. Sólo cambia lo que ves vos.</small></span>
+        <label class="opcion"><span class="txt"><b>Fotos en la cancha</b><small>Tu foto y la de los del club que la compartieron (/perfil foto en Discord) en su jugador, con el aro del color del equipo. Sólo cambia lo que ves vos.</small></span>
           <span class="switch"><input type="checkbox" id="optFotos"><span></span></span></label>
         <label class="opcion"><span class="txt"><b>Fuegos artificiales de bienvenida</b><small>Al entrar a una sala.</small></span>
           <span class="switch"><input type="checkbox" id="optFuegos"><span></span></span></label>
@@ -1772,7 +1772,7 @@ function pintarCuentaDiscord() {
   const c = aj.discordCuenta;
   $("cuentaDiscord").innerHTML = c
     ? `<span class="ava">${c.foto ? `<img src="${esc(c.foto)}" alt="">` : "?"}</span><span class="txt"><b>${esc(c.nombre)}</b>
-        <small>@${esc(c.usuario)} · Discord vinculado. Para que los del club vean tu foto: <b>/foto</b> en el Discord.</small></span>
+        <small>@${esc(c.usuario)} · Discord vinculado. Para que los del club vean tu foto: <b>/perfil foto</b> en el Discord.</small></span>
         <button class="btn chico" id="desvincular">Desvincular</button>`
     : `<span class="txt"><b>Vinculá tu Discord</b><small>Para usar tu foto de Discord como avatar. Sólo se leen tu nombre y tu foto.</small>
         <span class="fila-btns" style="margin-top:8px"><button class="btn chico discord" id="vincular">En la app</button>
