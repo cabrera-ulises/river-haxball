@@ -173,3 +173,9 @@ Con **Sumarlo a la IA de River para todos** (prendido de entrada), cuando una ta
 (nada tuyo: un id al azar y números) a la página del club. Todas las noches GitHub (`integrar-ia.yml`) los prueba jugando
 contra la IA actual y, si ganan, arma el cerebro nuevo y publica la app: les llega a todos con la actualización.
 **Exportar** sigue estando para guardar el archivo a mano.
+
+## Recs que se guardan solas y la cámara de `!ss`
+
+- `recs_solas.js` corre el grabador de Haxball aparte del botón Rec y cada 2 segundos pasa lo nuevo al disco. Quedan los últimos 20 partidos (10 a 100, en Ajustes → Juego → Clips), hasta 30 días, en `Documentos\River Haxball\Recs\Automaticas`. Se ven en Partidos → Grabados solos: mandar a #recs, ver, guardar para siempre.
+- Los tiempos de un mismo partido van en la misma rec; si cambia más de la mitad de los que juegan, o se para 10 minutos, empieza otra.
+- `!ss` deja arriba de todo una barra con la cámara: la foto de la pantalla entera queda copiada y en `Documentos\River Haxball\SS`.

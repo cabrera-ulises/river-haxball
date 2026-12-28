@@ -4,7 +4,7 @@
 const { ipcRenderer, webFrame } = require("electron");
 
 let ajustes = { marcarVos: true, nickManual: "", festejoGol: true, fuegosBienvenida: true, pirotecnia: true, sinAnuncios: true,
-                silenciados: [], atajosChat: [], clips: true, escala: 1 };
+                silenciados: [], atajosChat: [], clips: true, recSola: true, escala: 1 };
 try { ajustes = ipcRenderer.sendSync("ajustes-ya") || ajustes; } catch { /* se piden de nuevo abajo */ }
 ipcRenderer.invoke("ajustes").then((a) => { ajustes = a; revisar(); }).catch(() => {});
 ipcRenderer.on("ajustes", (e, a) => { ajustes = a; ponerCapa(); ponerEscala(); ponerTema(); ponerMarcador(); ponerChat(); setTimeout(() => pedirFotos(true), 300); limpiarVos(); mostrarSilenciados(); revisar(); });
@@ -19,6 +19,14 @@ function ponerCapa() {
   } catch { /* el marco se está cerrando */ }
 }
 ponerCapa();
+// ---------- las recs que se guardan solas (recs_solas.js): cada 2 segundos la app se lleva lo nuevo ----------
+let llevandoRecs = false;
+async function llevarRecs() {
+  if (llevandoRecs) return; llevandoRecs = true;
+  try { for (const parte of (await webFrame.executeJavaScript(`window.__rvRecsNo=${ajustes.recSola === false};window.__rvRecs?window.__rvRecs.sacar():null`)) || []) ipcRenderer.send("rec-sola", parte); } catch { /* el marco se está yendo */ }
+  llevandoRecs = false;
+}
+setInterval(llevarRecs, 2000);
 // si la capa guarda los últimos segundos (posiciones, no video), los clips y la repetición salen de ahí: no pesan mientras jugás
 let capaGraba = false;
 const pedirCapa = (codigo) => webFrame.executeJavaScript(codigo);
@@ -1484,7 +1492,7 @@ function revisarSala() {
   festejoHecho = false;
   sinSalaDesde = 0;
   nombreAvisado = "";
-  avisar({ tipo: "salir" });
+  avisar({ tipo: "salir" }); llevarRecs();
   codigoAvisado = ""; enPartido = null; webFrame.executeJavaScript("window.__rvSala=null;0").catch(() => {});
   miEquipo = null;
   marcador = null;

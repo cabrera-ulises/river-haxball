@@ -32,7 +32,7 @@ const SECCIONES = {
     haxball: ["chat_height", "chat_focus_height", "chat_opacity", "chat_bg_mode"] },
   teclas: { app: { teclas: { def: teclas.limpiarTeclas({}), limpiar: (v) => (v && typeof v === "object" ? teclas.limpiarTeclas(v) : undefined) },
     macros: { def: [], limpiar: (v) => (Array.isArray(v) ? teclas.limpiarMacros(v) : undefined) } } },
-  clips: { app: { clips: si(true), clipSeg: uno(30, 15, 30, 45, 60), clipCalidad: uno("720", "720", "1080", "1080x60"), clipMarcador: si(true), clipGol: uno("no", "no", "nuestros", "todos") } },
+  clips: { app: { recSola: si(true), recCuantas: uno(20, 10, 20, 50, 100), clips: si(true), clipSeg: uno(30, 15, 30, 45, 60), clipCalidad: uno("720", "720", "1080", "1080x60"), clipMarcador: si(true), clipGol: uno("no", "no", "nuestros", "todos") } },
   discord: { app: { discordPresencia: si(true), discordMostrarSala: si(false), discordUnirse: si(false) } },
 };
 const DE_APP = Object.assign({}, ...Object.values(SECCIONES).map((s) => s.app));

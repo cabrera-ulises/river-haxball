@@ -112,12 +112,45 @@
   const nombreDe = (p) => (p.rival && p.rival !== "???" ? p.rival : "Rival sin cargar"), escudoPa = (n) => escudoDe(n === "Rival sin cargar" ? { nombre: n, iniciales: "?" } : escudosPa.get(n) || { nombre: n, iniciales: "?" });
   const queSalio = (p) => (p.gf > p.gc ? "g" : p.gf < p.gc ? "p" : "e");
   async function verPartidos() {
-    const d = await river.partidos().catch(() => null); if (!d) { $("paLista").innerHTML = '<li class="nota">No pude traer los partidos. ¿Hay internet?</li>'; return; }
+    if (filtro === "solas") pintarPartidos();
+    const d = await river.partidos().catch(() => null); if (!d) { if (filtro === "solas") return; $("paLista").innerHTML = '<li class="nota">No pude traer los partidos. ¿Hay internet?</li>'; return; }
     partidos = d.partidos; escudosPa = new Map(((await river.escudos("lista", partidos.map(nombreDe)).catch(() => null)) || []).map((x) => [x.nombre, x]));
     if (!partidos.some((p) => p.id === elegido)) elegido = partidos[0]?.id || null;
     pintarPartidos();
   }
+  // las que se guardaron solas (recs_solas.js): qué partido fue, y qué hacer con cada una
+  let solas = null, sola = null, dicho = "";
+  async function verSolas() { solas = await river.recsSolas().catch(() => null); if (abierta === "partidos" && filtro === "solas") pintarSolas(); }
+  const cuantoDuro = (s) => (s < 60 ? `${s} s` : `${Math.round(s / 60)} min`), nombreSala = (x) => x.sala || "Sala sin nombre";
+  const tantos = (x) => x.partidos.filter((p) => p.t > 0 || p.r || p.a).map((p) => `${p.r} - ${p.a}`);
+  const diaHora = (t) => new Date(t).toLocaleString("es-AR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+  function pintarSolas() {
+    const l = [...(solas?.ahora || []).map((x) => ({ ...x, nombre: "ahora", vivo: true })), ...(solas?.recs || [])], ul = $("paLista");
+    $("paRecord").innerHTML = `<span>${aj.recSola === false ? "Está apagado: prendelo en Ajustes, Juego, Clips." : `Quedan los últimos ${aj.recCuantas || 20} partidos, hasta 30 días, aunque no hayas tocado Rec.`}</span>`;
+    if (!l.some((x) => x.nombre === sola)) { sola = l[0]?.nombre || null; dicho = ""; }
+    ul.replaceChildren(...l.map((x) => {
+      const li = document.createElement("li"), b = document.createElement("button"), t = tantos(x); b.className = "pa-sola"; b.setAttribute("aria-pressed", String(x.nombre === sola));
+      b.innerHTML = `<b class="pa-res">${esc(t[t.length - 1] || "0 - 0")}</b><span><b>${esc(nombreSala(x))}</b><small>${esc(diaHora(x.cuando))}</small></span><span class="pa-como ${x.vivo ? "p" : "e"}">${x.vivo ? "Grabando" : cuantoDuro(x.segundos)}</span>`;
+      b.onclick = () => { sola = x.nombre; dicho = ""; pintarSolas(); ul.querySelector("[aria-pressed=true]")?.focus(); }; li.append(b); return li;
+    }));
+    if (!l.length) ul.innerHTML = `<li class="nota">${solas ? "Todavía no hay ninguna. Jugá un partido y aparece acá sola." : "No pude leer la carpeta de las recs."}</li>`;
+    pintarSola(l.find((x) => x.nombre === sola));
+  }
+  function pintarSola(x) {
+    const c = $("paUno"); c.hidden = !x; if (!x) return;
+    const t = tantos(x), eq = (n) => x.son.filter((j) => j.eq === n).map((j) => `<li>${esc(j.nick)}</li>`).join("") || "<li>Nadie</li>";
+    c.innerHTML = `<h3 class="pa-tit">${esc(nombreSala(x))}</h3><p class="cuando">${esc(diaHora(x.cuando))}, ${cuantoDuro(x.segundos)}</p>
+      ${t.length > 1 ? `<p class="cuando">Tiene ${t.length} partidos: ${esc(t.join(", "))}</p>` : ""}
+      <div class="pa-eq"><div><b>Rojo</b><ul>${eq(1)}</ul></div><b class="pa-res">${esc(t[t.length - 1] || "0 - 0")}</b><div><b>Azul</b><ul>${eq(2)}</ul></div></div><div class="pa-botones"></div><p class="nota" role="status">${esc(dicho)}</p>`;
+    const poner = (texto, clase, que, tipo) => { const b = document.createElement("button"); b.className = clase; b.textContent = texto; c.querySelector(".pa-botones").append(b);
+      b.onclick = async () => { b.disabled = true; const r = await river.recSola(que, x.nombre, tipo).catch(() => null); b.disabled = false;
+        if (r?.cerrar) return cerrar(); dicho = r?.mensaje || (r?.ok ? (que === "ya" ? "Guardada hasta acá. Sigue grabando." : "") : "No pude."); que === "ya" ? verSolas() : (c.querySelector("[role=status]").textContent = dicho); }; };
+    if (x.vivo) return poner("Guardar lo que va", "btn rojo", "ya");
+    poner("Mandar como ofi", "btn rojo", "mandar", "ofi"); poner("Mandar como amistoso", "btn", "mandar", "amistoso"); poner("Ver", "btn", "ver"); poner("Guardar para siempre", "btn", "guardar"); poner("Abrir la carpeta", "btn", "carpeta");
+  }
+  river.alRecsSolas?.(() => verSolas());
   function pintarPartidos() {
+    if (filtro === "solas") { document.querySelectorAll("[data-pa]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pa === filtro))); return void (solas ? pintarSolas() : 0, verSolas()); }
     const l = partidos.filter((p) => filtro === "todos" || p.tipo === filtro), n = { g: 0, e: 0, p: 0 }; l.forEach((p) => n[queSalio(p)]++);
     $("paRecord").innerHTML = l.length ? `<span><b>${n.g}</b>${n.g === 1 ? "ganado" : "ganados"}</span><span><b>${n.e}</b>${n.e === 1 ? "empatado" : "empatados"}</span><span><b>${n.p}</b>${n.p === 1 ? "perdido" : "perdidos"}</span>` : "";
     document.querySelectorAll("[data-pa]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pa === filtro)));

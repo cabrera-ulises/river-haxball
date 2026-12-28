@@ -1,7 +1,7 @@
 // River Haxball: el Haxball oficial adentro, con la interfaz de River alrededor
 // (riel a la izquierda con paneles: Jugar, Gráficos, River Bot y Ajustes).
 // El juego en sí no se toca: las salas, el clic en tu nick y el cartel del medio para la SS quedan igual.
-const { app, BaseWindow, BrowserWindow, WebContentsView, ipcMain, shell, dialog, nativeImage, nativeTheme, Notification, Tray, Menu, clipboard, safeStorage, screen } = require("electron");
+const { app, BaseWindow, BrowserWindow, WebContentsView, ipcMain, shell, dialog, nativeImage, nativeTheme, Notification, Tray, Menu, clipboard, desktopCapturer, safeStorage, screen } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const net = require("net");
@@ -25,7 +25,7 @@ const AJUSTES_BASE = {
   discordPresencia: true, discordAppId: "", discordMostrarSala: false, discordUnirse: false,
   fuegosBienvenida: true, festejoGol: true, pirotecnia: true, escala: 1, fps: 0,
   carpetaBot: "", nickManual: "", marcarVos: true, salasRecientes: [], sinAnuncios: true, inicioEstilo: "noche",
-  salasFavoritas: [], favoritasLista: [], perfiles: [], perfilActivo: "", limitesSala: "clasico", discordCuenta: null, fotosCancha: true, avisosPartido: true, clips: true, arrancarConWindows: false, tema: "noche", silenciados: [],
+  salasFavoritas: [], favoritasLista: [], perfiles: [], perfilActivo: "", limitesSala: "clasico", discordCuenta: null, fotosCancha: true, avisosPartido: true, clips: true, recSola: true, recCuantas: 20, arrancarConWindows: false, tema: "noche", silenciados: [],
   bienvenidaVista: false, panelGrande: false,
   atajosChat: [{ atajo: "/e", texto: "/extrapolation" }, { atajo: ";vr", texto: "VAMOS RIVER" }],
 };
@@ -576,7 +576,7 @@ async function armarSS() {
   ventana.setMinimumSize(640, 480);
   ventana.setBounds(r.app); acomodar();
   aLosMarcos("ss", true);
-  mostrarGuiaSS(pantalla, r.app, "Acomodando Discord…");
+  mostrarGuiaSS(pantalla, "Acomodando Discord…");
   // tu perfil: Discord lo abre con su propio link. Sin la cuenta vinculada no se sabe cuál es.
   const id = /^\d{15,22}$/.test(ajustes.discordCuenta?.id || "") ? ajustes.discordCuenta.id : null;
   await shell.openExternal(id ? `discord://-/users/${id}` : "discord://").catch(() => {});
@@ -585,8 +585,8 @@ async function armarSS() {
   if (!ssAntes || !ventana) return { ok: false };  // lo cortaste mientras tanto
   ssAntes.discord = d.ok ? d : null;
   if (id) await shell.openExternal(`discord://-/users/${id}`).catch(() => {});  // al achicarse, Discord a veces cierra el perfil
-  setTimeout(() => { if (ssAntes && ventana) { ventana.moveTop(); ventana.focus(); aLosMarcos("ss", true); } }, 700);
-  mostrarGuiaSS(pantalla, r.app, !d.ok ? "No encontré Discord abierto: ponelo a la izquierda." : id ? "" : "Vinculá tu Discord en Perfiles y la próxima se abre tu perfil solo.");
+  setTimeout(() => { if (ssAntes && ventana) { ventana.moveTop(); ventana.focus(); aLosMarcos("ss", true); ssGuia?.moveTop(); } }, 700);
+  mostrarGuiaSS(pantalla, !d.ok ? "No encontré Discord abierto: ponelo a la izquierda." : id ? "" : "Vinculá tu Discord en Perfiles y la próxima se abre tu perfil solo.");
   return { ok: true };
 }
 async function volverDeSS() {
@@ -601,12 +601,16 @@ async function volverDeSS() {
   if (a.completa) { pantallaCompleta = true; ventana.setFullScreen(true); }
   acomodar(); juego?.webContents.focus();
 }
-// la guía va en su propia ventanita y Windows no la deja salir en las capturas
-function mostrarGuiaSS(pantalla, donde, nota) {
+// la barra con la cámara va arriba de todas las apps, en el borde de arriba de la pantalla, y Windows no la deja salir en las capturas
+let ssPantalla = null, ssFoto = null;
+function mostrarGuiaSS(pantalla, nota) {
+  ssPantalla = pantalla;
   if (!ssGuia || ssGuia.isDestroyed()) {
-    const ancho = 430, alto = 236;
-    ssGuia = new BrowserWindow({ width: ancho, height: alto, x: donde.x + donde.width - ancho - 14, y: donde.y + donde.height - alto - 14, frame: false, resizable: false, alwaysOnTop: true, skipTaskbar: true,
+    const a = pantalla.workArea, ancho = Math.min(470, a.width), alto = 108;
+    ssFoto = null;
+    ssGuia = new BrowserWindow({ width: ancho, height: alto, x: Math.round(a.x + (a.width - ancho) / 2), y: a.y + 8, frame: false, resizable: false, alwaysOnTop: true, skipTaskbar: true,
       focusable: true, show: false, backgroundColor: "#19171c", webPreferences: { preload: path.join(__dirname, "preload-ss.js"), contextIsolation: true, sandbox: true } });
+    ssGuia.setAlwaysOnTop(true, "screen-saver");
     ssGuia.setContentProtection(true);
     ssGuia.loadFile(path.join(__dirname, "ss.html"));
     ssGuia.once("ready-to-show", () => ssGuia?.showInactive());
@@ -615,6 +619,23 @@ function mostrarGuiaSS(pantalla, donde, nota) {
   const mandar = () => ssGuia?.webContents.send("nota", nota);
   ssGuia.webContents.isLoading() ? ssGuia.webContents.once("did-finish-load", mandar) : mandar();
 }
+// la foto de la pantalla entera (con la barra de Windows y la hora): queda copiada y guardada
+async function sacarSS() {
+  const p = screen.getAllDisplays().find((x) => x.id === ssPantalla?.id) || screen.getPrimaryDisplay(), g = ssGuia;
+  try {
+    g?.hide(); await esperar(200);  // Windows ya no la deja salir en la foto; esto es por si alguno la muestra como un rectángulo negro
+    const foto = await ss.sacarFoto(desktopCapturer, p);
+    if (!foto) return { ok: false };
+    const dir = path.join(carpetaBase(), "SS"); fs.mkdirSync(dir, { recursive: true });
+    ssFoto = path.join(dir, `SS-${fechaRec()}${String(new Date().getSeconds()).padStart(2, "0")}.png`);
+    fs.writeFileSync(ssFoto, foto.toPNG()); clipboard.writeImage(foto);
+    return { ok: true };
+  } catch (err) { console.error("SS:", err.message); return { ok: false }; }
+  finally { if (g && !g.isDestroyed()) g.showInactive(); }
+}
+const deLaGuia = (e) => ssGuia && e.sender === ssGuia.webContents;
+ipcMain.handle("ss-sacar", (e) => (deLaGuia(e) ? sacarSS() : { ok: false }));
+ipcMain.on("ss-carpeta", (e) => { if (deLaGuia(e) && ssFoto) shell.showItemInFolder(ssFoto); });
 ipcMain.handle("ss", () => armarSS());
 ipcMain.on("ss-volver", (e) => { if (ssGuia && e.sender === ssGuia.webContents) volverDeSS(); });
 
@@ -922,6 +943,35 @@ async function mandarRec(ruta, tipo) {
     return { ok: true, manual: true, mensaje: "Te abrí #recs en Discord y la carpeta con la rec: arrastrala al canal y pegá el título con Ctrl+V (ya está copiado)." };
   }
   return { ok: true, manual: true, mensaje: "Te abrí la carpeta con la rec: subila a #recs en Discord y pegá el título con Ctrl+V (ya está copiado)." };
+}
+// ---------- las recs que se guardan solas: aunque nadie toque Rec, quedan los últimos partidos ----------
+const recsSolas = require("./recs_solas").crear({ carpeta: () => path.join(carpetaRecs(), "Automaticas"), cuantas: () => Number(ajustes.recCuantas) || 20, avisar: () => interfaz?.webContents.send("recs-solas") });
+ipcMain.on("rec-sola", (e, parte) => { if (juego && e.sender === juego.webContents) try { recsSolas.recibir(parte); } catch (err) { console.error("Rec sola:", err.message); } });
+setInterval(() => recsSolas.revisar(), 5000);
+app.whenReady().then(() => setTimeout(() => { try { recsSolas.recuperar(); recsSolas.limpiar(); } catch (err) { console.error("Recs solas:", err.message); } }, 4000));
+app.on("will-quit", () => { try { recsSolas.revisar(true); } catch { /* se recupera al abrir */ } });
+ipcMain.handle("recs-solas", () => recsSolas.listar());
+ipcMain.handle("rec-sola-hacer", async (e, que, nombre, tipo) => {
+  if (que === "ya") { const n = recsSolas.ya(); interfaz?.webContents.send("recs-solas"); return n ? { ok: true, nombre: n } : { ok: false, mensaje: "Todavía no hay nada grabado." }; }
+  const ruta = recsSolas.rutaDe(nombre); if (!ruta) return { ok: false, mensaje: "Esa rec ya no está." };
+  if (que === "carpeta") { shell.showItemInFolder(ruta); return { ok: true }; }
+  if (que === "guardar") return recsSolas.guardar(nombre) ? { ok: true, mensaje: "Guardada en Documentos\\River Haxball\\Recs. Esa no se borra sola." } : { ok: false, mensaje: "No pude guardarla." };
+  if (que === "mandar") return mandarRec(ruta, tipo);
+  if (que === "ver") return verRec(ruta);
+  return { ok: false };
+});
+// la abre en el visor de Haxball, como si la eligieras vos en «Replays»
+async function verRec(ruta) {
+  if (partido.enSala) return { ok: false, mensaje: "Salí de la sala y tocá Ver de nuevo." };
+  const datos = fs.readFileSync(ruta).toString("base64"), abrir = `(() => { const i = document.querySelector('[data-hook="replayfile"]'); if (!i) return false;
+    const c = atob(${JSON.stringify(datos)}), b = new Uint8Array(c.length); for (let k = 0; k < c.length; k++) b[k] = c.charCodeAt(k);
+    const d = new DataTransfer(); d.items.add(new File([b], "partido.hbr2")); i.files = d.files; i.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`;
+  const probar = async () => { for (const m of marcosHaxball()) if (await m.executeJavaScript(abrir).catch(() => false)) return true; return false; };
+  let bien = await probar();
+  if (!bien) { await juego.webContents.loadURL(HAXBALL).catch(() => {}); for (let n = 0; n < 24 && !bien; n++) { await esperar(500); bien = await probar(); } }
+  if (!bien) return { ok: false, mensaje: "Haxball no abrió el visor. Probá de nuevo con la lista de salas a la vista." };
+  entrenar.cerrar(); interfaz?.webContents.send("cerrar-inicio"); juego.webContents.focus();
+  return { ok: true, cerrar: true };
 }
 ipcMain.handle("mandar-rec", (e, ruta, tipo) => mandarRec(ruta, tipo));
 

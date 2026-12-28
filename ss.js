@@ -42,4 +42,10 @@ function pedirWindows(texto, ms = 15000) {
   });
 }
 const moverPrograma = (programas, mover, volver) => (process.platform === "win32" ? pedirWindows(guion({ programas, mover, volver })) : Promise.resolve({ ok: false }));
-module.exports = { repartir, guion, moverPrograma, DISCORD: ["Discord", "DiscordPTB", "DiscordCanary"] };
+// la foto de una pantalla entera, en su tamaño real (con la barra de Windows y la hora)
+async function sacarFoto(capturador, p) {
+  const fuentes = await capturador.getSources({ types: ["screen"], thumbnailSize: { width: Math.round(p.size.width * p.scaleFactor), height: Math.round(p.size.height * p.scaleFactor) } });
+  const foto = (fuentes.find((x) => x.display_id === String(p.id)) || (fuentes.length === 1 ? fuentes[0] : null))?.thumbnail;
+  return foto && !foto.isEmpty() ? foto : null;
+}
+module.exports = { sacarFoto, repartir, guion, moverPrograma, DISCORD: ["Discord", "DiscordPTB", "DiscordCanary"] };

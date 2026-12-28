@@ -551,7 +551,7 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
     <!-- PARTIDOS (armazon.js) -->
     <section class="seccion" data-seccion="partidos" data-titulo="Partidos" data-sub="Los últimos del club, con sus goles, y las jugadas que guardaste.">
       <div>
-        <div class="pa-barra"><button class="chip" data-pa="todos">Todos</button><button class="chip" data-pa="ofi">Ofis</button><button class="chip" data-pa="amistoso">Amistosos</button><button class="btn" id="paClips">Mis clips</button></div>
+        <div class="pa-barra"><button class="chip" data-pa="todos">Todos</button><button class="chip" data-pa="ofi">Ofis</button><button class="chip" data-pa="amistoso">Amistosos</button><button class="chip" data-pa="solas">Grabados solos</button><button class="btn" id="paClips">Mis clips</button></div>
         <p class="pa-record" id="paRecord"></p>
         <ul class="pa-lista" id="paLista"><li class="nota">Buscando los partidos…</li></ul>
       </div>
@@ -949,7 +949,14 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
         <ul class="lista" id="silenciados"></ul>
       </div>
       </div>
-      <div class="cat" data-cat="clips" data-sub="Guardá las jugadas con una tecla.">
+      <div class="cat" data-cat="clips" data-sub="Las recs que se guardan solas y las jugadas con una tecla.">
+        <h3>Recs</h3>
+      <div class="tarjeta" style="padding:4px 16px;margin-bottom:18px">
+        <label class="opcion"><span class="txt"><b>Guardar solas las recs</b><small>Graba cada partido aunque no toques Rec. El botón Rec sigue igual. Están en Partidos → Grabados solos, y se borran a los 30 días si no las guardás.</small></span>
+          <span class="switch"><input type="checkbox" id="optRecSola"><span></span></span></label>
+        <div class="opcion-col"><span class="txt"><b>Cuántas quedan</b></span>
+          <div class="elegir clip-ops" id="recCuantas" role="group" aria-label="Cuántas recs quedan"><button class="chip" data-v="10">10</button><button class="chip" data-v="20">20</button><button class="chip" data-v="50">50</button><button class="chip" data-v="100">100</button></div></div>
+      </div>
         <h3>Clips</h3>
       <div class="tarjeta" style="padding:4px 16px">
         <label class="opcion"><span class="txt"><b>Guardar clips</b><small>Guarda los últimos segundos de la cancha en un MP4 (Documentos\River Haxball\Clips). Usa un poco de procesador mientras estás en una sala.</small></span>
@@ -1316,7 +1323,7 @@ function pintarAjustes() {
   if (typeof pintarTeclas === "function") pintarTeclas();
   if (typeof pintarColor === "function") { pintarColor(); pintarKits(); }
   document.querySelectorAll(".tema").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tema === (aj.tema || "noche"))));
-  $("optAvisos").checked = aj.avisosPartido !== false; $("optClips").checked = aj.clips !== false; $("optArranque").checked = !!aj.arrancarConWindows; $("optInicio").checked = aj.abrirEnInicio !== false; $("optInicioAntes").checked = aj.inicioEstilo === "clasico"; $("optSalirDirecto").checked = !!aj.salirSinConfirmar; $("optParches").checked = aj.parchesJuego !== false; $("optRepe").checked = aj.repeticionGol !== false; $("optBarraSala").checked = aj.barraSala !== false;
+  $("optAvisos").checked = aj.avisosPartido !== false; $("optClips").checked = aj.clips !== false; $("optRecSola").checked = aj.recSola !== false; $("optArranque").checked = !!aj.arrancarConWindows; $("optInicio").checked = aj.abrirEnInicio !== false; $("optInicioAntes").checked = aj.inicioEstilo === "clasico"; $("optSalirDirecto").checked = !!aj.salirSinConfirmar; $("optParches").checked = aj.parchesJuego !== false; $("optRepe").checked = aj.repeticionGol !== false; $("optBarraSala").checked = aj.barraSala !== false;
   if (document.activeElement !== $("optAtajos")) $("optAtajos").value = (aj.atajosChat || []).map((a) => `${a.atajo} = ${a.texto}`).join("\n");
   $("silenciados").innerHTML = (aj.silenciados || []).length
     ? aj.silenciados.map((n) => `<li><span class="nom">${esc(n)}</span>
@@ -1423,14 +1430,15 @@ $("optFestejo").onchange = (e) => guardar({ festejoGol: e.target.checked });
 $("optNick").onchange = (e) => guardar({ nickManual: e.target.value.trim() });
 document.querySelectorAll("#calidades .preset").forEach((b) => (b.onclick = () => guardar(CALIDADES[b.dataset.calidad])));
 $("optAvisos").onchange = (e) => guardar({ avisosPartido: e.target.checked });
-const clipVal = { clipSeg: () => String(aj.clipSeg || 30), clipCalidad: () => aj.clipCalidad || "720", clipGol: () => aj.clipGol || "no" };
-document.querySelectorAll(".clip-ops .chip").forEach((b) => (b.onclick = () => { const k = b.parentElement.id; guardar({ [k]: k === "clipSeg" ? Number(b.dataset.v) : b.dataset.v }); }));
+const clipVal = { recCuantas: () => String(aj.recCuantas || 20), clipSeg: () => String(aj.clipSeg || 30), clipCalidad: () => aj.clipCalidad || "720", clipGol: () => aj.clipGol || "no" };
+document.querySelectorAll(".clip-ops .chip").forEach((b) => (b.onclick = () => { const k = b.parentElement.id; guardar({ [k]: k === "clipSeg" || k === "recCuantas" ? Number(b.dataset.v) : b.dataset.v }); }));
 $("optClipMarcador").onchange = (e) => guardar({ clipMarcador: e.target.checked });
 function pintarClipsAj() {
   const no = aj.clips === false; $("optClipMarcador").checked = aj.clipMarcador !== false; $("optClipMarcador").disabled = no;
   document.querySelectorAll(".clip-ops .chip").forEach((b) => { b.setAttribute("aria-pressed", String(b.dataset.v === clipVal[b.parentElement.id]())); b.disabled = no; });
   document.querySelectorAll("[data-clip-seg]").forEach((x) => { x.textContent = clipVal.clipSeg(); });
 }
+$("optRecSola").onchange = (e) => guardar({ recSola: e.target.checked });
 $("optClips").onchange = (e) => guardar({ clips: e.target.checked });
 $("verClips").onclick = () => abrirVisor();
 $("optArranque").onchange = (e) => guardar({ arrancarConWindows: e.target.checked });

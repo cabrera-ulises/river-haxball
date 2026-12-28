@@ -5,6 +5,7 @@
 const ES_JUEGO = /^https:\/\/(www\.|html5\.)?haxball\.com\/[^?#]*\/game-min\.js(\?|$)/;
 
 // [nombre, qué hace (para Ajustes), función que recibe el texto y devuelve el texto cambiado o null si no encontró el patrón]
+const { parche: recsSolas } = require("./recs_solas");
 const { capaSala, encontrarNombres, CAPA_BASE } = require("./capa_sala"), { estadioSala, ESTADIO_BASE } = require("./estadio");
 
 // cambia un pedazo que tiene que estar una sola vez (si está dos veces o ninguna, no se arriesga)
@@ -58,6 +59,7 @@ const PARCHES = [
   }],
   ["enlace", "El código de la sala en la que estás (el mismo del botón Link), para Recientes y para Discord", (js) =>
     unaVez(js, /(static [\w$]+\(a,b\)\{)(return""\+[\w$.]+\.location\.origin\+"\/play\?c="\+a\+)/, "$1window.__rvSala={c:\"\"+a,p:!!b};$2")],
+  ["recs", "Guarda solas las recs de los últimos partidos, aparte del botón Rec", (js) => recsSolas(js, encontrarNombres)],
   ["capa", "La capa de River en la cancha: último toque, halo, estela, minimapa y grosores", (js) => {
     const N = encontrarNombres(js);
     if (!N) return null;

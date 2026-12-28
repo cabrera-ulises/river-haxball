@@ -1,23 +1,26 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><title>Listo para la SS</title>
+<html lang="es"><head><meta charset="utf-8"><title>Captura para la firma</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src 'self'">
 <style>
 @font-face{font-family:"Barlow Condensed";font-weight:800;src:url("recursos/BarlowCondensed-800.ttf")}
 *{box-sizing:border-box}
-body{margin:0;height:100vh;padding:16px 18px;color:#f3f1ee;background:linear-gradient(180deg,#2c272f,#17151a);border:1px solid #4a444e;font:14.5px/1.4 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;-webkit-app-region:drag;user-select:none}
-h1{margin:0 0 8px;font:800 26px/1 "Barlow Condensed",sans-serif}
-ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:3px 14px}
-#nota{margin:8px 0 0;color:#ffd27a}#nota:empty{display:none}
-p.chico{margin:auto 0 0;color:#c2bdc4;font-size:13px}
-.pie{display:flex;align-items:center;gap:14px;margin-top:10px}
-kbd{padding:1px 6px;border-radius:5px;background:#3b3540;font:inherit;font-weight:600}
-button{-webkit-app-region:no-drag;margin-left:auto;min-height:38px;padding:0 16px;border:0;border-radius:9px;background:linear-gradient(180deg,#ff3b45,#c20d18);color:#fff;font:600 14.5px "Segoe UI",sans-serif;cursor:pointer;white-space:nowrap}
-button:hover{filter:brightness(1.1)}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+body{margin:0;height:100vh;padding:10px 12px;color:#f3f1ee;background:linear-gradient(180deg,#2c272f,#17151a);border:1px solid #4a444e;font:14px/1.35 "Segoe UI",system-ui,sans-serif;display:grid;align-content:center;gap:7px;-webkit-app-region:drag;user-select:none}
+.fila{display:flex;align-items:center;gap:8px}
+button{-webkit-app-region:no-drag;display:inline-flex;align-items:center;gap:9px;min-height:42px;padding:0 15px;border:0;border-radius:10px;background:linear-gradient(180deg,#46414b,#302c34);box-shadow:inset 0 1px 0 #ffffff2e;color:#fff;font:600 14.5px "Segoe UI",sans-serif;cursor:pointer;white-space:nowrap}
+#sacar{flex:1;justify-content:center;background:linear-gradient(180deg,#ee3a44,#b20d18);font:800 21px "Barlow Condensed",sans-serif}
+button:hover{filter:brightness(1.12)}button:focus-visible{outline:3px solid #fff;outline-offset:2px}button:disabled{opacity:.6;cursor:default}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+p{margin:0;color:#d8d2d6;font-size:13px;min-height:35px}p.ojo{color:#ffd27a}p.bien{color:#8fe3a8}
+[hidden]{display:none!important}
 </style></head><body>
-<h1>Sacá la captura</h1>
-<ul><li>Tu perfil de Discord</li><li>Tu nick en la sala</li><li>El nombre de la sala</li><li>La hora y la fecha</li></ul>
+<div class="fila"><button id="sacar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg><span>Sacar la captura</span></button><button id="carpeta" hidden>Ver la foto</button><button id="volver">Volver</button></div>
 <p id="nota" role="status"></p>
-<p class="chico">Fijate que se vean las cuatro cosas. Este cartel no sale en la captura.</p>
-<div class="pie"><span><kbd>Impr Pant</kbd></span><button id="volver">Volver a como estaba</button></div>
-<script>document.getElementById("volver").onclick=()=>guia.volver();guia.alNota((t)=>{document.getElementById("nota").textContent=t;});</script>
+<script>
+const $=(i)=>document.getElementById(i),SIEMPRE="Que se vean tu perfil de Discord, tu nick, el nombre de la sala y la hora. Esta barra no sale en la foto.";
+const decir=(t,c)=>{$("nota").textContent=t||SIEMPRE;$("nota").className=c||""};decir();
+$("volver").onclick=()=>guia.volver();$("carpeta").onclick=()=>guia.carpeta();guia.alNota((t)=>decir(t,t?"ojo":""));
+$("sacar").onclick=async()=>{$("sacar").disabled=true;const r=await guia.sacar().catch(()=>null);$("sacar").disabled=false;
+  if(r?.ok){decir("Lista: está copiada (pegala con Ctrl+V) y guardada en Documentos\\River Haxball\\SS.","bien");$("carpeta").hidden=false;$("sacar").querySelector("span").textContent="Sacar otra"}
+  else decir("No pude sacarla. Usá la tecla Impr Pant.","ojo")};
+</script>
 </body></html>
