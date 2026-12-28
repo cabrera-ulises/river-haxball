@@ -387,7 +387,18 @@ ipcMain.on("fuentes-river", (e) => {
   }
   e.returnValue = fuentesRiver;
 });
-ipcMain.handle("guardar-ajustes", (e, cambios) => {
+// lo último que cambiaste en Ajustes se puede volver atrás (Ctrl+Z o «Deshacer»). Lo que se arrastra cuenta como un solo cambio.
+const SIN_DESHACER = new Set(["perfiles", "perfilActivo", "discordCuenta", "salasRecientes", "salasFavoritas", "favoritasLista", "carpetaBot", "silenciados"]);
+let cambiosHechos = [];
+function anotarCambio(cambios) {
+  const claves = Object.keys(cambios || {}).filter((k) => !SIN_DESHACER.has(k) && JSON.stringify(ajustes[k]) !== JSON.stringify(cambios[k])); if (!claves.length) return;
+  const u = cambiosHechos.at(-1), junto = claves.join();
+  if (u && u.junto === junto && Date.now() - u.cuando < 1200) { u.cuando = Date.now(); return; }
+  cambiosHechos.push({ junto, cuando: Date.now(), antes: Object.fromEntries(claves.map((k) => [k, ajustes[k] === undefined ? null : structuredClone(ajustes[k])])) }); cambiosHechos = cambiosHechos.slice(-30);
+}
+ipcMain.handle("deshacer-ajuste", () => cambiosHechos.pop()?.antes || null);
+ipcMain.handle("guardar-ajustes", (e, cambios, deshaciendo) => {
+  if (!esDelJuego(e) && !deshaciendo) anotarCambio(cambios);
   Object.assign(ajustes, cambios);
   guardarAjustes();
   if (["discordPresencia", "discordAppId", "discordMostrarSala", "discordUnirse"].some((k) => k in cambios)) configurarDiscord();
@@ -862,7 +873,7 @@ function revisarAvisos() {
   const ahora = Date.now();
   for (const p of proximos) {
     const faltan = (p.ts * 1000 - ahora) / 60000;
-    for (const min of [30, 5]) {
+    for (const min of p.tipo === "ofi" ? [30, 15, 5] : [30, 5]) {
       const clave = `${p.ts}|${p.rival}|${min}`;
       // se avisa sólo si se llega a tiempo (no un aviso de «en 30 minutos» cuando faltan 10)
       if (faltan <= min && faltan > min - 4 && !avisados.has(clave)) {
@@ -872,6 +883,15 @@ function revisarAvisos() {
     }
   }
 }
+// 15 minutos antes de un ofi: qué te falta para estar listo
+function loQueFalta() {
+  const falta = [];
+  if (!partido.enSala) falta.push("entrar a la sala");
+  if (!(ajustes.perfiles || []).some((x) => x.id === ajustes.perfilActivo)) falta.push("elegir tu perfil");
+  if (!ajustes.discordCuenta) falta.push("vincular tu Discord para la SS");
+  if (ajustes.recSola === false) falta.push("prender las recs que se guardan solas");
+  return falta.length ? `Te falta ${falta.length > 1 ? falta.slice(0, -1).join(", ") + " y " + falta.at(-1) : falta[0]}.` : "Tenés todo listo. Sacá la SS escribiendo !ss en la sala.";
+}
 function avisarPartido(p, min) {
   if (process.env.RIVERHAX_DEBUG) console.log("[aviso]", min, p.rival);
   if (min === 5 && ventana && !ventana.isFocused()) ventana.flashFrame(true);  // el ícono titila hasta que vuelvas
@@ -879,7 +899,7 @@ function avisarPartido(p, min) {
   const tipo = p.liga || (p.tipo === "ofi" ? "Oficial" : "Amistoso");
   const n = new Notification({
     title: `En ${min} minutos: River vs ${p.rival || "rival a confirmar"}`,
-    body: `${tipo}${p.modo ? " · " + p.modo : ""}. ${min === 5 ? "Entrá a la sala." : "Andá preparándote."}`,
+    body: min === 15 ? loQueFalta() : `${tipo}${p.modo ? " · " + p.modo : ""}. ${min === 5 ? "Entrá a la sala." : "Andá preparándote."}`,
     icon: RECURSO("icono.png"),
   });
   n.on("click", () => { mostrarVentana(); setTimeout(() => interfaz?.webContents.send("abrir-panel", "jugar"), 800); });

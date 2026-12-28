@@ -704,7 +704,7 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
       </div>
       <div class="cats-cuerpo" id="catsCuerpo">
       <div class="buscar-aj"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
-        <input type="search" id="buscarAj" placeholder="Buscar en Ajustes" aria-label="Buscar en Ajustes" autocomplete="off" spellcheck="false"><kbd>Ctrl F</kbd></div>
+        <input type="search" id="buscarAj" placeholder="Buscar en Ajustes" aria-label="Buscar en Ajustes" autocomplete="off" spellcheck="false"><kbd>Ctrl F</kbd><button type="button" class="btn" id="ajDeshacer" title="Vuelve atrás lo último que cambiaste (Ctrl+Z)">Deshacer</button></div>
       <p class="nota" id="buscarAjNota" role="status" hidden></p>
       <div class="cat activa" data-cat="general" data-sub="Tema, avisos y la app.">
         <h3>Tema</h3>
@@ -1295,6 +1295,14 @@ function pintarCapa() {
 }
 
 const guardar = async (cambios) => { aj = await river.guardarAjustes(cambios); pintarAjustes(); };
+// deshacer lo último de Ajustes: el botón o Ctrl+Z (mientras no estés escribiendo)
+async function deshacerAjuste() {
+  const antes = await river.deshacerAjuste().catch(() => null);
+  if (!antes) return avisar("No hay nada para deshacer.");
+  aj = await river.guardarAjustes(antes, true); pintarAjustes(); avisar("Listo, volvió a como estaba.");
+}
+$("ajDeshacer").onclick = deshacerAjuste;
+addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z" && abierta === "ajustes" && !e.target.matches?.('input:not([type=checkbox]):not([type=range]),textarea')) { e.preventDefault(); deshacerAjuste(); } });
 const CALIDADES = {  // como la «calidad gráfica» de otros clientes: Media saca la pirotecnia, Baja todos los efectos
   alta: { fuegosBienvenida: true, festejoGol: true, pirotecnia: true },
   media: { fuegosBienvenida: false, festejoGol: true, pirotecnia: false },

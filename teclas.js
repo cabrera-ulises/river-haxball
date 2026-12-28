@@ -14,6 +14,7 @@
     ["ping", "", "Mandar mi ping al chat", "Ping, máximo, FPS y paquetes perdidos. También con doble clic en el gráfico."],
     ["menu", "", "Menú de la sala", "Además de Esc."],
     ["salir", "", "Salir de la sala", ""],
+    ["rapido", "F2", "Ajustes rápidos", "Extrapolación, volumen, avatar y lo de la cancha, sin salir del partido."],
     ["ajustes", "", "Abrir Ajustes", ""],
   ];
   const DEFECTO = Object.fromEntries(ACCIONES.map(([id, t]) => [id, t]));
@@ -32,8 +33,9 @@
     .map((m) => ({ tecla: valida(m.tecla) ? m.tecla : "", texto: String(m.texto ?? "").replace(/[\r\n]+/g, " ").slice(0, 140) }));
   // tecla → qué hace. Las acciones ganan; un macro sin tecla o sin texto no entra
   function mapa(teclas, macros) {
-    const m = {};
-    for (const [id, t] of Object.entries(limpiarTeclas(teclas))) if (t) m[t] = { a: id };
+    const m = {}, tuyas = new Set(limpiarMacros(macros).filter((x) => x.texto.trim()).map((x) => x.tecla));
+    // una tecla de fábrica (que no elegiste vos) no le gana a un macro tuyo: así una función nueva no te lo pisa
+    for (const [id, t] of Object.entries(limpiarTeclas(teclas))) if (t && !(tuyas.has(t) && !Object.hasOwn(teclas || {}, id))) m[t] = { a: id };
     for (const { tecla, texto } of limpiarMacros(macros)) if (tecla && texto.trim() && !m[tecla]) m[tecla] = { m: texto.trim() };
     return m;
   }

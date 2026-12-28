@@ -197,7 +197,7 @@ async function colorDeEscudo(x) {
     const p = datos?.proximo, va = datos?.enSala || (p?.tipo === "ofi" && p.ts * 1000 - Date.now() < 24 * 3600 * 1000);
     $("nListo").hidden = !va; if (!va) return;
     const yo = (aj?.perfiles || []).find((x) => x.id === aj.perfilActivo);
-    $("nListoItems").innerHTML = [[yo, yo ? `Jugás como <b>${esc(yo.nombre)}</b>` : "Elegí tu perfil"], [aj?.discordCuenta, aj?.discordCuenta ? "Discord vinculado" : "Vinculá tu Discord en Perfiles"], [datos.enSala, datos.enSala ? "Estás en la sala" : "Entrá a la sala para la SS"]]
+    $("nListoItems").innerHTML = [[yo, yo ? `Jugás como <b>${esc(yo.nombre)}</b>` : "Elegí tu perfil"], [aj?.discordCuenta, aj?.discordCuenta ? "Discord vinculado" : "Vinculá tu Discord en Perfiles"], [aj?.recSola !== false, aj?.recSola !== false ? "La rec se guarda sola" : "Prendé las recs solas en Ajustes"], [datos.enSala, datos.enSala ? "Estás en la sala" : "Entrá a la sala para la SS"]]
       .map(([si, t]) => `<li>${si ? tilde : falta}<span>${t}</span></li>`).join("");
   }
 

@@ -869,6 +869,14 @@ html.rv-auto [data-hook=popups]{opacity:0!important}
   background:transparent!important;color:var(--rv-gris)!important;box-shadow:none!important;min-width:0!important}
 .rv-barra-sala button:hover,.rv-barra-sala button.on{background:var(--rv-tarjeta2)!important;color:var(--rv-blanco)!important}
 .rv-barra-sala button.grabando{color:#ff5a63!important}
+.rv-rapido{position:fixed;right:16px;top:60px;z-index:60;width:300px;padding:14px 16px 16px;border-radius:16px;color:#f3f1ee;background:linear-gradient(180deg,#2c272ff5,#17141af5);box-shadow:inset 0 1px 0 #ffffff29,0 24px 50px #000b;font:600 14.5px "Segoe UI",system-ui,sans-serif;display:grid;gap:12px;user-select:none}
+.rv-rapido header,.rv-rapido label{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.rv-rapido header b{font:800 22px/1 var(--rv-titulo)}.rv-rapido output{color:#c9c3cb;font-variant-numeric:tabular-nums}
+.rv-rapido input[type=range]{width:100%;margin:0;accent-color:#e30613}
+.rv-rapido button{min-height:36px;padding:0 12px!important;margin:0!important;border:0!important;border-radius:9px!important;color:#fff!important;background:linear-gradient(180deg,#46414b,#302c34)!important;box-shadow:inset 0 1px 0 #ffffff2e;font:600 13.5px "Segoe UI",sans-serif!important;cursor:pointer}
+.rv-rapido button:hover{filter:brightness(1.15)}.rv-rapido :focus-visible{outline:2px solid #fff;outline-offset:2px}.rv-rapido button[aria-pressed=true]{background:linear-gradient(180deg,#ee3a44,#b20d18)!important}
+.rv-rapido [data-cerrar]{width:34px;padding:0!important;border-radius:50%!important;font-size:19px!important}
+.rv-rapido .rv-si{display:grid;grid-template-columns:1fr 1fr;gap:7px}.rv-rapido .rv-av{display:flex;gap:8px;align-items:center;margin:0}.rv-rapido .rv-av label{flex:1}
+.rv-rapido .rv-av input{width:74px;height:36px;padding:0 10px;border:0;border-radius:9px;background:#0d0b0e;color:#fff;font:600 16px "Segoe UI",sans-serif;text-align:center;user-select:text}.rv-rapido footer button{width:100%}
 .rv-barra-sala svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .rv-barra-sala button::after{content:attr(data-t);position:absolute;top:40px;right:0;white-space:nowrap;padding:4px 8px;border-radius:6px;
   background:#0b0b0b;color:#f4f4f5;font:600 12px var(--rv-letra);opacity:0;pointer-events:none;transition:opacity .12s}
@@ -1617,6 +1625,7 @@ const ICONOS_BARRA = {
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   rec: '<circle cx="12" cy="12" r="6"/>',
   clip: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>',
+  rapido: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   entrenar: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v4l3.5 2.5M12 7.5 8.5 10l1.3 4h4.4l1.3-4"/>',
   perfiles: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0115 0"/>',
   ajustes: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',
@@ -1631,6 +1640,7 @@ function barraSala() {
       ["menu", "Menú de la sala (Esc)", () => document.querySelector('.game-view [data-hook="menu"]')?.click()],
       ["rec", "Grabar la rec", () => document.querySelector('.room-view [data-hook="rec-btn"]')?.click()],
       ["clip", "Clip de los últimos 30 s", () => ipcRenderer.send("atajo", "clip")],
+      ["rapido", "Ajustes rápidos", () => ajustesRapidos()],
       ["entrenar", "Entrenar contra la IA", () => ipcRenderer.invoke("entrenar").catch(() => {})],
       ["perfiles", "Perfiles", () => ipcRenderer.send("abrir-panel-juego", "perfiles")],
       ["ajustes", "Ajustes", () => ipcRenderer.send("abrir-panel-juego", "ajustes")],
@@ -2351,7 +2361,7 @@ window.addEventListener("keydown", (e) => {
   const tecla = (e.altKey ? "Alt+" : "") + e.code, mapa = ajustes.mapaTeclas || { F9: { a: "clip" }, F11: { a: "completa" } };
   let que = mapa[tecla];
   const t = e.target, escribe = !!t && (t.isContentEditable || (t.matches?.("input,textarea,select") && !/^(checkbox|radio|range|button)$/.test(t.type)));
-  if (escribe && !(/^F\d/.test(tecla) && (que?.a === "clip" || que?.a === "completa"))) return;
+  if (escribe && !(/^F\d/.test(tecla) && ["clip", "completa", "rapido"].includes(que?.a))) return;
   const enJuego = !!document.querySelector(".game-view");
   // si la pausa está en otra tecla, la P de Haxball no pausa más
   if (!que) { if (tecla !== "KeyP" || !enJuego || teclaDeHaxball("KeyP")) return; que = { a: "" }; }
@@ -2375,18 +2385,19 @@ const HACER = {
   pausar: () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "p", code: "KeyP", keyCode: 80, which: 80, bubbles: true, cancelable: true })),
   chat: () => document.querySelector('.game-view [class*="chatbox"] [data-hook="input"]')?.focus({ preventScroll: true }),
   mudo: () => tocar("sound-btn"), subir: () => cambiarVolumen(0.1), bajar: () => cambiarVolumen(-0.1), menu: () => tocar("menu"),
+  rapido: () => ajustesRapidos(),
   minimapa: () => { const capa = { ...(ajustes.capa || {}), mini: !ajustes.capa?.mini }; ajustes.capa = capa; ponerCapa(); guardarAjuste({ capa }); },
   ping: () => mandarPing(document.querySelector(".stats-view")),
   salir: () => { if (!document.querySelector('.room-view [data-hook="leave-btn"]')) tocar("menu"); setTimeout(() => tocar("leave-btn"), 60); },
 };
 // El volumen se cambia moviendo la barrita del parlante de Haxball (así lo guarda y lo aplica él). Como está escondida hasta
 // que le pasás el mouse, se le dice dónde está para ese clic.
-function cambiarVolumen(paso) {
+function cambiarVolumen(paso, justo = null) {
   webFrame.executeJavaScript(`(() => {
     const barra = document.querySelector('.game-view [data-hook="sound-slider"]'), fondo = document.querySelector('.game-view [data-hook="sound-bar-bg"]');
     if (!barra || !fondo) return null;
     const n = parseFloat(localStorage.getItem("sound_volume")), mudo = localStorage.getItem("sound_main") === "0", v = Number.isFinite(n) ? n : 1;
-    const nuevo = Math.round(Math.min(1, Math.max(0, (mudo ? 0 : v) + ${Number(paso)})) * 20) / 20;
+    const nuevo = Math.round(Math.min(1, Math.max(0, ${justo === null ? `(mudo ? 0 : v) + ${Number(paso)}` : Number(justo)})) * 20) / 20;
     fondo.getBoundingClientRect = () => ({ top: 0, height: 1000 });
     try { for (const [d, t] of [[barra, "mousedown"], [document, "mouseup"]]) d.dispatchEvent(new MouseEvent(t, { clientY: Math.round((1 - nuevo) * 1000), bubbles: t === "mouseup", cancelable: true })); }
     finally { delete fondo.getBoundingClientRect; }
@@ -2394,6 +2405,38 @@ function cambiarVolumen(paso) {
   })()`).then((v) => { if (typeof v === "number") verVolumen(v); }).catch(() => {});
 }
 let volumenEsconder = 0;
+// ---------- ajustes rápidos: una tecla y cambiás lo de siempre sin salir del partido ----------
+const RAPIDOS = [["mini", "Minimapa"], ["halo", "Halo en tu jugador"], ["estela", "Estela de la pelota"], ["toque", "Último toque"], ["falseo", "Avisar falseo"], ["repeticionGol", "Repetición del gol"]];
+function ajustesRapidos() {
+  let p = document.querySelector(".rv-rapido");
+  if (p) { p.remove(); return void canchaDelJuego()?.focus?.(); }
+  if (!document.querySelector(".game-view")) return;
+  const num = (k, d) => { const n = parseFloat(localStorage.getItem(k)); return Number.isFinite(n) ? n : d; }, capa = () => ajustes.capa || {};
+  const prendido = (k) => (k === "repeticionGol" ? ajustes.repeticionGol !== false : k === "toque" ? !!capa().toque && capa().toque !== "no" : !!capa()[k]);
+  p = document.createElement("section"); p.className = "rv-rapido"; p.setAttribute("aria-label", "Ajustes rápidos");
+  p.innerHTML = `<header><b>Ajustes rápidos</b><button type="button" data-cerrar aria-label="Cerrar">×</button></header>
+    <label>Extrapolación<output></output><input type="range" data-r="ext" min="-200" max="400" step="5" value="${num("extrapolation", 0)}"></label>
+    <label>Volumen<output></output><input type="range" data-r="vol" min="0" max="100" step="5" value="${localStorage.getItem("sound_main") === "0" ? 0 : Math.round(num("sound_volume", 1) * 100)}"></label>
+    <form class="rv-av"><label>Avatar<input maxlength="2" autocomplete="off" spellcheck="false"></label><button type="submit">Poner</button></form>
+    <div class="rv-si">${RAPIDOS.map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${prendido(k)}">${t}</button>`).join("")}</div>
+    <footer><button type="button" data-todo>Todos los ajustes</button></footer>`;
+  const ver = (i) => { i.previousElementSibling.textContent = i.dataset.r === "ext" ? `${i.value} ms` : i.value === "0" ? "Sin sonido" : `${i.value}%`; };
+  p.querySelectorAll("[data-r]").forEach((i) => { ver(i); i.addEventListener("input", () => ver(i));
+    i.addEventListener("change", () => (i.dataset.r === "ext" ? mandarAlChat(`/extrapolation ${Number(i.value)}`) : cambiarVolumen(0, Number(i.value) / 100))); });
+  const av = p.querySelector(".rv-av input"); try { av.value = JSON.parse(localStorage.getItem("avatar") || '""') || ""; } catch { av.value = localStorage.getItem("avatar") || ""; }
+  p.querySelector("form").addEventListener("submit", (e) => { e.preventDefault(); const v = av.value.trim(); mandarAlChat(v ? `/avatar ${v}` : "/clear_avatar"); });
+  p.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if ("cerrar" in b.dataset) return ajustesRapidos();
+    if ("todo" in b.dataset) { ajustesRapidos(); return ipcRenderer.send("abrir-panel-juego", "ajustes"); }
+    const k = b.dataset.k; if (!k) return;
+    const si = !prendido(k), cambio = k === "repeticionGol" ? { repeticionGol: si } : { capa: { ...capa(), [k]: k === "toque" ? (si ? "aro" : "no") : si } };
+    Object.assign(ajustes, cambio); ponerCapa(); guardarAjuste(cambio); b.setAttribute("aria-pressed", String(si));
+  });
+  // lo que se escribe acá no le llega al juego; Esc cierra
+  for (const t of ["keydown", "keyup", "keypress"]) p.addEventListener(t, (e) => { e.stopPropagation(); if (t === "keydown" && e.key === "Escape") { e.preventDefault(); ajustesRapidos(); } });
+  document.body.append(p); p.querySelector("[data-r]").focus({ preventScroll: true });
+}
 function verVolumen(v) {
   let c = document.querySelector(".rv-volumen");
   if (!c) { c = document.createElement("div"); c.className = "rv-volumen"; c.setAttribute("role", "status"); c.innerHTML = "<span></span><i><b></b></i>"; avisosJuego().prepend(c); }

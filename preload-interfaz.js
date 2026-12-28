@@ -3,7 +3,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("river", {
   ajustes: () => ipcRenderer.invoke("ajustes"),
-  guardarAjustes: (cambios) => ipcRenderer.invoke("guardar-ajustes", cambios),
+  guardarAjustes: (cambios, deshaciendo) => ipcRenderer.invoke("guardar-ajustes", cambios, deshaciendo === true),
   mapas: (accion, archivo, dato) => ipcRenderer.invoke("mapas", accion, archivo, dato),
   esperandoTecla: (si) => ipcRenderer.send("esperando-tecla", !!si),
   ajustesFabrica: () => ipcRenderer.invoke("ajustes-fabrica"),
@@ -47,6 +47,7 @@ contextBridge.exposeInMainWorld("river", {
   recsSolas: () => ipcRenderer.invoke("recs-solas"),
   recSola: (que, nombre, tipo) => ipcRenderer.invoke("rec-sola-hacer", que, nombre, tipo),
   alRecsSolas: (fn) => ipcRenderer.on("recs-solas", () => fn()),
+  deshacerAjuste: () => ipcRenderer.invoke("deshacer-ajuste"),
   verPartido: (id) => ipcRenderer.invoke("ver-partido", id),
   escudos: (accion, dato) => ipcRenderer.invoke("escudos", accion, dato),
   alEscudos: (fn) => ipcRenderer.on("escudos", () => fn()),
