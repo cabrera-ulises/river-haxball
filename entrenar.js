@@ -193,6 +193,7 @@ function registrar(opciones) {
     }
     return entrenador.leerEstado();
   });
+  ipcMain.handle("entrenar-usar-ext", (e, n) => (deLaVista(e) && Number.isInteger(n) && n >= 0 && n <= 1000 ? ctx.usarExtrapolation(n) : null));
   ipcMain.on("entrenar-atajo", (e, tecla) => { if (deLaVista(e) && tecla === "F11") ctx.atajo?.("F11"); });
 }
 

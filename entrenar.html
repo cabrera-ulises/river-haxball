@@ -134,6 +134,19 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
 .btn:hover{filter:brightness(1.13)}.btn:active{transform:translateY(1px) scale(.98)}
 .chips button{border:0;border-radius:999px;padding:8px 15px;background:var(--e-boton);box-shadow:var(--e-som);color:var(--blanco);font:600 14.5px "Segoe UI",system-ui,sans-serif;letter-spacing:0}
 .chips button[aria-pressed="true"]{background:var(--e-rojo);box-shadow:var(--e-somr)}
+.modos{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.modos{grid-template-columns:1fr}}
+.modos button,.ej{display:grid;gap:3px;text-align:left;padding:13px 16px;border-radius:14px;background:var(--e-boton);box-shadow:var(--e-som);transition:transform .14s,filter .14s}
+.modos button:hover,.ej:hover{filter:brightness(1.13)}.modos button:active,.ej:active{transform:translateY(1px)}
+.modos b,.ej b{font-size:16px}.modos span,.ej span{color:var(--gris);font-size:13px;line-height:1.35}
+.tit-partido{margin:4px 0 -4px;font-size:17px}
+.menu .cuerpo>.modos,.menu .cuerpo>.tit-partido,.menu .cuerpo>.ejs,.menu .cuerpo>.tabla-ext,.menu .cuerpo>p{grid-column:1/-1}
+.ejs{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.ejs{grid-template-columns:1fr}}
+.ej{grid-template-columns:1fr auto;align-items:start}.ej span{grid-column:1/-1}.ej i{font-style:normal;font-size:13px;color:var(--gris)}.ej.hecho i{color:#8ff0b0}
+.panel-rutina{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:4;width:min(600px,calc(100vw - 28px));padding:12px 18px;border-radius:16px;background:linear-gradient(180deg,#58202ff2,#2d111af2);box-shadow:var(--e-som);display:grid;grid-template-columns:1fr auto auto;gap:2px 20px;align-items:center}
+.panel-rutina>b{grid-area:1/1;font-size:18px}.panel-rutina p{margin:0;grid-area:2/1;color:var(--gris);font-size:13.5px;line-height:1.35}
+.panel-rutina .num{grid-row:1/3;grid-column:2;text-align:center;min-width:74px}.panel-rutina .num~.num{grid-column:3}.panel-rutina .num strong{display:block;font:700 32px/1 var(--f-cancha)}.panel-rutina .num small{color:var(--gris);font-size:12px}
+.panel-rutina.suma .num strong{animation:cuenta .28s cubic-bezier(.2,.8,.2,1)}@media(prefers-reduced-motion:reduce){.panel-rutina.suma .num strong{animation:none}}
+.tabla-ext{width:100%;border-collapse:collapse;font-size:15px}.tabla-ext td,.tabla-ext th{padding:8px 10px;text-align:left}.tabla-ext tr.gana td{background:rgba(227,6,19,.28);font-weight:700}.tabla-ext td:first-child{border-radius:9px 0 0 9px}.tabla-ext td:last-child{border-radius:0 9px 9px 0}
 .marcador .eq{background:linear-gradient(180deg,#58202f,#2d111a)}.marcador .gol.r{background:var(--e-rojo)}
 </style>
 </head>
@@ -153,6 +166,7 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
   <span class="x" data-k="16">PATEAR</span>
 </div>
 <canvas class="mini" id="mini" width="400" height="220" hidden></canvas>
+<div class="panel-rutina" id="panelRutina" hidden role="status"><b id="ruNombre"></b><div class="num"><strong id="ruN">0</strong><small id="ruU"></small></div><div class="num"><strong id="ruT">0:00</strong><small id="ruR"></small></div><p id="ruQue"></p></div>
 <div class="cuenta t" id="cuenta" hidden role="status"><b></b><span></span></div>
 <div class="festejo t" id="festejo"><b>GOL</b><span id="autor"></span></div>
 
@@ -163,6 +177,9 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
     <header><h1 class="t" id="titMenu">Entrenar contra la IA</h1>
       <p id="subMenu">Un partido en tu PC, sin internet, contra la IA de River. Vos jugás de rojo; tus compañeros y los rivales son IA.</p></header>
     <div class="cuerpo" id="cuerpoMenu">
+      <div class="modos" id="modos"><button type="button" id="irRutina"><b>Rutina de 30 minutos</b><span>Los ejercicios que más hacen mejorar, con reloj y contados solos.</span></button>
+        <button type="button" id="irExt"><b>Encontrá tu extrapolation</b><span>Cinco pruebas cortas a ciegas: te dice con cuál jugaste mejor.</span></button></div>
+      <h2 class="tit-partido">Partido contra la IA</h2>
       <div class="fila"><label>Mapa</label><div class="chips" id="chMapa"></div></div>
       <div class="fila"><label>Tu equipo</label><div class="chips" id="chTuyos"></div></div>
       <div class="fila"><label>Rivales</label><div class="chips" id="chRivales"></div></div>
@@ -211,6 +228,7 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
 <script src="ia/jugador_ia.js"></script>
 <script src="ia/consejos_ia.js"></script>
 <script src="ia/estilo.js"></script>
+<script src="rutina.js"></script>
 <script>
 "use strict";
 const puente = window.entrenador;
@@ -310,9 +328,10 @@ if (puente && puente.preferencias) puente.preferencias().then((p) => {
   if (!p) return;
   ponerTeclas(p.teclas);
   if (p.sonido) sonidoHx = p.sonido;
+  if (p.extrapolacion > 0) prefExt = p.extrapolacion;
 }).catch(() => {});
 pintarExt();
-let apretadas = 0;
+let apretadas = 0, prefExt = 0;  // la extrapolation que tenés en Haxball
 // ---------- cliente simulado: lo mismo que hace Haxball cuando jugás en una sala ----------
 // La sala de acá es el host. Vos sos un cliente con el ping simulado:
 //  - tus teclas le llegan al host medio ping después,
@@ -635,7 +654,7 @@ function terminarJugada(como, este = turno) {
     [res, quien, nivel, fila(boton("Volver", false, salir), boton("Jugar un partido", false, () => { jug = null; volverAlMenu(); }), boton("Otra vez", true, () => empezar(jug)))]);
 }
 async function empezar(jugada) {
-  jug = jugada?.jugadores ? jugada : null; turno++; cuadrosJugada = 0; $("cuenta").hidden = true;
+  jug = jugada?.jugadores ? jugada : null; if (!jugada?.ejercicio) ejer = null; turno++; cuadrosJugada = 0; $("cuenta").hidden = true;
   cuadrosEstilo = []; vistaClave = null;
   $("velo").hidden = true; terminado = false; pausa = false; estela.length = 0; ultimoToque = 0;
   try {
@@ -644,8 +663,8 @@ async function empezar(jugada) {
     cerrarSala();
     const api = apiHaxball();
     const nivel = op.nivel;
-    const mapa = (recursos.canchas && recursos.canchas[op.mapa]) || null;
-    const propio = String(op.mapa).startsWith("mio:") ? await puente.mapas(op.mapa.slice(4)) : null;
+    const mapa = (recursos.canchas && recursos.canchas[ejer ? "x3_bazinga" : op.mapa]) || null;
+    const propio = !ejer && String(op.mapa).startsWith("mio:") ? await puente.mapas(op.mapa.slice(4)) : null;
     const estadio = api.Utils.parseStadium(jug ? jug.estadio : propio || (mapa ? mapa.texto : recursos.cancha));
     const lienzo = $("lienzo");
     lienzo.width = innerWidth * (devicePixelRatio || 1); lienzo.height = innerHeight * (devicePixelRatio || 1);
@@ -656,12 +675,13 @@ async function empezar(jugada) {
         if (!sala || !sala.gameState) return;
         alCuadroHost();
         if (jug && !terminado && ++cuadrosJugada === LARGO_JUGADA) { const t = turno; setTimeout(() => terminarJugada("tiempo", t)); }
+        if (ejer && !pausa) return pasoRutina();
         const c = cuadroIA();
         if (c) for (const [pid, ia] of ias) sala.playerInput(ia.decidir(c, pid), pid);
         // para comparar el partido con cómo juega River (la vara de la IA que analiza recs)
         if (c && c.s === 1 && (++tickEstilo & 1) === 0 && cuadrosEstilo.length < 30000) cuadrosEstilo.push(c);
       },
-      onPlayerBallKick: (id) => { conPing(() => { ultimoToque = id; sonar("kick"); }); },
+      onPlayerBallKick: (id) => { if (ejer && id === YO) ejer.patea = true; conPing(() => { ultimoToque = id; sonar("kick"); }); },
       onCollisionDiscVsDisc: (d1, p1, d2, p2) => {
         if (d1 === 0 && p2 >= 0) ultimoToque = p2; else if (d2 === 0 && p1 >= 0) ultimoToque = p1;
         // pelota contra un palo (disco de la cancha, no un jugador) y fuerte: «clank»
@@ -674,7 +694,7 @@ async function empezar(jugada) {
           }
         }
       },
-      onTeamGoal: (...a) => { const quien = ultimoToque; conPing(() => { try { dib?.onTeamGoal?.(...a); } catch {} festejo(a[0], quien); sonar("goal"); sonar("crowd", 0.8); });
+      onTeamGoal: (...a) => { if (ejer) return; const quien = ultimoToque; conPing(() => { try { dib?.onTeamGoal?.(...a); } catch {} festejo(a[0], quien); sonar("goal"); sonar("crowd", 0.8); });
         if (jug) { const t = turno, como = (a[0]?.id ?? a[0]) === 1 ? "gol" : "encontra"; setTimeout(() => terminarJugada(como, t), 1500); } },
       onGameStart: (...a) => { try { dib?.onGameStart?.(...a); } catch {} },
       onTimeIsUp: (...a) => { try { dib?.onTimeIsUp?.(...a); } catch {} },
@@ -682,7 +702,7 @@ async function empezar(jugada) {
       render: () => { try { dib?.render(); } catch {} extras(); },
     }, { controlledPlayerId: YO, requestAnimationFrame: requestAnimationFrame.bind(window), cancelAnimationFrame: cancelAnimationFrame.bind(window) });
     sala.setCurrentStadium(estadio, 0);
-    sala.setScoreLimit(0, 0); sala.setTimeLimit(jug ? 0 : op.minutos, 0);
+    sala.setScoreLimit(0, 0); sala.setTimeLimit(jug || ejer ? 0 : op.minutos, 0);
     const perfil = recursos.perfil || {};
     // los puestos: vos ocupás el que elegiste y las IA el resto de la formación
     const campo = JugadorIA.campoDe(estadio), puestos = new Map();
@@ -705,6 +725,8 @@ async function empezar(jugada) {
         if (x.id !== YO) ias.set(x.id, JugadorIA.crearCerebro({ nivel, campo, puestos, ordenes: x.eq === 1 ? ordenes : {},
           params: paramsConConsejos(JugadorIA.paramsPara(recursos.cerebro, Math.min(7, n)) || JugadorIA.PARAMS_BASE, x.eq) }));
       }
+    } else if (ejer) {
+      sumar(YO, 1, perfil.nombre || "Vos", perfil.avatar || "", null, false);
     } else {
     const libres = formTuya.map((q, i) => i).filter((i) => i !== op.puesto);
     sumar(YO, 1, perfil.nombre || "Vos", perfil.avatar || "", formTuya[op.puesto], false);
@@ -717,10 +739,11 @@ async function empezar(jugada) {
     dib.room = sala; dib.initialize(); dib.followPlayerId = YO;
     dib.extrapolation = op.ext || 0; ponerZoom();
     sala.startGame(0);
+    if (ejer) arrancarRutina(campo);
     if (jug) { ponerJugada(); pausa = true; sala.setSimulationSpeed(0); vista = sala.takeSnapshot(); cuentaAtras(turno); }
     cancha = true; jugando = true;
     $("nomRival").textContent = jug?.gol.rival || "IA";
-    $("marcador").hidden = false; $("reloj").hidden = false; aplicarAjustes();
+    $("marcador").hidden = $("reloj").hidden = !!ejer; $("panelRutina").hidden = !ejer; aplicarAjustes(); if (ejer) $("mini").hidden = true;
   } catch (err) { // que nunca quede la pantalla negra: se vuelve al menú con lo que pasó
     cerrarSala(); cancha = null; jugando = false;
     mostrarMenu("No pudo arrancar", "Pasó esto: " + String(err && err.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ""), menuInicial);
@@ -733,15 +756,121 @@ function filaExtrapolacion() {
   r.addEventListener("input", () => { op.ext = Number(r.value); guardar("ext2", op.ext); v.textContent = `${op.ext} ms`; pintarExt(); });
   return d;
 }
-function pausar() { pausa = true; apretadas = 0; pendientes = []; sala?.playerInput(0, YO); sala?.setSimulationSpeed(0);
+function pausar() { if (ejer) return pausarRutina(); pausa = true; apretadas = 0; pendientes = []; sala?.playerInput(0, YO); sala?.setSimulationSpeed(0);
   const charla = document.createElement("form"); charla.className = "fila"; charla.autocomplete = "off";
   charla.innerHTML = `<label>Decile a la IA</label><div style="display:flex;gap:8px"><input maxlength="160" placeholder="ej: pasala más, bajen a defender" style="flex:1;padding:9px 12px;border-radius:8px;border:1px solid var(--linea);background:var(--tarjeta2);color:var(--blanco);font:inherit"><button class="btn">Decir</button></div>`;
   charla.onsubmit = (e) => { e.preventDefault(); const i = charla.querySelector("input"); decirleALaIA(i.value); i.value = ""; };
   mostrarMenu("Pausa", "El partido está frenado. Podés cambiar la extrapolación o decirle a la IA qué tenía que hacer.", [charla, filaExtrapolacion(),
     fila(boton("Salir", false, salir), boton("Reiniciar", false, jug ? () => empezar(jug) : volverAlMenu), boton("Seguir", true, seguir))]); }
 function seguir() { historia = []; pendientes = []; pausa = false; sala?.setSimulationSpeed(1); $("velo").hidden = true; }
-function volverAlMenu() { jugando = false; cerrarSala(); mostrarMenu("Entrenar contra la IA", "Elegí y jugá otra.", menuInicial); }
+function volverAlMenu() { jugando = false; ejer = null; $("panelRutina").hidden = true; cerrarSala(); mostrarMenu("Entrenar contra la IA", "Elegí y jugá otra.", menuInicial); }
 function salir() { cerrarSala(); puente ? puente.salir() : window.close(); }
+
+// ---------- la rutina (rutina.js) y la prueba de extrapolation ----------
+let ejer = null, tanda1v1 = null;
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const hoy = () => new Date().toLocaleDateString("sv");
+const hechosHoy = () => { const h = leer("rutinaHoy", {}); return h.dia === hoy() ? h.hechos || {} : {}; };
+function anotarHecho(id, dato) { guardar("rutinaHoy", { dia: hoy(), hechos: { ...hechosHoy(), [id]: dato } }); }
+function abrirRutina() {
+  volverAlMenu();
+  const hechos = hechosHoy(), records = leer("rutinaRecord", {}), caja = document.createElement("div"); caja.className = "ejs";
+  for (const e of Rutina.EJERCICIOS) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "ej" + (hechos[e.id] ? " hecho" : "");
+    const t = document.createElement("b"), i = document.createElement("i"), s = document.createElement("span");
+    t.textContent = e.nombre; i.textContent = hechos[e.id] ? "Hecho" : e.min ? `${e.min} min` : "3 partidos";
+    s.textContent = `${e.que} ${e.para}${records[e.id] ? ` Tu mejor marca: ${records[e.id]}.` : ""}`;
+    b.append(t, i, s); b.onclick = () => hacer(e.id, false); caja.append(b);
+  }
+  const falta = Rutina.EJERCICIOS.find((e) => !hechos[e.id]);
+  mostrarMenu("Rutina", "Tocá uno para hacerlo suelto, o arrancá y van en orden. Tus mejores marcas quedan guardadas.",
+    [caja, fila(boton("Volver", false, volverAlMenu), boton(!falta ? "Hacerla de nuevo" : Object.keys(hechos).length ? "Seguir la rutina" : "Empezar la rutina", true, () => hacer((falta || Rutina.EJERCICIOS[0]).id, true)))]);
+}
+function hacer(id, enOrden) {
+  const e = Rutina.EJERCICIOS.find((x) => x.id === id);
+  if (id === "x1") { tanda1v1 = { enOrden, van: 0, gano: 0, antes: { mapa: op.mapa, tuyos: op.tuyos, rivales: op.rivales, minutos: op.minutos } };
+    Object.assign(op, { mapa: "x1x2_bazinga", tuyos: 1, rivales: 1, minutos: 3 }); pintarEquipos(); return empezar(); }
+  ejer = { ...e, enOrden, segundos: e.min * 60 }; return empezar({ ejercicio: true });
+}
+function seguirTanda(r, a) {
+  const t = tanda1v1; t.van++; if (r > a) t.gano++;
+  const res = document.createElement("p"); res.className = "resultado t"; res.innerHTML = `${r} - ${a}<small>Partido ${t.van} de 3</small>`;
+  const cortar = () => { Object.assign(op, t.antes); pintarEquipos(); tanda1v1 = null; };
+  if (t.van < 3) return mostrarMenu(r > a ? "¡Ganaste!" : r < a ? "Perdiste" : "Empate", "", [res, fila(boton("Cortar acá", false, () => { cortar(); abrirRutina(); }), boton("El que sigue", true, () => empezar()))]);
+  anotarHecho("x1", t.gano); marca("x1", t.gano); cortar();
+  mostrarMenu("Rutina completa", t.gano ? `Ganaste ${t.gano} de 3.` : "Hoy no se dio ninguno: mañana van tres más.", [res, fila(boton("Ver la rutina", true, abrirRutina))]);
+}
+// devuelve si es tu mejor marca
+function marca(id, n) { const m = leer("rutinaRecord", {}); if (!(n > (m[id] || 0))) return false; m[id] = n; guardar("rutinaRecord", m); return true; }
+function arrancarRutina(campo) {
+  const st = sala.state.stadium; ejer.campo = { x: Math.min(campo.arcoX, st.bgWidth || campo.arcoX), y: Math.min(campo.alto, st.bgHeight || campo.alto) };
+  ejer.cuenta = Rutina.contador(ejer.id, ejer.campo); ejer.ticks = 0; ejer.patea = false; ejer.seg = -1;
+  $("ruNombre").textContent = ejer.titulo || ejer.nombre; $("ruQue").textContent = ejer.que; $("ruU").textContent = ejer.unidad; $("ruR").textContent = ""; $("ruN").textContent = "0"; $("ruT").textContent = mmss(ejer.segundos);
+  acomodarPelota();
+}
+// la pelota y vos, donde empieza cada ejercicio; también si se fue al arco o quedó lejos en girar
+function acomodarPelota() {
+  const g = sala.gameState, b = g.physicsState.discs[0], y = sala.state.players.find((x) => x.id === YO)?.disc, C = ejer.campo; if (!b || !y) return;
+  const [bx, by, jx, jy] = { girar: [0, 0, -45, 0], pared: [0, -C.y * 0.35, 0, -C.y * 0.35 + 40], bunny: [0, -C.y + 22, 0, -C.y + 52],
+    esquina: [-C.x + 45, -C.y + 18, -C.x + 62, -C.y + 46], rifle: [-C.x * 0.5, -C.y + 40, -C.x * 0.5, -C.y + 72] }[ejer.id];
+  g.state = 1; b.pos.x = bx; b.pos.y = by; b.speed.x = b.speed.y = 0; y.pos.x = jx; y.pos.y = jy; y.speed.x = y.speed.y = 0; historia = [];
+}
+function pasoRutina() {
+  const g = sala.gameState, b = g.physicsState.discs[0], y = sala.state.players.find((x) => x.id === YO)?.disc; if (!b || !y || terminado) return;
+  if (g.state !== 1 || Math.abs(b.pos.x) > ejer.campo.x + 12) { acomodarPelota(); return; }
+  const r = ejer.cuenta.paso({ px: b.pos.x, py: b.pos.y, pvx: b.speed.x, pvy: b.speed.y, pr: b.radius, jx: y.pos.x, jy: y.pos.y, jr: y.radius, patea: ejer.patea }); ejer.patea = false;
+  if (ejer.id === "girar" && Math.hypot(b.pos.x, b.pos.y) > 160) acomodarPelota();
+  const s = Math.max(0, ejer.segundos - Math.floor(++ejer.ticks / 60));
+  if (r.sono) { const p = $("panelRutina"); $("ruN").textContent = r.n; $("ruR").textContent = r.mejor > 1 ? `mejor racha: ${r.mejor}` : ""; p.classList.remove("suma"); void p.offsetWidth; p.classList.add("suma"); }
+  if (s !== ejer.seg) { ejer.seg = s; $("ruT").textContent = mmss(s); }
+  if (!s) { const e = ejer, t = turno; terminado = true; setTimeout(() => { if (t === turno) terminarEjercicio(e, r); }); }
+}
+function terminarEjercicio(e, r) {
+  jugando = false; apretadas = 0; sala?.setSimulationSpeed(0); pausa = true;
+  if (e.alTerminar) return e.alTerminar(r);
+  anotarHecho(e.id, r.n); const nueva = marca(e.id, r.n), i = Rutina.EJERCICIOS.findIndex((x) => x.id === e.id), sig = Rutina.EJERCICIOS[i + 1];
+  const res = document.createElement("p"); res.className = "resultado t"; res.innerHTML = `${r.n}<small>${r.n === 1 ? e.una : e.unidad}${r.mejor > 1 ? `, racha más larga: ${r.mejor}` : ""}</small>`;
+  mostrarMenu(nueva && r.n ? "Tu mejor marca" : "Tiempo", e.nombre + ".", [res, fila(boton("Ver la rutina", false, abrirRutina), boton("Repetir", !sig || !e.enOrden, () => hacer(e.id, e.enOrden)), ...(sig && e.enOrden ? [boton("Sigue: " + sig.nombre, true, () => hacer(sig.id, true))] : []))]);
+}
+function pausarRutina() {
+  pausa = true; apretadas = 0; pendientes = []; sala?.playerInput(0, YO); sala?.setSimulationSpeed(0); const e = ejer;
+  mostrarMenu("Pausa", e.que, [...(e.alTerminar ? [] : [filaExtrapolacion()]), fila(boton("Salir", false, e.alTerminar ? dejarPrueba : abrirRutina), ...(e.alTerminar ? [] : [boton("Terminar acá", false, () => { terminado = true; terminarEjercicio(e, e.cuenta.estado()); })]), boton("Seguir", true, seguir))]);
+}
+// la prueba: 40 segundos de autopases con cada valor, sin decir cuál es. Primero tres, después dos más alrededor del mejor.
+let prueba = null;
+function dejarPrueba() { if (prueba) { op.ext = prueba.antes.ext; op.ping = prueba.antes.ping; pintarExt(); } prueba = null; volverAlMenu(); }
+function abrirPrueba() {
+  volverAlMenu();
+  let ping = op.ping || 50;
+  const f = document.createElement("div"); f.className = "fila"; f.innerHTML = "<label>Tu ping en las salas</label><div class=\"chips\"></div>";
+  const pintar = () => chips(f.lastElementChild, [[20, "20 ms"], [50, "50 ms"], [80, "80 ms"], [120, "120 ms"], [170, "170 ms"]], ping, (v) => { ping = Number(v); pintar(); });
+  if (![20, 50, 80, 120, 170].includes(ping)) ping = ping < 90 ? 80 : 120; pintar();
+  const p = document.createElement("p"); p.style.cssText = "margin:0;color:var(--gris)"; p.textContent = "Son cinco pruebas de 40 segundos haciendo autopases contra la pared. No te decimos con cuál estás, para que no te condicione. Tarda unos 4 minutos. Conviene hacerla ya calentado.";
+  mostrarMenu("Encontrá tu extrapolation", "No hay un número mágico: los buenos usan desde 65 hasta 200. Es el que te queda cómodo a vos.", [p, f, fila(boton("Volver", false, volverAlMenu), boton("Empezar", true, () => {
+    prueba = { antes: { ext: op.ext, ping: op.ping }, base: op.ext || prefExt || 100, ping, hechas: [], faltan: [], vuelta: 1 };
+    prueba.faltan = Rutina.mezclar(Rutina.triangulo(prueba.base)); siguientePrueba();
+  }))]);
+}
+function siguientePrueba() {
+  if (!prueba) return;
+  if (!prueba.faltan.length) { if (prueba.vuelta === 2) return resultadoPrueba(); prueba.vuelta = 2; prueba.faltan = Rutina.mezclar(Rutina.afinar(prueba.hechas)); if (!prueba.faltan.length) return resultadoPrueba(); }
+  const ext = prueba.faltan.shift(), nro = prueba.hechas.length + 1; op.ext = ext; op.ping = prueba.ping;
+  const p = Rutina.EJERCICIOS.find((x) => x.id === "pared");
+  ejer = { ...p, titulo: `Prueba ${nro} de ${prueba.vuelta === 2 ? prueba.hechas.length + 1 + prueba.faltan.length : 5}`, que: "Pateala contra la pared y agarrala cuando vuelve, las más que puedas.", segundos: 40,
+    alTerminar: (r) => { prueba.hechas.push({ ext, puntos: r.n }); const res = document.createElement("p"); res.className = "resultado t"; res.innerHTML = `${r.n}<small>pases</small>`;
+      mostrarMenu("Listo esa", "Descansá la mano un segundo.", [res, fila(boton("Dejar la prueba", false, dejarPrueba), boton("La que sigue", true, siguientePrueba))]); } };
+  empezar({ ejercicio: true });
+}
+function resultadoPrueba() {
+  const l = [...prueba.hechas].sort((a, b) => a.ext - b.ext), m = Rutina.mejorDe(l), seguro = Rutina.claro(l);
+  op.ping = prueba.antes.ping; op.ext = prueba.antes.ext; pintarExt(); prueba = null; volverAlMenu();
+  const t = document.createElement("table"); t.className = "tabla-ext"; t.innerHTML = "<tr><th>Extrapolation</th><th>Pases en 40 segundos</th></tr>" + l.map((x) => `<tr class="${x === m ? "gana" : ""}"><td>${x.ext}</td><td>${x.puntos}</td></tr>`).join("");
+  const aviso = document.createElement("p"); aviso.style.cssText = "margin:0;color:var(--gris)"; aviso.setAttribute("role", "status");
+  aviso.textContent = `${seguro ? "" : "La diferencia fue chica, así que no te cases con el número: repetila otro día. "}Usalo una semana antes de cambiarlo, y movelo de a 10. Si atajás, probá un poco más bajo.`;
+  const usar = boton(`Usar ${m.ext} en Haxball`, true, async () => { usar.disabled = true; const r = await puente.usarExtrapolation?.(m.ext).catch(() => null); usar.disabled = false; aviso.textContent = r?.ok ? `Listo: Haxball quedó con ${m.ext}.` : r?.mensaje || "No se cambió."; });
+  mostrarMenu(seguro ? `Tu número: ${m.ext}` : `Por ahora, ${m.ext}`, "Con ese te salieron más pases.", [t, aviso, fila(boton("Volver", false, volverAlMenu), boton("Repetir", false, abrirPrueba), usar)]);
+}
+$("irRutina").onclick = abrirRutina; $("irExt").onclick = abrirPrueba;
 $("jugar").onclick = () => empezar();
 if (puente?.jugada) { puente.jugada().then((j) => j && rejugar(j)).catch(() => {}); puente.alJugar((j) => rejugar(j)); }
 $("salir").onclick = salir;
@@ -750,6 +879,7 @@ function alTerminar() {
   if (terminado) return;
   terminado = true; jugando = false; apretadas = 0;
   const r = sala?.gameState?.redScore ?? Number($("golR").textContent), a = sala?.gameState?.blueScore ?? Number($("golA").textContent);
+  if (tanda1v1) return seguirTanda(r, a);
   const res = document.createElement("p"); res.className = "resultado t";
   res.innerHTML = `${r} - ${a}<small>${r > a ? "Ganó River" : r < a ? "Ganó la IA" : "Empate"} · nivel ${op.nivel === "max" ? "Máximo" : op.nivel}</small>`;
   const como = comoJugamos();

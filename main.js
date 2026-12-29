@@ -10,6 +10,7 @@ const crypto = require("crypto");
 const { Presencia, actividadDe } = require("./discord");
 
 const HAXBALL = process.env.RIVERHAX_URL || "https://www.haxball.com/play";  // RIVERHAX_URL solo para probar
+const TAMANOS = [0.9, 1, 1.15, 1.3];  // el tamaño de la interfaz de River (Ajustes → Cancha → Pantalla)
 const BARRA = 56;  // la barra de River, arriba
 const PUERTO_BOT = 47555;
 const PAGINA = "https://rivercamp.pages.dev";
@@ -23,7 +24,7 @@ const HEADLESS = process.env.RIVERHAX_HEADLESS || "https://www.haxball.com/headl
 // ---------- ajustes ----------
 const AJUSTES_BASE = {
   discordPresencia: true, discordAppId: "", discordMostrarSala: false, discordUnirse: false,
-  fuegosBienvenida: true, festejoGol: true, pirotecnia: true, escala: 1, fps: 0,
+  fuegosBienvenida: true, festejoGol: true, pirotecnia: true, escala: 1, fps: 0, tamInterfaz: 1,
   carpetaBot: "", nickManual: "", marcarVos: true, salasRecientes: [], sinAnuncios: true, inicioEstilo: "noche",
   salasFavoritas: [], favoritasLista: [], perfiles: [], perfilActivo: "", limitesSala: "clasico", discordCuenta: null, fotosCancha: true, avisosPartido: true, clips: true, recSola: true, recCuantas: 20, arrancarConWindows: false, tema: "noche", silenciados: [],
   bienvenidaVista: false, panelGrande: false,
@@ -43,7 +44,8 @@ const REDES_DE_ANUNCIOS = [
 const FILTRO_ANUNCIOS = { urls: REDES_DE_ANUNCIOS.map((d) => `*://*.${d}/*`) };
 const RUTA_AJUSTES = path.join(app.getPath("userData"), "ajustes.json");
 let ajustes = { ...AJUSTES_BASE };
-try { ajustes = { ...AJUSTES_BASE, ...JSON.parse(fs.readFileSync(RUTA_AJUSTES, "utf8")) }; } catch { /* primera vez */ }
+const guardado = require("./guardado");
+ajustes = { ...AJUSTES_BASE, ...guardado.leer(RUTA_AJUSTES) };
 // Ya no hay límite de FPS: Chromium sin tope de cuadros (disable-frame-rate-limit + disable-gpu-vsync) hacía que las
 // teclas llegaran con segundos de delay. La cancha se dibuja siempre a la par del monitor.
 delete ajustes.fpsIlimitados; delete ajustes.preset; delete ajustes.fpsLimite;
@@ -62,7 +64,7 @@ const arranqueVideo = video.alArrancar({ ...ajustes, grafica: ajustes.grafica ||
 if (arranqueVideo.volvio) { ajustes.grafica = "auto"; ajustes.placaPotente = false; }
 for (const i of arranqueVideo.interruptores) app.commandLine.appendSwitch(...i);
 const videoAhora = { grafica: ajustes.grafica || "auto", placaPotente: ajustes.placaPotente === true };
-const guardarAjustes = () => { try { fs.writeFileSync(RUTA_AJUSTES, JSON.stringify(ajustes, null, 2)); } catch { /* no es grave */ } };
+const guardarAjustes = () => guardado.guardar(RUTA_AJUSTES, ajustes);
 
 let ventana = null, interfaz = null, juego = null, panelAbierto = false, pantallaCompleta = false, visorAbierto = false;
 let enCancha = false;  // el juego avisa si estás dentro de una sala (la cancha) o en los menús
@@ -206,7 +208,9 @@ function acomodar() {
   // en pantalla completa la barra se va sólo dentro de una sala (para ver la cancha entera); en la lista de salas
   // y los demás menús sigue, porque ahí sobra lugar
   const sinBarra = pantallaCompleta && enCancha && !entrenar.activo();
-  const arriba = sinBarra ? 0 : BARRA;
+  const tam = TAMANOS.includes(ajustes.tamInterfaz) ? ajustes.tamInterfaz : 1;
+  if (interfaz.webContents.getZoomFactor() !== tam) interfaz.webContents.setZoomFactor(tam);
+  const arriba = sinBarra ? 0 : Math.round(BARRA * tam);
   // con un panel, el visor o el cartel abiertos, la interfaz ocupa toda la ventana (afuera del panel es transparente
   // y tocarlo lo cierra); si no, sólo la barra de arriba.
   const todo = cartelAbierto || visorAbierto || (panelAbierto && !sinBarra);
@@ -363,6 +367,7 @@ entrenar.registrar({
     const v = ajustesHaxball.leer(crudos || {});
     return { teclas: v.player_keys, extrapolacion: v.extrapolation, sonido: { volumen: v.sound_volume, juego: v.sound_main, hinchada: v.sound_crowd } };
   },
+  usarExtrapolation: (n) => haxballAjustes("aplicar", { extrapolation: n }),
   // las imágenes y los sonidos de Haxball, de la misma carpeta de haxball.com de donde los carga el juego
   archivosHaxball: () => archivosHaxball(),
 });
@@ -406,6 +411,7 @@ ipcMain.handle("guardar-ajustes", (e, cambios, deshaciendo) => {
   guardarAjustes();
   if (["discordPresencia", "discordAppId", "discordMostrarSala", "discordUnirse"].some((k) => k in cambios)) configurarDiscord();
   if ("arrancarConWindows" in cambios) ponerArranque();
+  if ("tamInterfaz" in cambios) acomodar();
   if ("conexion" in cambios) ponerConexion();
   if ("teclas" in cambios) ajustes.teclas = teclas.limpiarTeclas(ajustes.teclas);
   if ("macros" in cambios) ajustes.macros = teclas.limpiarMacros(ajustes.macros);
@@ -1445,7 +1451,8 @@ ipcMain.handle("ajustes-archivo", async (e, accion) => {
   } catch (err) { return { ok: false, mensaje: `No pude ${accion === "guardar" ? "guardarlo" : "abrirlo"}: ${err.message}` }; }
   return { ok: false };
 });
-ipcMain.handle("haxball-ajustes", async (e, accion, cambios) => {
+ipcMain.handle("haxball-ajustes", (e, accion, cambios) => haxballAjustes(accion, cambios));
+async function haxballAjustes(accion, cambios) {
   const marco = marcosHaxball()[0];
   if (!marco) return { ok: false, mensaje: "Esperá a que cargue Haxball y probá de nuevo." };
   if (accion === "leer") {
@@ -1466,7 +1473,7 @@ ipcMain.handle("haxball-ajustes", async (e, accion, cambios) => {
     return { ok: true };
   }
   return { ok: false };
-});
+}
 function nuevaClave() {
   // como la arma Haxball: una clave ECDSA P-256 → «idkey.x.y.d»
   const { privateKey } = crypto.generateKeyPairSync("ec", { namedCurve: "P-256" });

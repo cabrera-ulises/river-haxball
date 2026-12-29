@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld("entrenador", {
   pausa: (si) => ipcRenderer.send("entrenar-pausa", si),
   parar: () => ipcRenderer.send("entrenar-parar"),
   jugada: () => ipcRenderer.invoke("entrenar-jugada"),
+  usarExtrapolation: (n) => ipcRenderer.invoke("entrenar-usar-ext", n),
   alJugar: (fn) => ipcRenderer.on("entrenar-jugada", (e, j) => fn(j)),
   salir: () => ipcRenderer.send("entrenar-salir"),
   alCuadro: (fn) => ipcRenderer.on("entrenar-cuadro", (e, c) => fn(c)),

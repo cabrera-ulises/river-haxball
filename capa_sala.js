@@ -5,7 +5,7 @@
 // Si algo falla 3 veces, la capa se apaga sola y Haxball sigue dibujando como siempre.
 
 const CAPA_BASE = { toque: "no", toquePos: "arriba", estela: false, halo: false, haloColor: "#ffffff", haloTam: 25,
-                    mini: false, miniPos: "abajo-der", miniTam: 220, miniOpacidad: 0.75, miniZoom: 1, miniGiro: false, relieve: false, camGol: false, zooms: null, pelFoto: "", pelota: "no", pelColor: "#ffffff", pelColor2: "#111111", lineas: 3, borde: 2, flechas: 1, lado: "no", falseo: false,
+                    mini: false, miniPos: "abajo-der", miniTam: 220, miniOpacidad: 0.75, miniZoom: 1, miniGiro: false, relieve: false, camGol: false, festGol: true, zooms: null, pelFoto: "", pelota: "no", pelColor: "#ffffff", pelColor2: "#111111", lineas: 3, borde: 2, flechas: 1, lado: "no", falseo: false,
                     fps: 0, graba: false, conexion: "auto", camisetas: null, clipSeg: 30 };  // fps 0 = a la par del monitor, 5000 = sin límite · graba = guardar los últimos segundos (clips y repetición)
 
 // La pelota a tu gusto. Con tu imagen, hasta que carga va lisa y después se avisa para dibujarla de nuevo.
@@ -100,7 +100,7 @@ function capaSala(N, BASE, PELOTA) {
     const r = juego[N.golesRojo] | 0, a = juego[N.golesAzul] | 0, t = performance.now(), antes = tantos;
     tantos = { r, a, t };
     if (!antes || t - antes.t > 1200) { festeja = null; return; }  // recién entro o se trabó: ese gol no lo vi
-    if (r + a === antes.r + antes.a + 1 && r >= antes.r && a >= antes.a) festeja = toque ? { id: toque.id, t } : null;
+    if (r + a === antes.r + antes.a + 1 && r >= antes.r && a >= antes.a) festeja = toque ? { id: toque.id, t, eq: r > antes.r ? 1 : 2 } : null;
     else if (r + a < antes.r + antes.a) festeja = null;
     if (festeja) { const j = s[N.jugadores].find((x) => x[N.id] === festeja.id); if (!j || !j[N.disco] || t - festeja.t > 2300) festeja = null; else festeja.p = pos(j[N.disco]); }
   }
@@ -122,8 +122,8 @@ function capaSala(N, BASE, PELOTA) {
     if (aj.falseo && N.teclas) mirarFalseo(s);
     if (sala !== juego[N.fisica]) { sala = juego[N.fisica]; rastro = []; }
     const pelota = pelotaDe(s), p = pos(pelota);
-    if (aj.toque !== "no" || aj.camGol) mirarToque(s, pelota);
-    if (aj.camGol) mirarGol(s, juego);
+    if (aj.toque !== "no" || aj.camGol || aj.festGol) mirarToque(s, pelota);
+    if (aj.camGol || aj.festGol) mirarGol(s, juego);
     if (aj.estela) {
       const u = rastro[rastro.length - 1];
       if (u && Math.hypot(u.x - p.x, u.y - p.y) > 120) rastro = [];  // saque: la pelota volvió al medio
@@ -240,6 +240,7 @@ function capaSala(N, BASE, PELOTA) {
     if (aj.pelota !== "no") pintarPelota(c, pelota);  // también en los clips
     if (aj.relieve) relieve(c, s, true);
     if (dibujandoAparte) return;
+    if (aj.festGol && festeja && festeja.p) festejoEnJugador(c, s);
     if (toque && (aj.toque === "aro" || aj.toque === "ambos")) {
       c.save();
       c.strokeStyle = toque.color; c.lineWidth = 3;
@@ -262,6 +263,24 @@ function capaSala(N, BASE, PELOTA) {
     }
     c.restore();
   });
+
+  // el que hizo el gol se agranda un rato, con dos ondas y el cartel: se copia lo que ya está dibujado (camiseta, foto y todo)
+  function festejoEnJugador(c, s) {
+    const j = s[N.jugadores].find((x) => x[N.id] === festeja.id), t = (performance.now() - festeja.t) / 1000;
+    if (!j || !j[N.disco] || !c.getTransform || (N.numEquipo && j[N.equipo][N.numEquipo] !== festeja.eq)) return;  // en contra no se festeja
+    const m = c.getTransform(), k = Math.abs(m.a) || 1, r = j[N.disco][N.radio] * k, x = m.a * festeja.p.x + m.e, y = m.d * festeja.p.y + m.f;
+    const fuerza = Math.min(1, t / 0.18) * Math.min(1, Math.max(0, (2.2 - t) / 0.35)), z = 1 + fuerza * (0.55 + 0.08 * Math.sin(t * 9));
+    if (!(fuerza > 0) || x < -r || y < -r || x > c.canvas.width + r || y > c.canvas.height + r) return;
+    const col = color(j[N.equipo][N.color]);
+    c.save(); c.resetTransform();
+    for (const d of [0, 0.35]) { const q = (t - d) / 0.8; if (q > 0 && q < 1) { c.globalAlpha = 1 - q; c.strokeStyle = col; c.lineWidth = 5 * k; c.beginPath(); c.arc(x, y, r * (1.4 + q * 2.6), 0, 2 * Math.PI); c.stroke(); } }
+    c.globalAlpha = 1; c.save(); c.beginPath(); c.arc(x, y, r * z + k, 0, 2 * Math.PI); c.clip();
+    c.drawImage(c.canvas, x - r - k, y - r - k, 2 * (r + k), 2 * (r + k), x - (r + k) * z, y - (r + k) * z, 2 * (r + k) * z, 2 * (r + k) * z); c.restore();
+    c.globalAlpha = fuerza; c.font = `800 ${Math.round(17 * Math.max(1, k * 0.8))}px "Oswald River","Barlow Condensed",sans-serif`; c.textAlign = "center"; c.textBaseline = "middle";
+    const alto = 24 * Math.max(1, k * 0.8), w = c.measureText("GOL").width + alto * 0.8, cy = y - r * z - alto * 0.95;
+    c.fillStyle = col; c.beginPath(); c.roundRect(x - w / 2, cy - alto / 2, w, alto, alto * 0.25); c.fill(); c.fillStyle = "#fff"; c.fillText("GOL", x, cy + 1);
+    c.restore();
+  }
 
   function lugar(donde, w, h, zona) {
     const [v, l] = donde.split("-");
@@ -563,12 +582,12 @@ function capaSala(N, BASE, PELOTA) {
         lado: ["no", "izq", "der"].includes(v.lado) ? v.lado : "no", falseo: v.falseo === true,
         haloColor: /^#[0-9a-f]{6}$/i.test(v.haloColor) ? v.haloColor : BASE.haloColor,
         haloTam: num(v.haloTam, 16, 60, 25), miniTam: num(v.miniTam, 120, 480, 220), miniOpacidad: num(v.miniOpacidad, 0.2, 1, 0.75), miniZoom: num(v.miniZoom, 1, 4, 1),
-        pelota: ["no", "lisa", "clasica", "estrellas", "banda", "foto"].includes(v.pelota) ? v.pelota : "no", pelColor: /^#[0-9a-f]{6}$/i.test(v.pelColor) ? v.pelColor : BASE.pelColor, pelFoto: /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]{20,200000}$/.test(v.pelFoto || "") ? v.pelFoto : "", miniGiro: v.miniGiro === true, relieve: v.relieve === true, camGol: v.camGol === true, zooms: Array.isArray(v.zooms) ? Array.from({ length: 9 }, (_, i) => (+v.zooms[i] >= 0.4 && +v.zooms[i] <= 6 ? +v.zooms[i] : 0)) : null, pelColor2: /^#[0-9a-f]{6}$/i.test(v.pelColor2) ? v.pelColor2 : BASE.pelColor2,
+        pelota: ["no", "lisa", "clasica", "estrellas", "banda", "foto"].includes(v.pelota) ? v.pelota : "no", pelColor: /^#[0-9a-f]{6}$/i.test(v.pelColor) ? v.pelColor : BASE.pelColor, pelFoto: /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]{20,200000}$/.test(v.pelFoto || "") ? v.pelFoto : "", miniGiro: v.miniGiro === true, relieve: v.relieve === true, camGol: v.camGol === true, festGol: v.festGol !== false, zooms: Array.isArray(v.zooms) ? Array.from({ length: 9 }, (_, i) => (+v.zooms[i] >= 0.4 && +v.zooms[i] <= 6 ? +v.zooms[i] : 0)) : null, pelColor2: /^#[0-9a-f]{6}$/i.test(v.pelColor2) ? v.pelColor2 : BASE.pelColor2,
         fps: v.fps ? num(v.fps, 60, 5000, 0) : 0, graba: v.graba === true, conexion: v.conexion === "ipv4" ? "ipv4" : "auto",
         lineas: num(v.lineas, 1, 8, 3), borde: num(v.borde, 0.5, 6, 2), flechas: num(v.flechas, 0.5, 3, 1) };
       SEGUNDOS = num(v.clipSeg, 10, 60, 30) + 8;
       kits = armarKits(v.camisetas);
-      if (aj.toque === "no" && !aj.camGol) toque = null;
+      if (aj.toque === "no" && !aj.camGol && !aj.festGol) toque = null;
       dibujoPelota = null;
       fallas = 0;
     },
