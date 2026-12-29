@@ -37,7 +37,7 @@ function crearPartido({ API, ia, modelo, cerebro = null, redes = {}, canchaTexto
     sala.setPlayerTeam(id, eq, 0);
     nombres[id] = nom;
     puestos.set(id, form[eq === 1 ? n1++ : n2++] || ["med", 0, 0]);
-    if (conIA) ias.set(id, red ? Red.crearNivel(red, campo, nivel) : ia.crearCerebro ? ia.crearCerebro({ nivel, campo, puestos, params: ia.paramsPara(cerebro, formato) }) : ia.crearJugadorIA(modelo, { nivel }));
+    if (conIA) ias.set(id, red ? Red.crearNivel(red, campo, nivel, Math.random, formato) : ia.crearCerebro ? ia.crearCerebro({ nivel, campo, puestos, params: ia.paramsPara(cerebro, formato) }) : ia.crearJugadorIA(modelo, { nivel }));
   };
   sumar(YO, 1, humano ? nombre : "IA 1", humano ? avatar : "1", !humano); // sin humano (fondo del Inicio): IA contra IA
   for (let k = 1; k < formato; k++) sumar(YO + k, 1, `IA ${k + 1}`, String(k + 1), true);

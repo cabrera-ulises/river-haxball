@@ -40,8 +40,9 @@
   }
   // Los niveles de Entrenar. La red es la misma: en los fáciles reacciona más tarde (cuadros de 1/60) y se equivoca más seguido
   const NIVELES = { 1: { temp: 1.5, retraso: 24 }, 2: { temp: 1.1, retraso: 18 }, 3: { temp: 0.8, retraso: 12 }, 4: { temp: 0.5, retraso: 7 }, 5: { temp: 0.3, retraso: 3 }, max: { temp: 0.15, retraso: 0 } };
-  function crearNivel(modelo, campo, nivel = "max", azar = Math.random) {
-    const { temp, retraso } = NIVELES[nivel] || NIVELES.max, j = crear(modelo, campo, { temp, azar, firme: 0.5 }), cola = [];
+  function crearNivel(modelo, campo, nivel = "max", azar = Math.random, porEquipo = 1) {
+    // de a tres, los errores de todos se suman: con la demora del 1 contra 1 los niveles bajos no oponían resistencia
+    const v = NIVELES[nivel] || NIVELES.max, f = porEquipo > 2, temp = f ? Math.max(0.15, v.temp * 0.45) : v.temp, retraso = f ? Math.round(v.retraso / 4) : v.retraso, j = crear(modelo, campo, { temp, azar, firme: 0.5 }), cola = [];
     return { decidir(q, pid) { if (!retraso) return j.decidir(q, pid); if (q.s === 0 && cola.length && cola[cola.length - 1].s !== 0) cola.length = 0; cola.push(q); if (cola.length > retraso + 1) cola.shift(); return j.decidir(cola[0], pid); } };
   }
   if (typeof module !== "undefined" && module.exports) module.exports = { crear, probs, ver, crearNivel, NIVELES }; else raiz.JugadorRed = { crear, probs, ver, crearNivel, NIVELES };

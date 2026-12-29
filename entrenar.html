@@ -219,7 +219,7 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
         <button type="button" data-v="si">↖</button><button type="button" data-v="sc">↑</button><button type="button" data-v="sd">↗</button>
         <button type="button" data-v="ii">↙</button><button type="button" data-v="ic">↓</button><button type="button" data-v="id">↘</button></div></div>
       <p class="ayuda"><span id="ayudaTeclas">Flechas o WASD para moverte, <kbd>X</kbd> o <kbd>Espacio</kbd> para patear</span> (las mismas que tenés en Haxball), <kbd>1</kbd>…<kbd>9</kbd> zoom (<kbd>0</kbd> la cancha entera), <kbd>F11</kbd> pantalla completa,
-        <kbd>Esc</kbd> pausa, <kbd>Enter</kbd> para decirle a la IA qué tenía que hacer. En 1 contra 1 y 2 contra 2 juega una red que aprendió sola, jugando contra sí misma: en los niveles bajos reacciona más tarde. Con más jugadores, la IA juega por puestos según la formación.</p>
+        <kbd>Esc</kbd> pausa, <kbd>Enter</kbd> para decirle a la IA qué tenía que hacer. Hasta 3 contra 3 juega una red que aprendió sola, jugando contra sí misma: en los niveles bajos reacciona más tarde. Con más jugadores, la IA juega por puestos según la formación.</p>
       <div class="botones"><button class="btn" id="salir">Salir</button><button class="btn prim" id="jugar">Jugar</button></div>
     </div>
   </section>
@@ -274,7 +274,7 @@ function pintarEquipos() {
   chips($("chPuesto"), pts, op.puesto, (v) => g("puesto", v));
   chips($("chFormRival"), formacionesDe(op.rivales).map((f) => [f, f]), op.formRival, (v) => g("formRival", v));
   $("filaForm").hidden = op.tuyos < 2; $("filaPuesto").hidden = op.tuyos < 2; $("filaFormRival").hidden = op.rivales < 2;
-  $("filaQuien").hidden = Math.max(op.tuyos, op.rivales) !== 2; // en 2 contra 2 hay de las dos
+  $("filaQuien").hidden = ![2, 3].includes(Math.max(op.tuyos, op.rivales)); // en 2 contra 2 y 3 contra 3 hay de las dos
 }
 pintarEquipos();
 puente?.mapas?.().then((l) => { if (l?.length) MAPAS.push(...l); if (!MAPAS.some((m) => m[0] === op.mapa)) op.mapa = "x5_novato"; pintarEquipos(); }).catch(() => {});  // los de Ajustes → Mapas
@@ -480,7 +480,7 @@ function decirleALaIA(texto) {
     return contesta(como ? como.replace(/^Comparado con las recs de River: /, "vs River: ") : "todavía no sé, juguemos un poco más", "compañeros", como || "");
   }
   if (ias.size && [...ias.values()].every((ia) => !ia.params)) return contesta(["dale, pateá", "acá te espero", "menos charla y más gol"][Math.floor(Math.random() * 3)], "rivales",
-    "La que aprendió sola no recibe indicaciones. En 2 contra 2 podés elegir la que te hace caso, en Tipo de IA.");
+    "La que aprendió sola no recibe indicaciones. En 2 contra 2 y 3 contra 3 podés elegir la que te hace caso, en Tipo de IA.");
   // primero lo que se dice en una sala: órdenes del momento («pasámela», «mostrate», «mom», «pared») y retos («era pared», «ego»)
   const o = ConsejosIA.orden(texto);
   if (o) {
@@ -663,7 +663,7 @@ function terminarJugada(como, este = turno) {
 // Quién maneja a un jugador: la red que aprendió sola si hay una para esa cantidad (recursos.redes), y si no la IA de reglas
 function crearIA({ nivel, campo, puestos, eq, n, cuantos }) {
   const red = recursos.redes && recursos.redes[cuantos];
-  if (red && window.JugadorRed && (cuantos === 1 || op.ia !== "reglas")) return JugadorRed.crearNivel(red, campo, nivel);
+  if (red && window.JugadorRed && (cuantos === 1 || op.ia !== "reglas")) return JugadorRed.crearNivel(red, campo, nivel, Math.random, cuantos);
   return JugadorIA.crearCerebro({ nivel, campo, puestos, ordenes: eq === 1 ? ordenes : {},
     params: paramsConConsejos(JugadorIA.paramsPara(recursos.cerebro, n) || JugadorIA.PARAMS_BASE, eq) });
 }
