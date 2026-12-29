@@ -409,6 +409,8 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
   <button class="nav solo-icono" data-panel="ajustes" title="Ajustes" aria-label="Ajustes">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
 </nav>
+<!-- mientras Haxball carga la sala (armazon.js): tapa la lista de salas de Haxball, que si no se veía un segundo -->
+<div class="entrando-sala" id="entrandoSala" role="status" hidden><img src="recursos/escudo.png" alt=""><b>Entrando a la sala</b><i></i><button class="btn" id="entrandoCancelar">Cancelar</button></div>
 <!-- INICIO: el menú principal (inicio.css / inicio.js) -->
 <section class="inicio" id="inicio" hidden tabindex="-1" role="listbox" aria-label="Menú principal">
   <canvas class="capa-ini" id="tribunaIni" aria-hidden="true"></canvas>
@@ -538,8 +540,8 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
           <button class="chip" data-fs="vacias" aria-pressed="false">Vacías</button>
         </div>
         <div class="chips-salas" role="group" aria-label="Orden">
-          <button class="chip" data-orden="dist" aria-pressed="true">Más cerca</button>
-          <button class="chip" data-orden="jug" aria-pressed="false">Más gente</button>
+          <button class="chip" data-orden-sala="dist" aria-pressed="true">Más cerca</button>
+          <button class="chip" data-orden-sala="jug" aria-pressed="false">Más gente</button>
         </div>
         <button class="btn" id="actualizarSalas" title="Actualizar"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.3-5.6M20 4v5h-5"/></svg></button>
       </div>
@@ -896,7 +898,7 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
       </div>
       <div class="hx-aplicar"></div>
       </div>
-      <div class="cat" data-cat="sonido" data-sub="Los sonidos de Haxball.">
+      <div class="cat" data-cat="sonido" data-sub="Los de la app, los de Haxball y los de la cancha.">
         <h3>Sonido</h3>
       <div class="tarjeta" style="padding:0 16px">
         <div class="opcion-col"><span class="txt"><b>Volumen <span class="hx-valor" data-hx-ver="sound_volume"></span></b></span>
@@ -905,6 +907,13 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
         <label class="opcion"><span class="txt"><b>Mensajes del chat</b></span><span class="switch"><input type="checkbox" class="hx-si" data-hx="sound_chat"><span></span></span></label>
         <label class="opcion"><span class="txt"><b>Cuando te nombran</b><small>Un sonido distinto si alguien escribe tu nick.</small></span><span class="switch"><input type="checkbox" class="hx-si" data-hx="sound_highlight"><span></span></span></label>
         <label class="opcion"><span class="txt"><b>Hinchada</b><small>El ruido de la tribuna en los goles.</small></span><span class="switch"><input type="checkbox" class="hx-si" data-hx="sound_crowd"><span></span></span></label>
+      </div>
+      <h3>Sonidos de la app</h3>
+      <div class="tarjeta" style="padding:0 16px" id="sonidosApp">
+        <label class="opcion"><span class="txt"><b>Menús y salas</b><small>Al pasar por las salas y los botones, al tocarlos y al abrir una pantalla.</small></span><span class="switch"><input type="checkbox" data-son="menu"><span></span></span></label>
+        <label class="opcion"><span class="txt"><b>Entrar, salir y cambio de equipo</b><small>Cuando ya estás adentro de una sala, cuando salís y cuando te ponen en un equipo.</small></span><span class="switch"><input type="checkbox" data-son="sala"><span></span></span></label>
+        <label class="opcion"><span class="txt"><b>Mensajes</b><small>Cuando alguien escribe en la sala. Si dejás prendido «Mensajes del chat» de Haxball, suena ese y no los dos.</small></span><span class="switch"><input type="checkbox" data-son="chat"><span></span></span></label>
+        <div class="opcion-col"><span class="txt"><b>Volumen <span class="hx-valor" id="sonVolApp"></span></b></span><input type="range" data-son="vol" min="0" max="1" step="0.05" aria-label="Volumen de los sonidos de la app"></div>
       </div>
       <h3>Sonidos de cancha</h3>
       <p class="nota" style="margin:-4px 0 10px">Se suman a los de Haxball y sólo los escuchás vos.</p>
@@ -1036,6 +1045,7 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
   </div>
 </aside>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+<script src="sonidos.js"></script>
 <script src="buscar_ajustes.js"></script>
 <script src="color_tema.js"></script>
 <script src="camisetas.js"></script>
@@ -1102,8 +1112,8 @@ function pintarSalasHx() {
 $("tablaSalas").addEventListener("click", (e) => { const b = e.target.closest(".sala-fila"); if (b) entrarA(b.dataset.id); });
 $("paisesSalas").addEventListener("click", (e) => { const b = e.target.closest("[data-pais]"); if (b) { filtroSalas.pais = b.dataset.pais; pintarSalasHx(); } });
 document.querySelectorAll("[data-fs]").forEach((b) => b.onclick = () => { filtroSalas[b.dataset.fs] = !filtroSalas[b.dataset.fs]; b.setAttribute("aria-pressed", filtroSalas[b.dataset.fs]); pintarSalasHx(); });
-document.querySelectorAll("[data-orden]").forEach((b) => b.onclick = () => { filtroSalas.orden = b.dataset.orden;
-  document.querySelectorAll("[data-orden]").forEach((x) => x.setAttribute("aria-pressed", x === b)); pintarSalasHx(); });
+document.querySelectorAll("[data-orden-sala]").forEach((b) => b.onclick = () => { filtroSalas.orden = b.dataset.ordenSala;
+  document.querySelectorAll("[data-orden-sala]").forEach((x) => x.setAttribute("aria-pressed", x === b)); pintarSalasHx(); });
 $("buscarSala").oninput = (e) => { filtroSalas.texto = e.target.value; pintarSalasHx(); };
 $("actualizarSalas").onclick = () => cargarSalas(true);
 
@@ -1260,9 +1270,9 @@ const CAPA = [
   { k: "estadio", en: "estadioOpciones", def: "no", t: "Estadio", d: "Los carteles van en el borde de la cancha. Las tribunas se ven cuando entra la cancha completa en la pantalla, y en los goles saltan y prenden bengalas.",
     ops: [["no", "No"], ["carteles", "Carteles"], ["todo", "Carteles y tribunas"]] },
   { k: "estTexto", en: "estadioOpciones", def: "", t: "Qué dicen los carteles", d: "Vacío, los de River Camp.", texto: "DALE RIVER", largo: 40, si: (c) => c.estadio !== "no" },
-  { k: "sonPalo", en: "sonidoOpciones", def: false, t: "Palo y red", d: "Un golpe cuando la pelota pega en el palo y el ruido de la red en los goles." },
-  { k: "sonGol", en: "sonidoOpciones", def: false, t: "Grito de gol", d: "La tribuna estalla si el gol es de tu equipo y se lamenta si es del otro." },
-  { k: "sonSilbato", en: "sonidoOpciones", def: false, t: "Silbato", d: "Un pitazo cuando arranca y tres cuando termina." },
+  { k: "sonPalo", en: "sonidoOpciones", def: true, t: "Palo y red", d: "Un golpe cuando la pelota pega en el palo y el ruido de la red en los goles." },
+  { k: "sonGol", en: "sonidoOpciones", def: true, t: "Grito de gol", d: "La tribuna estalla si el gol es de tu equipo y se lamenta si es del otro." },
+  { k: "sonSilbato", en: "sonidoOpciones", def: true, t: "Silbato", d: "Un pitazo cuando arranca y tres cuando termina." },
   { k: "sonTiros", en: "sonidoOpciones", def: false, t: "Tres tiros", d: "El recibimiento, al empezar cada partido." },
   { k: "sonVol", en: "sonidoOpciones", def: 0.5, t: "Volumen de estos sonidos", min: 0, max: 1, paso: 0.05, pct: true, si: (c) => c.sonPalo || c.sonGol || c.sonSilbato || c.sonTiros },
   { k: "marTam", en: "marcadorOpciones", def: 1, t: "Tamaño del marcador", min: 0.7, max: 1.8, paso: 0.05, pct: true },
@@ -1274,7 +1284,8 @@ const CAPA = [
   { k: "chatLetra", en: "chatOpciones", def: 1, t: "Tamaño de la letra del chat", min: 0.8, max: 1.8, paso: 0.05, pct: true },
   { k: "chatAncho", en: "chatOpciones", def: "no", t: "Ancho del chat", ops: [["no", "El de Haxball"], ["angosto", "Angosto"], ["medio", "Medio"], ["ancho", "Ancho"], ["todo", "Todo"]] },
   { k: "chatPos", en: "chatOpciones", def: "centro", t: "Dónde va el chat", ops: [["izq", "Izquierda"], ["centro", "Al medio"], ["der", "Derecha"]] },
-  { k: "chatApaga", en: "chatOpciones", def: "no", t: "Esconder el chat solo", d: "Si nadie habla, desaparece. Vuelve con cada mensaje, al escribir o con el mouse encima.", ops: [["no", "Nunca"], ["5", "A los 5 s"], ["10", "A los 10 s"], ["20", "A los 20 s"]] },
+  { k: "chatFlota", en: "chatOpciones", def: true, t: "Chat que se desvanece", d: "En el partido ves sólo los últimos dos mensajes, sueltos sobre la cancha, y se van solos. Con Enter aparece el chat entero." },
+  { k: "chatApaga", si: (c) => c.chatFlota === false, en: "chatOpciones", def: "no", t: "Esconder el chat solo", d: "Si nadie habla, desaparece. Vuelve con cada mensaje, al escribir o con el mouse encima.", ops: [["no", "Nunca"], ["5", "A los 5 s"], ["10", "A los 10 s"], ["20", "A los 20 s"]] },
   { k: "flechas", def: 1, t: "Tamaño de las flechas", d: "Las que marcan a los que quedaron fuera de la pantalla.", min: 0.5, max: 3, paso: 0.25, pct: true },
 ];
 const capaDe = () => ({ ...Object.fromEntries(CAPA.map((o) => [o.k, o.def])), ...(aj.capa || {}) });
@@ -1423,7 +1434,7 @@ function pintarAmigos() {
       <p class="nota" role="status" style="margin:10px 0 0"${amigosError ? "" : " hidden"}>${esc(amigosError)}</p></div>`; return;
   }
   const orden = { sala: 0, entrenar: 1, menu: 2 }, l = [...(amigosLista || [])].sort((a, b) => (b.codigo ? 1 : 0) - (a.codigo ? 1 : 0) || orden[a.estado] - orden[b.estado] || a.nombre.localeCompare(b.nombre, "es"));
-  const que = (a) => (a.estado === "sala" ? (a.sala ? esc(a.sala) : "En una sala") : a.estado === "entrenar" ? "Entrenando contra la IA" : "Con la app abierta");
+  const que = (a) => (a.estado === "sala" ? (a.sala ? esc(a.sala) : "En una sala") : a.estado === "entrenar" ? "Entrenando" : "Con la app abierta");
   $("amigos").innerHTML = `<ul class="lista">${l.map((a) => { const f = fotoAmigo(a); return `<li><span class="ava">${f ? `<img src="${f}" alt="" loading="lazy">` : esc(a.nombre.slice(0, 1).toUpperCase())}</span><span class="txt-amigo"><b>${esc(a.nombre)}</b><small>${que(a)}</small></span>${a.codigo ? `<button class="btn chico rojo" data-entrar="${esc(a.codigo)}" aria-label="Entrar a la sala de ${esc(a.nombre)}">Entrar</button>` : ""}</li>`; }).join("")}</ul>
     <p class="nota" role="status"${l.length && !amigosError ? " hidden" : ""}>${esc(amigosError || (amigosLista ? "Ahora no hay nadie. Aparecen los que tienen la app abierta y eligieron mostrarse." : "Buscando…"))}</p>
     <div class="tarjeta amigos-yo"><span class="txt"><b>Qué ven de vos los del club</b>

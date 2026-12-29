@@ -46,14 +46,13 @@ async function colorDeEscudo(x) {
   let audio = null;
   const conSonido = () => { try { return localStorage.getItem("inicio.sonido") !== "0"; } catch { return true; } };
   function sonar(q) {
-    if (!conSonido() || (q === "pasar" && !audio)) return;
+    if (!conSonido()) return;
+    if (q !== "entrar") return Sonidos.sonar(q);
     try {
       audio ||= new AudioContext();
       const t = audio.currentTime, sale = audio.createGain(); sale.gain.value = 0.45; sale.connect(audio.destination);
       const golpe = (f, d, v) => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.45, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(sale); o.start(t); o.stop(t + d); };
       const ruido = (d) => { const b = audio.createBuffer(1, audio.sampleRate * d, audio.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; const s = audio.createBufferSource(); s.buffer = b; return s; };
-      if (q === "pasar") golpe(900, 0.035, 0.05);
-      if (q === "tocar") golpe(230, 0.09, 0.45);
       if (q === "entrar") {
         golpe(120, 0.35, 0.75);
         const s = ruido(2), f = audio.createBiquadFilter(), g = audio.createGain(); f.type = "bandpass"; f.Q.value = 0.7; f.frequency.setValueAtTime(380, t); f.frequency.linearRampToValueAtTime(1100, t + 0.8);
@@ -242,7 +241,7 @@ async function colorDeEscudo(x) {
     if (!l.length) return c.replaceChildren(nodo('<p class="n-nota">Ahora no hay nadie. Aparecen los que tienen la app abierta y eligieron mostrarse.</p>'));
     const orden = { sala: 0, entrenar: 1, menu: 2 }, u = nodo('<ul class="n-lista"></ul>');
     for (const a of [...l].sort((x, y) => (y.codigo ? 1 : 0) - (x.codigo ? 1 : 0) || orden[x.estado] - orden[y.estado])) {
-      const li = nodo(`<li><span><b>${esc(a.nombre)}</b><small>${a.estado === "sala" ? esc(a.sala || "En una sala") : a.estado === "entrenar" ? "Entrenando contra la IA" : "Con la app abierta"}</small></span></li>`);
+      const li = nodo(`<li><span><b>${esc(a.nombre)}</b><small>${a.estado === "sala" ? esc(a.sala || "En una sala") : a.estado === "entrenar" ? "Entrenando" : "Con la app abierta"}</small></span></li>`);
       if (a.codigo) { const b = boton("Ir", () => entrarA(a.codigo)); b.setAttribute("aria-label", "Ir a la sala de " + a.nombre); li.append(b); } u.append(li);
     }
     c.replaceChildren(u);

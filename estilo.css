@@ -202,3 +202,13 @@ body[data-panel=jugar] .panel .cuerpo,body[data-panel=partidos] .panel .cuerpo{o
 .pa-tabla{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.pa-tabla th{padding:4px 4px 6px;font-weight:600;font-size:12.5px;text-align:right;color:var(--gris)}.pa-tabla td{padding:6px 4px;text-align:right;border-top:1px solid var(--linea)}
 .pa-tabla th:first-child,.pa-tabla td:first-child{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;font-weight:600}
 .zooms{display:flex;flex-wrap:wrap;gap:8px}.zooms label{display:flex;align-items:center;gap:6px}.zooms kbd{min-width:24px;padding:3px 0;border-radius:6px;text-align:center;font:700 13px "Segoe UI",sans-serif;background:var(--tarjeta2);box-shadow:inset 0 -2px 0 rgba(0,0,0,.35)}.zooms .entrada{width:62px;height:36px;padding:0 8px;text-align:center}
+
+/* ---------- «Entrando a la sala» ---------- */
+.entrando-sala{position:fixed;left:0;right:0;top:var(--barra);bottom:0;z-index:12;display:grid;place-content:center;justify-items:center;gap:16px;background:var(--e-cielo)}
+.entrando-sala[hidden]{display:none}
+.entrando-sala img{width:132px;height:132px;object-fit:contain;filter:drop-shadow(0 14px 18px rgba(0,0,0,.55))}
+.entrando-sala b{font:800 34px/1 var(--f-titulos)}
+.entrando-sala i{width:220px;height:5px;border-radius:5px;overflow:hidden;background:rgba(255,255,255,.14)}
+.entrando-sala i::after{content:"";display:block;width:40%;height:100%;border-radius:5px;background:var(--e-rojo);animation:entrando-va 1s ease-in-out infinite alternate}
+@keyframes entrando-va{to{transform:translateX(150%)}}
+@media (prefers-reduced-motion:reduce){.entrando-sala i::after{animation:none;width:100%}}

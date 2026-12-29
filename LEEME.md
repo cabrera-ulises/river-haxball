@@ -44,7 +44,10 @@ igual que en Haxball normal.
   (Dinámica, Restringida o zoom 1x a 2.5x), extrapolación, indicadores de chat, colores de equipo, avatares, canvas de baja
   latencia, volumen y cada sonido, altura/opacidad/fondo del chat, y **cambiar las teclas** (agregar, sacar, volver a las de
   Haxball). Se escriben con el formato exacto de Haxball y se aplican recargándolo (si estás en una sala, pregunta antes).
-- **Entrenar contra la IA** (botón «Entrenar» en la barra): un partido en tu PC, sin internet, contra la IA de River. Hasta 3 contra 3 (1 contra 1: **Mano a mano**) juega una red que aprendió sola (`ia/modelos/red_1v1.json`, `red_2v2.json`, `red_3v3.json`, `ia/red_jugador.js`): en los niveles bajos reacciona más tarde y se guarda hasta cuál le ganaste.
+- **Entrenar** (en la barra de arriba y en la de la sala) abre en **Solo**: vos y la pelota en un cuadrado de pasto sin arcos (R te la trae). Si estás en una sala, se sigue viendo en vivo al costado (es el mismo Haxball, achicado), con su chat abajo (Enter escribe allá), y volvés solo cuando te ponen en un equipo.
+- **Chat que se desvanece** (Ajustes → Chat): en el partido, los últimos dos mensajes sueltos sobre la cancha; con Enter, el chat entero.
+- **Sonidos de la app** (`sonidos.js`, Ajustes → Sonido): al pasar por las salas y los botones, al entrar o salir, al cambiar de equipo y con los mensajes. Se arman con osciladores: no hay archivos.
+- **Entrenar con la IA** (Entrenar → «Con la IA»): un partido en tu PC, sin internet, contra la IA de River. Hasta 3 contra 3 (1 contra 1: **Mano a mano**) juega una red que aprendió sola (`ia/modelos/red_1v1.json`, `red_2v2.json`, `red_3v3.json`, `ia/red_jugador.js`): en los niveles bajos reacciona más tarde y se guarda hasta cuál le ganaste.
   Elegís el **mapa** (x5 nOVATO, x5 LHL, x7 HaxArg, x7 LHL, x4/x3/x1-x2 Bazinga), **cuántos juegan** en tu equipo y en el
   rival (1 a 7 cada uno), **tu formación**, **tu puesto** y la **formación rival**; dificultad 1 a 5 o Máximo, 3/5/7
   minutos. La IA es un cerebro táctico que juega por puestos y que se ajustó solo jugando contra sí mismo

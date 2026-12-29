@@ -60,6 +60,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .teclas span.on{background:var(--blanco);color:var(--negro);border-color:var(--blanco)}
 .teclas .x{grid-column:1/4;font-family:var(--f-cancha);font-weight:800;letter-spacing:2px}
 .teclas .x.on{background:var(--rojo);border-color:var(--rojo);color:#fff}
+.con-sala .fps{top:auto;bottom:92px}
 .fps{position:fixed;left:18px;top:14px;font:12px ui-monospace,Consolas,monospace;color:var(--gris2)}
 
 /* minimapa (abajo a la derecha) */
@@ -148,6 +149,21 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
 .panel-rutina.suma .num strong{animation:cuenta .28s cubic-bezier(.2,.8,.2,1)}@media(prefers-reduced-motion:reduce){.panel-rutina.suma .num strong{animation:none}}
 .tabla-ext{width:100%;border-collapse:collapse;font-size:15px}.tabla-ext td,.tabla-ext th{padding:8px 10px;text-align:left}.tabla-ext tr.gana td{background:rgba(227,6,19,.28);font-weight:700}.tabla-ext td:first-child{border-radius:9px 0 0 9px}.tabla-ext td:last-child{border-radius:0 9px 9px 0}
 .marcador .eq{background:linear-gradient(180deg,#58202f,#2d111a)}.marcador .gol.r{background:var(--e-rojo)}
+/* Solo o con la IA, y la sala en vivo al lado */
+.cual{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:rgba(18,8,12,.72);box-shadow:var(--e-som)}
+.cual button{padding:8px 18px;border-radius:999px;font-weight:600;font-size:14.5px;color:var(--gris)}
+.cual button:hover{color:var(--blanco)}.cual button[aria-pressed=true]{background:var(--e-rojo);color:#fff}
+.menu header .cual{position:absolute;right:22px;top:22px;z-index:2}
+.barra-solo{position:fixed;top:14px;right:16px;z-index:4;display:flex;align-items:center;gap:10px}
+.caja-ping{position:fixed;left:14px;bottom:14px;z-index:4;display:grid;gap:1px;padding:8px 14px;border-radius:8px;background:rgba(18,18,22,.8);font-size:14px;text-align:left;font-variant-numeric:tabular-nums}
+.caja-ping:hover{background:rgba(40,40,46,.9)}
+.ayuda-solo{position:fixed;right:18px;bottom:16px;z-index:3;margin:0;padding:7px 12px;border-radius:8px;background:rgba(18,18,22,.62);color:#e9eaee;font-size:13px}
+.ayuda-solo kbd{font:600 12px "Segoe UI",sans-serif;padding:1px 6px;border-radius:4px;background:rgba(255,255,255,.18)}
+.chat-sala{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:6px;width:max-content;max-width:min(620px,calc(100vw - 460px));pointer-events:none}
+.chat-sala p{margin:0;max-width:100%;padding:7px 14px 8px 12px;border-left:4px solid #8d929c;border-radius:5px;background:rgba(18,18,22,.82);color:#fff;font-size:15px;line-height:1.3;overflow-wrap:anywhere;opacity:1;transition:opacity .9s}
+.chat-sala p.chau{opacity:0}.chat-sala:not(.todo) p:not(.ult){display:none}
+.chat-sala.todo{bottom:74px;align-items:stretch;width:min(560px,calc(100vw - 40px));max-width:none}.chat-sala.todo p{opacity:1}
+@media(max-width:1100px){.ayuda-solo{display:none}}
 </style>
 </head>
 <body>
@@ -170,11 +186,15 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
 <div class="cuenta t" id="cuenta" hidden role="status"><b></b><span></span></div>
 <div class="festejo t" id="festejo"><b>GOL</b><span id="autor"></span></div>
 
+<div class="barra-solo" id="barraSolo" hidden><div class="cual" role="group" aria-label="Cómo entrenar"><button type="button" data-modo="solo">Solo</button><button type="button" data-modo="ia">Con la IA</button></div><button type="button" class="btn" id="salirSolo">Salir</button></div>
+<button type="button" class="caja-ping" id="cajaPing" title="Tocalo para practicar con ping" hidden><span id="soloFps">Fps: 60</span><span id="soloPing">Ping: 0</span></button>
+<p class="ayuda-solo" id="ayudaSolo" hidden><kbd>R</kbd> te trae la pelota<span id="ayudaChat" hidden> · <kbd>Enter</kbd> escribe en la sala</span></p>
+<div class="chat-sala" id="chatSala" role="log" aria-label="Chat de la sala" hidden></div>
 <form class="charla" id="charla" hidden autocomplete="off"><input id="charlaTexto" maxlength="160" placeholder="Decile a la IA qué tenía que hacer (Enter para mandar, Esc para cerrar)" aria-label="Mensaje para la IA"></form>
 <div class="respIA" id="respIA" hidden role="status"></div>
 <div class="velo" id="velo">
   <section class="menu" id="menu" role="dialog" aria-labelledby="titMenu">
-    <header><h1 class="t" id="titMenu">Entrenar contra la IA</h1>
+    <header><div class="cual" id="cualMenu" role="group" aria-label="Cómo entrenar"><button type="button" data-modo="solo">Solo</button><button type="button" data-modo="ia">Con la IA</button></div><h1 class="t" id="titMenu">Entrenar contra la IA</h1>
       <p id="subMenu">Un partido en tu PC, sin internet, contra la IA de River. Vos jugás de rojo; tus compañeros y los rivales son IA.</p></header>
     <div class="cuerpo" id="cuerpoMenu">
       <div class="modos" id="modos"><button type="button" id="irMano"><b>Mano a mano</b><span id="manoDe">1 contra 1 con una red que aprendió sola.</span></button>
@@ -225,6 +245,7 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
   </section>
 </div>
 
+<script src="sonidos.js"></script>
 <script src="vendor/haxball-api.js"></script>
 <script src="vendor/dibujador-haxball.js"></script>
 <script src="ia/mente_ia.js"></script>
@@ -432,11 +453,14 @@ function alCuadroHost() {
 const conPing = (fn) => { const m = (op.ping || 0) / 2; m ? setTimeout(fn, m) : fn(); };
 addEventListener("keydown", (e) => {
   if (e.target === $("charlaTexto")) { if (e.key === "Escape") { e.preventDefault(); cerrarCharla(); } return; }
+  if (solo && e.key === "Enter" && !enSala) return;
   if (e.key === "Enter" && jugando && !pausa && !terminado) { e.preventDefault(); abrirCharla(); return; }
   if (e.key === "F11") { e.preventDefault(); if (!e.repeat) puente?.atajo?.("F11"); return; }
   if (e.code === "KeyR" && jug && !TECLAS.KeyR && !e.repeat && (jugando || terminado)) { e.preventDefault(); empezar(jug); return; }
+  if (solo && e.code === "Escape") { e.preventDefault(); salir(); return; }
+  if (solo && e.code === "KeyR" && !TECLAS.KeyR && !e.repeat) { e.preventDefault(); traerPelota(); return; }
   if (e.code === "Escape" && jugando && !terminado) { e.preventDefault(); pausa ? seguir() : pausar(); return; }
-  if (jugando && !pausa && /^(Digit|Numpad)[0-9]$/.test(e.code)) { zoom = Number(e.code.slice(-1)); guardar("zoom2", zoom); ponerZoom(); return; }
+  if (jugando && !pausa && /^(Digit|Numpad)[0-9]$/.test(e.code)) { if (solo) { zoomSolo = Number(e.code.slice(-1)); guardar("zoomSolo", zoomSolo); } else { zoom = Number(e.code.slice(-1)); guardar("zoom2", zoom); } ponerZoom(); return; }
   const k = TECLAS[e.code]; if (!k || !jugando || pausa) return;
   e.preventDefault(); if (!(apretadas & k)) { apretadas |= k; mandarTeclas(); }
 });
@@ -447,8 +471,8 @@ addEventListener("blur", () => { apretadas = 0; mandarTeclas(); });
 let consejos = leer("consejos", { "compañeros": {}, rivales: {} });
 let ordenes = {}; // las órdenes del momento para tu equipo («pasámela», «mostrate», «mom», «pared»)
 function paramsConConsejos(base, equipo) { return window.ConsejosIA ? ConsejosIA.aplicar(base || JugadorIA.PARAMS_BASE, consejos[equipo === 1 ? "compañeros" : "rivales"] || {}) : base; }
-function abrirCharla() { apretadas = 0; mandarTeclas(); $("charla").hidden = false; $("charlaTexto").value = ""; $("charlaTexto").focus(); }
-function cerrarCharla() { $("charla").hidden = true; $("charlaTexto").blur(); }
+function abrirCharla() { apretadas = 0; mandarTeclas(); $("charla").hidden = false; $("chatSala").classList.toggle("todo", solo); $("charlaTexto").placeholder = solo ? "Escribile a la sala (Enter para mandar, Esc para cerrar)" : "Decile a la IA qué tenía que hacer (Enter para mandar, Esc para cerrar)"; $("charlaTexto").value = ""; $("charlaTexto").focus(); }
+function cerrarCharla() { $("charla").hidden = true; $("chatSala").classList.remove("todo"); $("charlaTexto").blur(); }
 // el chat: tus mensajes y lo que contestan (como el chat de una sala)
 function lineaChat(quien, texto, clase = "", detalle = "") {
   const box = $("respIA"); box.hidden = false;
@@ -508,12 +532,13 @@ function decirleALaIA(texto) {
   }
   contesta(ConsejosIA.charlar(texto, r), r.quien === "rivales" ? "rivales" : "compañeros", r.respuestas.join(" "));
 }
-$("charla").addEventListener("submit", (e) => { e.preventDefault(); decirleALaIA($("charlaTexto").value); cerrarCharla(); });
+$("charla").addEventListener("submit", (e) => { e.preventDefault(); const t = $("charlaTexto").value; if (solo) puente.chatear?.(t); else decirleALaIA(t); cerrarCharla(); });
 
 // ---------- menú ----------
 function mostrarMenu(titulo, sub, cuerpo) {
   $("titMenu").textContent = titulo; $("subMenu").textContent = sub;
   if (cuerpo) $("cuerpoMenu").replaceChildren(...cuerpo);
+  $("cualMenu").hidden = cuerpo !== menuInicial; if (typeof acomodarSala === "function") setTimeout(acomodarSala);
   $("velo").hidden = false;
 }
 // ---------- la IA que aprende en tu PC (entrenador_ia.js) ----------
@@ -584,11 +609,12 @@ function apiHaxball() {
 }
 function ponerZoom() {
   if (!dib) return;
+  const zoom = solo ? zoomSolo : window.zoomPartido();
   if (zoom === 0 && sala?.state?.stadium) { const st = sala.state.stadium, r = devicePixelRatio || 1; // 0: que entre toda la cancha
     dib.zoomCoeff = Math.min(innerWidth / (st.width * 2 + 40), innerHeight / (st.height * 2 + 40)) * 0.98; return; }
   dib.zoomCoeff = ZOOMS[zoom] || 1;
 }
-addEventListener("resize", () => { if (zoom === 0) ponerZoom(); });
+addEventListener("resize", () => { if ((solo ? zoomSolo : zoom) === 0) ponerZoom(); });
 function cuadroIA() {
   // lo que necesita la IA: la pelota y los jugadores (igual que cuadroDe de jugador_ia.js)
   return JugadorIA.cuadroDe(sala);
@@ -667,10 +693,66 @@ function crearIA({ nivel, campo, puestos, eq, n, cuantos }) {
   return JugadorIA.crearCerebro({ nivel, campo, puestos, ordenes: eq === 1 ? ordenes : {},
     params: paramsConConsejos(JugadorIA.paramsPara(recursos.cerebro, n) || JugadorIA.PARAMS_BASE, eq) });
 }
+// ---------- Solo: vos y la pelota en un cuadrado de pasto, sin arcos ----------
+let solo = false, zoomSolo = leer("zoomSolo", 4), enSala = false;
+window.zoomPartido = () => zoom;
+function canchaSola() {
+  // la pelota y vos se mueven igual que en el mapa que tenés elegido para jugar con la IA
+  let fisica = {}; try { const j = JSON.parse(((recursos.canchas || {})[op.mapa] || {}).texto || recursos.cancha); fisica = { ballPhysics: j.ballPhysics, playerPhysics: j.playerPhysics }; } catch { /* la de Haxball */ }
+  const pelota = fisica.ballPhysics && typeof fisica.ballPhysics === "object" ? { ...fisica.ballPhysics } : {};
+  const L = 300, punta = [[-L, -L], [L, -L], [L, L], [-L, L]].map(([x, y]) => ({ x, y, bCoef: 1, cMask: ["ball"] }));
+  return JSON.stringify({ name: "Solo", width: L + 50, height: L + 50, spawnDistance: 60, canBeStored: true, kickOffReset: "full",
+    bg: { type: "grass", width: L, height: L, kickOffRadius: 0, cornerRadius: 0 },
+    vertexes: punta, segments: [0, 1, 2, 3].map((i) => ({ v0: i, v1: (i + 1) % 4, bCoef: 1, cMask: ["ball"], color: "000000" })), goals: [], discs: [],
+    planes: [[0, 1], [0, -1], [1, 0], [-1, 0]].map((normal) => ({ normal, dist: -(L + 30), bCoef: 0, cMask: ["red", "blue"] })),
+    playerPhysics: fisica.playerPhysics || {}, ballPhysics: { ...pelota, color: "FFE93B", cMask: ["all"], cGroup: ["ball"] } });
+}
+function traerPelota() {
+  const b = sala?.gameState?.physicsState?.discs?.[0], y = sala?.state?.players?.find((x) => x.id === YO)?.disc; if (!b || !y) return;
+  b.pos.x = Math.max(-270, Math.min(270, y.pos.x + (y.pos.x > 200 ? -45 : 45))); b.pos.y = Math.max(-270, Math.min(270, y.pos.y)); b.speed.x = b.speed.y = 0; historia = [];
+}
+function ponerModo(m) {
+  guardar("modo", m); document.querySelectorAll("[data-modo]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.modo === m)));
+  if (m === "solo") return empezar({ solo: true });
+  volverAlMenu();
+}
+document.querySelectorAll("[data-modo]").forEach((b) => (b.onclick = () => { b.blur(); ponerModo(b.dataset.modo); }));
+function pintarSolo() {
+  $("barraSolo").hidden = $("cajaPing").hidden = $("ayudaSolo").hidden = !solo; $("soloPing").textContent = `Ping: ${op.ping || 0}`;
+  $("ayudaChat").hidden = !enSala; $("salirSolo").textContent = enSala ? "Volver a la sala" : "Salir"; acomodarSala();
+}
+// el ping de mentira se cambia tocando la cajita: es el mismo de los partidos con la IA
+$("cajaPing").onclick = () => { const p = [0, 50, 100, 150]; op.ping = p[(p.indexOf(op.ping) + 1) % 4]; guardar("ping", op.ping); historia = []; pintarSolo(); $("cajaPing").blur();
+  document.querySelectorAll('[data-op="ping"] button').forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(op.ping))));
+  for (const x of menuInicial) x.querySelectorAll?.('[data-op="ping"] button').forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(op.ping)))); };
+$("salirSolo").onclick = () => salir();
+// La sala en la que estás se sigue viendo arriba a la izquierda (es Haxball de verdad, achicado). Acá sólo se le hace lugar.
+function acomodarSala() {
+  if (!puente?.huecoSala) return;
+  let h = null;
+  if (enSala) {
+    const menu = !$("velo").hidden, alto = (w) => Math.round(w * 9 / 16) + 34;
+    // al lado de la cancha si entra; con el menú de la IA abierto, lo que sobre al costado
+    const libre = solo ? innerWidth / 2 - 300 - 28 : menu ? (innerWidth - $("menu").offsetWidth) / 2 - 28 : 320;
+    const w = Math.round(Math.min(solo ? 575 : 320, Math.max(libre, solo ? 260 : 0)));
+    if (w >= 190) h = { x: 14, y: 14, width: w, height: alto(w) };
+  }
+  document.body.classList.toggle("con-sala", !!h); puente.huecoSala(h);
+}
+addEventListener("resize", () => acomodarSala());
+function llegaSala(s) { const antes = enSala; enSala = !!s?.enSala; if (antes && !enSala) $("chatSala").replaceChildren(); $("chatSala").hidden = !enSala; pintarSolo(); }
+puente?.sala?.().then(llegaSala).catch(() => {}); puente?.alSala?.(llegaSala);
+puente?.alChatSala?.((l) => {
+  const caja = $("chatSala"), p = document.createElement("p"); p.textContent = l.texto; if (l.color) p.style.borderLeftColor = l.color;
+  if (!l.viejo) { p.className = "ult"; setTimeout(() => p.classList.add("chau"), 8000); setTimeout(() => p.classList.remove("ult"), 8950); }
+  caja.append(p); while (caja.children.length > 12) caja.firstChild.remove();
+  [...caja.querySelectorAll(".ult")].slice(0, -2).forEach((x) => x.classList.remove("ult"));
+});
 async function empezar(jugada) {
+  solo = !!jugada?.solo; $("festejo").classList.remove("ve"); pintarSolo();
   jug = jugada?.jugadores ? jugada : null; if (!jugada?.ejercicio) ejer = null; turno++; cuadrosJugada = 0; $("cuenta").hidden = true;
   cuadrosEstilo = []; vistaClave = null;
-  $("velo").hidden = true; terminado = false; pausa = false; estela.length = 0; ultimoToque = 0;
+  $("velo").hidden = true; acomodarSala(); terminado = false; pausa = false; estela.length = 0; ultimoToque = 0;
   try {
     if (!recursos) recursos = await puente.recursos();
     await prepararArchivos();
@@ -679,7 +761,7 @@ async function empezar(jugada) {
     const nivel = op.nivel;
     const mapa = (recursos.canchas && recursos.canchas[ejer ? "x3_bazinga" : op.mapa]) || null;
     const propio = !ejer && String(op.mapa).startsWith("mio:") ? await puente.mapas(op.mapa.slice(4)) : null;
-    const estadio = api.Utils.parseStadium(jug ? jug.estadio : propio || (mapa ? mapa.texto : recursos.cancha));
+    const estadio = api.Utils.parseStadium(solo ? canchaSola() : jug ? jug.estadio : propio || (mapa ? mapa.texto : recursos.cancha));
     const lienzo = $("lienzo");
     lienzo.width = innerWidth * (devicePixelRatio || 1); lienzo.height = innerHeight * (devicePixelRatio || 1);
     const Dibujador = window.__dibujadorHaxball.exports;
@@ -689,6 +771,7 @@ async function empezar(jugada) {
         if (!sala || !sala.gameState) return;
         alCuadroHost();
         if (jug && !terminado && ++cuadrosJugada === LARGO_JUGADA) { const t = turno; setTimeout(() => terminarJugada("tiempo", t)); }
+        if (solo) { sala.gameState.state = 1; return; }
         if (ejer && !pausa) return pasoRutina();
         const c = cuadroIA();
         if (c) for (const [pid, ia] of ias) sala.playerInput(ia.decidir(c, pid), pid);
@@ -716,7 +799,7 @@ async function empezar(jugada) {
       render: () => { try { dib?.render(); } catch {} extras(); },
     }, { controlledPlayerId: YO, requestAnimationFrame: requestAnimationFrame.bind(window), cancelAnimationFrame: cancelAnimationFrame.bind(window) });
     sala.setCurrentStadium(estadio, 0);
-    sala.setScoreLimit(0, 0); sala.setTimeLimit(jug || ejer ? 0 : op.minutos, 0);
+    sala.setScoreLimit(0, 0); sala.setTimeLimit(jug || ejer || solo ? 0 : op.minutos, 0);
     const perfil = recursos.perfil || {};
     // los puestos: vos ocupás el que elegiste y las IA el resto de la formación
     const campo = JugadorIA.campoDe(estadio), puestos = new Map();
@@ -737,7 +820,8 @@ async function empezar(jugada) {
         sala.playerJoin(x.id, x.nick, "ar", x.av, "", ""); sala.setPlayerTeam(x.id, x.eq, 0); nombres[x.id] = x.nick;
         if (x.id !== YO) ias.set(x.id, crearIA({ nivel, campo, puestos, eq: x.eq, n: Math.min(7, n), cuantos: Math.ceil(jug.jugadores.length / 2) }));
       }
-    } else if (ejer) {
+    } else if (ejer || solo) {
+      if (solo) sala.setTeamColors(1, 0, [0xffffff, 0x8b8d93], 0);
       sumar(YO, 1, perfil.nombre || "Vos", perfil.avatar || "", null, false);
     } else {
     const libres = formTuya.map((q, i) => i).filter((i) => i !== op.puesto);
@@ -752,12 +836,13 @@ async function empezar(jugada) {
     dib.extrapolation = op.ext || 0; ponerZoom();
     sala.startGame(0);
     if (ejer) arrancarRutina(campo);
+    if (solo) { sala.gameState.state = 1; const y = sala.state.players.find((x) => x.id === YO)?.disc; if (y) { y.pos.x = -60; y.pos.y = 0; } traerPelota(); }
     if (jug) { ponerJugada(); pausa = true; sala.setSimulationSpeed(0); vista = sala.takeSnapshot(); cuentaAtras(turno); }
     cancha = true; jugando = true;
     $("nomRival").textContent = jug?.gol.rival || "IA";
-    $("marcador").hidden = $("reloj").hidden = !!ejer; $("panelRutina").hidden = !ejer; aplicarAjustes(); if (ejer) $("mini").hidden = true;
+    $("marcador").hidden = $("reloj").hidden = !!ejer || solo; $("panelRutina").hidden = !ejer; aplicarAjustes(); if (ejer || solo) $("mini").hidden = true; if (solo) $("teclas").hidden = true;
   } catch (err) { // que nunca quede la pantalla negra: se vuelve al menú con lo que pasó
-    cerrarSala(); cancha = null; jugando = false;
+    cerrarSala(); cancha = null; jugando = false; solo = false; pintarSolo();
     mostrarMenu("No pudo arrancar", "Pasó esto: " + String(err && err.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ""), menuInicial);
   }
 }
@@ -775,7 +860,7 @@ function pausar() { if (ejer) return pausarRutina(); pausa = true; apretadas = 0
   mostrarMenu("Pausa", "El partido está frenado. Podés cambiar la extrapolación o decirle a la IA qué tenía que hacer.", [charla, filaExtrapolacion(),
     fila(boton("Salir", false, salir), boton("Reiniciar", false, jug ? () => empezar(jug) : volverAlMenu), boton("Seguir", true, seguir))]); }
 function seguir() { historia = []; pendientes = []; pausa = false; sala?.setSimulationSpeed(1); $("velo").hidden = true; }
-function volverAlMenu() { jugando = false; ejer = null; $("panelRutina").hidden = true; cerrarSala(); mostrarMenu("Entrenar contra la IA", "Elegí y jugá otra.", menuInicial); }
+function volverAlMenu() { jugando = false; ejer = null; solo = false; cancha = null; $("marcador").hidden = $("reloj").hidden = true; aplicarAjustes(); pintarSolo(); document.querySelectorAll("[data-modo]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.modo === "ia"))); $("panelRutina").hidden = true; cerrarSala(); mostrarMenu("Entrenar contra la IA", "Elegí y jugá otra.", menuInicial); }
 function salir() { cerrarSala(); puente ? puente.salir() : window.close(); }
 
 // ---------- la rutina (rutina.js) y la prueba de extrapolation ----------
@@ -892,7 +977,11 @@ $("irMano").onclick = () => { Object.assign(op, { mapa: "x1x2_bazinga", tuyos: 1
 pintarMano();
 $("irRutina").onclick = abrirRutina; $("irExt").onclick = abrirPrueba;
 $("jugar").onclick = () => empezar();
-if (puente?.jugada) { puente.jugada().then((j) => j && rejugar(j)).catch(() => {}); puente.alJugar((j) => rejugar(j)); }
+Sonidos.escuchar(document, "#lienzo");
+const modoPedido = new URLSearchParams(location.search).get("modo") === "ia" ? "ia" : "solo";
+if (puente?.jugada) { puente.jugada().then((j) => (j ? rejugar(j) : modoPedido === "solo" && ponerModo("solo"))).catch(() => {}); puente.alJugar((j) => rejugar(j)); }
+puente?.alModo?.((m) => { if (m === "ia" ? solo : !jugando && !solo) ponerModo(m); });
+document.querySelectorAll("[data-modo]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.modo === modoPedido)));
 $("salir").onclick = salir;
 
 function alTerminar() {
@@ -928,7 +1017,7 @@ function aPantalla(x, y) {
 function extras() {
   if (!sala || !sala.gameState) return;
   fpsN++; const ahora = performance.now();
-  if (ahora - fpsT > 500) { $("fps").textContent = `${Math.round((fpsN * 1000) / (ahora - fpsT))} fps`; fpsN = 0; fpsT = ahora; }
+  if (ahora - fpsT > 500) { $("soloFps").textContent = `Fps: ${Math.round((fpsN * 1000) / (ahora - fpsT))}`; $("fps").textContent = `${Math.round((fpsN * 1000) / (ahora - fpsT))} fps`; fpsN = 0; fpsT = ahora; }
   const g = vista?.gameState || sala.gameState, r = devicePixelRatio || 1;
   $("golR").textContent = g.redScore; $("golA").textContent = g.blueScore;
   const seg = Math.floor(g.timeElapsed), lim = (g.timeLimit || 0) * 60;

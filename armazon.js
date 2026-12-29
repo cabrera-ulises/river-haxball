@@ -193,22 +193,43 @@
   const abrirDeAntes = abrir, cerrarDeAntes = cerrar;
   abrir = function (nombre, lado) {
     if (nombre === "jugar") { vieja = false; if (abierta !== "jugar") pintarLadoSalas(); }
+    if (abierta !== nombre) Sonidos.sonar("abrir");
     abrirDeAntes(nombre, lado); document.body.dataset.panel = abierta || "";
     if (abierta === "partidos") verPartidos(); if (abierta === "ajustes") pintarGrupo(); pintarBarra();
   };
+  // los sonidos de la app (sonidos.js): el Inicio ya tiene los suyos en cada botón
+  const verSonidos = () => { const s = Sonidos.limpiar(aj.sonidosApp); Sonidos.ajustar(s); document.querySelectorAll("[data-son]").forEach((x) => { if (x.type === "checkbox") x.checked = s[x.dataset.son]; else if (!x.matches(":active")) x.value = s.vol; }); $("sonVolApp").textContent = Math.round(s.vol * 100) + "%"; };
+  document.querySelectorAll("[data-son]").forEach((x) => { x.onchange = () => { aj.sonidosApp = { ...Sonidos.limpiar(aj.sonidosApp), [x.dataset.son]: x.type === "checkbox" ? x.checked : Number(x.value) }; guardar({ sonidosApp: aj.sonidosApp }); verSonidos(); Sonidos.sonar({ sala: "equipo", chat: "mensaje" }[x.dataset.son] || "tocar"); };
+    if (x.type === "range") x.oninput = () => { $("sonVolApp").textContent = Math.round(x.value * 100) + "%"; }; });
+  const pintarDeAntes = pintarAjustes; pintarAjustes = function (...a) { const r = pintarDeAntes(...a); verSonidos(); return r; };
+  Sonidos.escuchar(document, "#noche"); if (typeof aj === "object" && aj) verSonidos();
   const soltar = () => { if (abierta) cerrarDeAntes(); document.body.dataset.panel = ""; };
-  cerrar = function () { soltar(); if (enCasa() && !window.inicioAbierto()) window.abrirInicio(); pintarBarra(); };
-  window.entrarA = (codigo) => { yendo = Date.now(); soltar(); window.cerrarInicio(); river.sala(codigo); pintarBarra(); };
-  window.irAEntrenar = () => { yendo = Date.now(); soltar(); window.cerrarInicio(); river.entrenar(); };
+  cerrar = function () { if (abierta) Sonidos.sonar("cerrar"); soltar(); if (enCasa() && !window.inicioAbierto()) window.abrirInicio(); pintarBarra(); };
+  // «Entrando a la sala»: tapa la ventana desde que tocás la sala hasta que se ve la cancha (o hasta que Haxball te pide
+  // algo: la contraseña, el nick, avisarte que está llena). Así nunca se ve su lista vieja mientras carga.
+  let tEntrando = 0;
+  function entrando(si) {
+    clearTimeout(tEntrando); if ($("entrandoSala").hidden === !si) { if (si) tEntrando = setTimeout(() => entrando(false), 12000); return; }
+    $("entrandoSala").hidden = !si; river.entrando(si); if (si) tEntrando = setTimeout(() => entrando(false), 12000);
+  }
+  river.alEntrando(() => entrando(true));
+  $("entrandoCancelar").onclick = () => { entrando(false); river.sala(""); yendo = 0; vieja = false; abrir("jugar"); };
+  window.entrarA = (codigo) => { yendo = Date.now(); if (/[?&]c=|^[\w-]{6,20}$/.test(String(codigo).trim())) entrando(true); soltar(); window.cerrarInicio(); river.sala(codigo); pintarBarra(); };
+  window.irAEntrenar = (modo) => { yendo = Date.now(); soltar(); window.cerrarInicio(); river.entrenar(modo); };
   window.irAHaxball = () => {
     if (enSala) { cerrar(); return avisar("Estás en una sala: salí y ahí aparece la lista."); }
     vieja = true; soltar(); window.cerrarInicio(); river.sala(""); pintarBarra();
   };
   window.enSalaAhora = () => enSala;
   river.alJuego((e) => {
+    if (e.tipo === "sala" || e.tipo === "pide") entrando(false);
+    if (e.tipo === "sala") Sonidos.sonar("adentro"); else if (e.tipo === "salir" && enSala) Sonidos.sonar("afuera");
+    if (e.tipo === "equipo" && enSala && (e.equipo === "rojo" || e.equipo === "azul")) Sonidos.sonar("equipo");
+    if (e.tipo === "mensaje") return void Sonidos.sonar("mensaje");
+    if (e.tipo === "son") return void (["pasar", "tocar"].includes(e.cual) && Sonidos.sonar(e.cual));
     if (e.tipo === "sala") { enSala = true; if (abierta === "jugar") soltar(); }
     if (e.tipo === "salir") enSala = false;
-    if (e.tipo === "lista") { enSala = false; if (!vieja && !entrenando && !abierta && !window.inicioAbierto() && $("visor").hidden) { yendo = 0; abrir("jugar"); } }
+    if (e.tipo === "lista") { enSala = false; entrando(false); if (!vieja && !entrenando && !abierta && !window.inicioAbierto() && $("visor").hidden) { yendo = 0; abrir("jugar"); } }
     pintarBarra();
   });
   river.alEntrenar((si) => { entrenando = si; pintarBarra(); });

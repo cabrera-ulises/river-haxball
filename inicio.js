@@ -11,7 +11,7 @@
     { id: "partido", t: "Partido del club", d: "El próximo oficial o amistoso de River Camp.", cta: "Ir al partido",
       ir: () => abrir("jugar"), extra: extraPartido },
     { id: "entrenar", t: "Entrenar", d: "Un partido contra la IA de River, en tu PC y sin internet. Elegí mapa, cuántos juegan, formación y dificultad.", cta: "Entrar a la cancha",
-      ir: () => window.irAEntrenar(), extra: extraEntrenar },
+      ir: () => window.irAEntrenar("ia"), extra: extraEntrenar },
     { id: "sala", t: "Crear sala", d: "Ofis, amis o trains con el script del club: goles anunciados, rec automática y equipos parejos.", cta: "Armar la sala",
       ir: () => abrir("sala") },
     { id: "recs", t: "Repeticiones", d: "Tus recs con posesión, remates, pases, mapa de calor y los lujos marcados en la línea de tiempo. Llega en la próxima versión.",

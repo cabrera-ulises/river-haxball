@@ -18,5 +18,12 @@ contextBridge.exposeInMainWorld("entrenador", {
   usarExtrapolation: (n) => ipcRenderer.invoke("entrenar-usar-ext", n),
   alJugar: (fn) => ipcRenderer.on("entrenar-jugada", (e, j) => fn(j)),
   salir: () => ipcRenderer.send("entrenar-salir"),
+  // la sala en la que estás, en vivo al lado de la cancha
+  sala: () => ipcRenderer.invoke("entrenar-sala"),
+  alSala: (fn) => ipcRenderer.on("entrenar-sala", (e, s) => fn(s)),
+  huecoSala: (h) => ipcRenderer.send("entrenar-hueco", h),
+  chatear: (texto) => ipcRenderer.send("entrenar-chatear", texto),
+  alChatSala: (fn) => ipcRenderer.on("entrenar-chat-sala", (e, l) => fn(l)),
+  alModo: (fn) => ipcRenderer.on("entrenar-modo", (e, m) => fn(m)),
   alCuadro: (fn) => ipcRenderer.on("entrenar-cuadro", (e, c) => fn(c)),
 });

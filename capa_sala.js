@@ -591,6 +591,8 @@ function capaSala(N, BASE, PELOTA) {
       dibujoPelota = null;
       fallas = 0;
     },
+    // en qué equipo estás ahora (0 espectador) según la sala, sin depender de que la lista de jugadores esté a la vista
+    miEquipoYa() { const s = ultimaSala, j = s && N.kitEquipo ? s[N.jugadores].find((x) => x[N.id] === yo) : null; return j && j[N.equipo] ? j[N.equipo][N.kitEquipo] | 0 : 0; },
     estado: () => ({ fallas, toque, rastro: rastro.length, yo, aj, kits, miEquipo, dadoVuelta, falseos: aviso, cuadros: cuadros.length, frenado, enPausa: performance.now() < pausaHasta }),
   };
   window.__RC.ajustar(window.__riverCapa);

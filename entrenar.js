@@ -11,7 +11,7 @@ const entrenador = require("./entrenador_ia"); // lo que la IA aprendió en esta
 
 const PASO = 1000 / 60;
 let vista = null, partido = null, reloj = null, teclas = 0, pausado = false;
-let ctx = { ventana: () => null, alCambiar: () => {}, perfil: () => ({}), haxball: async () => null, archivosHaxball: async () => null, alSalir: () => {} };
+let ctx = { ventana: () => null, alCambiar: () => {}, perfil: () => ({}), haxball: async () => null, archivosHaxball: async () => null, alSalir: () => {}, sala: () => ({ enSala: false }), acomodar: () => {}, chatSala: () => {} };
 let retraso = 0, entradas = []; // ping simulado: tus teclas llegan tarde, como en una sala de verdad
 let cosas = null; // el núcleo de Haxball, la IA, el modelo y la cancha (se cargan la primera vez)
 
@@ -115,15 +115,17 @@ function fondoInicio(destino) {
 }
 
 // abre la cancha dentro de la ventana principal, entre Haxball y la barra de River (los paneles se abren encima)
-function abrir() {
+let hueco = null;  // el lugar que deja la página para la sala en vivo
+function abrir(modo) {
   const v = ctx.ventana();
   if (!v) return;
   if (!vista) {
     vista = new WebContentsView({ webPreferences: { preload: path.join(__dirname, "preload-entrenar.js"), contextIsolation: true,
       sandbox: true, backgroundThrottling: false } });
     vista.setBackgroundColor("#0b0b0b");
-    vista.webContents.loadFile(path.join(__dirname, "entrenar.html"));
-    v.contentView.addChildView(vista, 1);
+    hueco = null;
+    vista.webContents.loadFile(path.join(__dirname, "entrenar.html"), { query: { modo: modo === "ia" ? "ia" : "solo" } });
+    v.contentView.addChildView(vista, 0);  // abajo de todo: arriba van la sala en vivo (si estás en una) y la interfaz
     ctx.alCambiar(true);
   }
   vista.webContents.focus();
@@ -134,7 +136,7 @@ function cerrar() {
   if (!vista) return;
   try { ctx.ventana()?.contentView.removeChildView(vista); } catch { /* la ventana ya se cerró */ }
   try { vista.webContents.close(); } catch { /* ya estaba cerrada */ }
-  vista = null;
+  vista = null; hueco = null;
   try { ctx.alCambiar(false); } catch { /* la ventana se está cerrando */ }
 }
 
@@ -143,17 +145,28 @@ let jugada = null, vieneDe = "inicio";  // de qué pantalla se abrió, para volv
 function rejugar(j) {
   vieneDe = "partidos";
   if (vista) return vista.webContents.send("entrenar-jugada", j), enfocar();
-  jugada = j; abrir();
+  jugada = j; abrir("ia");
 }
 const activo = () => !!vista;
 function acomodar(zona) { if (vista) vista.setBounds(zona); }
+const lugarSala = () => hueco;
+const mandar = (canal, dato) => { if (vista) vista.webContents.send(canal, dato); };
+const cambioSala = () => { mandar("entrenar-sala", ctx.sala()); ctx.acomodar(); };
+function salir() { const de = vieneDe; cerrar(); ctx.alSalir(de); }
 function enfocar() { if (vista) vista.webContents.focus(); }
 
 // se llama una vez desde main.js
 function registrar(opciones) {
   ctx = { ...ctx, ...opciones };
   const deLaVista = (e) => vista && e.sender === vista.webContents;
-  ipcMain.handle("entrenar", () => { if (!vista) vieneDe = "inicio"; abrir(); });
+  ipcMain.handle("entrenar", (e, modo) => { if (!vista) vieneDe = "inicio"; else if (modo) mandar("entrenar-modo", modo === "ia" ? "ia" : "solo"); abrir(modo); });
+  ipcMain.handle("entrenar-sala", (e) => (deLaVista(e) ? ctx.sala() : null));
+  ipcMain.on("entrenar-hueco", (e, h) => {
+    if (!deLaVista(e)) return;
+    const n = (x) => Math.max(0, Math.min(4000, Math.round(Number(x) || 0)));
+    hueco = h && h.width > 60 && h.height > 40 ? { x: n(h.x), y: n(h.y), width: n(h.width), height: n(h.height) } : null; ctx.acomodar();
+  });
+  ipcMain.on("entrenar-chatear", (e, texto) => { if (deLaVista(e) && typeof texto === "string" && texto.trim()) ctx.chatSala(texto.trim().slice(0, 140)); });
   ipcMain.handle("entrenar-empezar", (e, cfg) => {
     if (!deLaVista(e)) return null;
     try { return empezar(cfg || {}); }
@@ -178,7 +191,7 @@ function registrar(opciones) {
   ipcMain.handle("entrenar-preferencias", async (e) => (deLaVista(e) ? (await ctx.haxball().catch(() => null)) : null));
   ipcMain.on("entrenar-pausa", (e, si) => { if (deLaVista(e)) { pausado = !!si; if (si) teclas = 0; } });
   ipcMain.on("entrenar-parar", (e) => { if (deLaVista(e)) parar(); });
-  ipcMain.on("entrenar-salir", (e) => { if (!deLaVista(e)) return; const de = vieneDe; cerrar(); ctx.alSalir(de); });
+  ipcMain.on("entrenar-salir", (e) => { if (deLaVista(e)) salir(); });
   // la IA que aprende en tu PC (entrenador_ia.js): prender, apagar, ver cómo va y exportar
   ipcMain.handle("entrenar-ia-pc", async (e, accion) => {
     if (!deLaVista(e)) return null;
@@ -199,4 +212,4 @@ function registrar(opciones) {
   ipcMain.on("entrenar-atajo", (e, tecla) => { if (deLaVista(e) && tecla === "F11") ctx.atajo?.("F11"); });
 }
 
-module.exports = { registrar, abrir, rejugar, cerrar, activo, acomodar, enfocar, nucleoHaxball, fondoInicio };
+module.exports = { lugarSala, mandar, cambioSala, salir, registrar, abrir, rejugar, cerrar, activo, acomodar, enfocar, nucleoHaxball, fondoInicio };

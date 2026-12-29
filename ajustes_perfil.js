@@ -2,7 +2,7 @@
 // Es una lista cerrada: lo que no está acá (los perfiles con sus claves de Haxball, la cuenta de Discord, carpetas de la PC,
 // salas, silenciados) nunca sale en el archivo ni entra desde uno.
 "use strict";
-const hax = require("./ajustes_haxball"), cantos = require("./cantos"), camisetas = require("./camisetas"), teclas = require("./teclas");
+const hax = require("./ajustes_haxball"), cantos = require("./cantos"), camisetas = require("./camisetas"), teclas = require("./teclas"), sonidos = require("./sonidos");
 
 const si = (def) => ({ def, vale: (v) => typeof v === "boolean" });
 const uno = (def, ...ops) => ({ def, vale: (v) => ops.includes(v) });
@@ -22,7 +22,7 @@ const SECCIONES = {
   rendimiento: { app: { escala: uno(1, 1, 0.75, 0.5), fps: uno(0, 0, 120, 240, 480, 5000), conexion: uno("auto", "auto", "ipv4", "principal"),
     grafica: uno("auto", "auto", "d3d11", "gl"), placaPotente: si(false), abrirCompleta: si(false), alEmpezar: uno("no", "no", "parpadea", "frente") } },
   juego: { app: {}, haxball: ["view_mode", "extrapolation", "show_indicators", "team_colors", "show_avatars", "low_latency_canvas"] },
-  sonido: { app: { cantos: { def: { gol: true, partido: false, volumen: 0.5, segundos: 20 }, limpiar: (v) => {
+  sonido: { app: { sonidosApp: { def: { menu: true, sala: true, chat: true, vol: 0.5 }, limpiar: (v) => (v && typeof v === "object" ? sonidos.limpiar(v) : undefined) }, cantos: { def: { gol: true, partido: false, volumen: 0.5, segundos: 20 }, limpiar: (v) => {
     if (!v || typeof v !== "object") return undefined;
     const { gol, partido, volumen, segundos } = cantos.limpiar(v); return { gol, partido, volumen, segundos }; } } },
     haxball: ["sound_volume", "sound_main", "sound_chat", "sound_highlight", "sound_crowd"] },

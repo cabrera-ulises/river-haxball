@@ -3,7 +3,7 @@
 // Mira y dibuja: no toca la física ni lo que se manda. Todo apagado de fábrica. Si falla 3 veces se apaga solo.
 // Los sonidos se hacen en el momento con osciladores y ruido: la app no trae ninguna grabación.
 
-const ESTADIO_BASE = { estadio: "no", estTexto: "", sonPalo: false, sonGol: false, sonSilbato: false, sonTiros: false, sonVol: 0.5 };
+const ESTADIO_BASE = { estadio: "no", estTexto: "", sonPalo: true, sonGol: true, sonSilbato: true, sonTiros: false, sonVol: 0.5 };
 
 // El dibujo, aparte: lo usan las salas y la cancha de Ajustes. Las tribunas se arman una sola vez (un tramo derecho y una
 // esquina, con la gente en otra hoja para que salte) y después sólo se pegan alrededor: no pesan mientras jugás.
@@ -262,8 +262,8 @@ function estadioSala(N, BASE, DIBUJO) {
     probar: cuidado((cual) => { if (Object.hasOwn(SONIDOS, cual)) sonar(cual); }),
     ajustar(n) {
       const v = { ...BASE, ...(n || {}) };
-      aj = { estadio: ["no", "carteles", "todo"].includes(v.estadio) ? v.estadio : "no", estTexto: String(v.estTexto || "").slice(0, 40), sonPalo: v.sonPalo === true, sonGol: v.sonGol === true,
-             sonSilbato: v.sonSilbato === true, sonTiros: v.sonTiros === true, sonVol: Number.isFinite(+v.sonVol) ? Math.min(1, Math.max(0, +v.sonVol)) : 0.5 };
+      aj = { estadio: ["no", "carteles", "todo"].includes(v.estadio) ? v.estadio : "no", estTexto: String(v.estTexto || "").slice(0, 40), sonPalo: v.sonPalo !== false, sonGol: v.sonGol !== false,
+             sonSilbato: v.sonSilbato !== false, sonTiros: v.sonTiros === true, sonVol: Number.isFinite(+v.sonVol) ? Math.min(1, Math.max(0, +v.sonVol)) : 0.5 };
       fallas = 0;
     },
     estado: () => ({ aj, fallas, antes, gol }),

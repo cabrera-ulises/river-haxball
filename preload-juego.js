@@ -1236,6 +1236,25 @@ html[data-rv-chat-pos=izq] .game-view>.bottom-section .chatbox-view{margin-left:
 html[data-rv-chat-pos=der] .game-view>.bottom-section .chatbox-view{margin-left:auto!important;margin-right:0!important}
 html[data-rv-chat-pos] .game-view>.bottom-section .bottom-spacer{display:none!important}
 .game-view .chatbox-view{transition:opacity .15s}
+/* el chat que se desvanece: en el partido quedan los últimos dos mensajes sueltos y con Enter aparece el de siempre */
+html.rv-chat-flota .game-view:not(.showing-room-view) .chatbox-view:not(:focus-within){opacity:0;pointer-events:none;transition:none}
+.rv-flota{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:6px;width:max-content;max-width:min(720px,calc(100vw - 420px));pointer-events:none;font-family:var(--rv-letra);zoom:var(--rv-chat-letra,1)}
+.rv-flota p{margin:0;max-width:100%;box-sizing:border-box;padding:7px 14px 8px 12px;border-left:4px solid #8d929c;border-radius:5px;background:rgba(18,18,22,.8);color:#fff;font-size:15px;line-height:1.3;overflow-wrap:anywhere;opacity:1;transition:opacity .9s;animation:rv-flota .16s ease-out}
+.rv-flota p.rojo{border-left-color:#e56e56}.rv-flota p.azul{border-left-color:#5689e5}.rv-flota p.chau{opacity:0}
+@keyframes rv-flota{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){.rv-flota p{animation:none;transition:none}}
+.game-view:focus-within:has(.chatbox-view:focus-within) .rv-flota,.game-view.showing-room-view .rv-flota,html:not(.rv-chat-flota) .rv-flota{display:none}
+html[data-rv-chat-pos=izq] .rv-flota{left:170px;transform:none;align-items:flex-start}
+html[data-rv-chat-pos=der] .rv-flota{left:auto;right:16px;transform:none;align-items:flex-end}
+/* la sala en vivo, chiquita, mientras entrenás (Entrenar le hace el lugar): sólo la cancha */
+.rv-chica{display:none}
+html.rv-sala-chica .rv-chica{all:initial;position:fixed;inset:0;z-index:2147483600;cursor:pointer;display:block;font-family:var(--rv-letra);color:#fff}
+.rv-chica span{position:absolute;left:12px;top:10px;font-size:14px;font-weight:600;text-shadow:0 1px 3px #000}
+.rv-chica div{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;padding:7px 12px;background:rgba(18,18,22,.86);font-size:14px;font-variant-numeric:tabular-nums}
+.rv-chica div b{font-size:16px}.rv-chica div em{font-style:normal;text-align:right}.rv-chica div i{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rv-chica p[hidden]{display:none!important}
+.rv-chica p{position:absolute;inset:0 0 34px;margin:0;display:grid;place-items:center;font-size:15px;color:#d9dbe0}
+html.rv-sala-chica .game-view>.bottom-section,html.rv-sala-chica .game-view>.buttons,html.rv-sala-chica .game-view>.top-section,html.rv-sala-chica .game-state-view .bar-container,html.rv-sala-chica .rv-flota,html.rv-sala-chica .rv-repe,html.rv-sala-chica .game-view>[data-hook=popups]{display:none!important}
 html.rv-chat-quieto .game-view:not(.showing-room-view) .chatbox-view:not(:hover):not(:focus-within){opacity:0;transition:opacity .7s}
 
 /* ---------- en el partido ---------- */
@@ -1344,12 +1363,14 @@ function ponerChat() {
   const ancho = { angosto: "420px", medio: "640px", ancho: "960px", todo: "100%" }[c.chatAncho];
   if (ancho) { raiz.dataset.rvChatAncho = "1"; raiz.style.setProperty("--rv-chat-ancho", ancho); } else delete raiz.dataset.rvChatAncho;
   if (["izq", "der"].includes(c.chatPos)) raiz.dataset.rvChatPos = c.chatPos; else delete raiz.dataset.rvChatPos;
-  if (chatApagaVa !== c.chatApaga) { chatApagaVa = c.chatApaga; moverChat(); }  // esto corre seguido: no hay que reiniciar la cuenta cada vez
+  raiz.classList.toggle("rv-chat-flota", c.chatFlota !== false);
+  const apaga = `${c.chatFlota}|${c.chatApaga}`;
+  if (chatApagaVa !== apaga) { chatApagaVa = apaga; moverChat(); }  // esto corre seguido: no hay que reiniciar la cuenta cada vez
 }
 // el chat que se esconde solo: vuelve con cada mensaje, al escribir o con el mouse encima
 function moverChat() {
   clearTimeout(chatQuieto); document.documentElement.classList.remove("rv-chat-quieto");
-  const seg = Number(ajustes.capa?.chatApaga);
+  const seg = ajustes.capa?.chatFlota === false ? Number(ajustes.capa?.chatApaga) : 0;
   if (seg >= 1 && seg <= 60) chatQuieto = setTimeout(() => document.documentElement.classList.add("rv-chat-quieto"), seg * 1000);
 }
 function ponerTema() {
@@ -1652,7 +1673,7 @@ function barraSala() {
       ["rec", "Grabar la rec", () => document.querySelector('.room-view [data-hook="rec-btn"]')?.click()],
       ["clip", "Clip de los últimos 30 s", () => ipcRenderer.send("atajo", "clip")],
       ["rapido", "Ajustes rápidos", () => ajustesRapidos()],
-      ["entrenar", "Entrenar contra la IA", () => ipcRenderer.invoke("entrenar").catch(() => {})],
+      ["entrenar", "Entrenar", () => ipcRenderer.invoke("entrenar", "solo").catch(() => {})],
       ["perfiles", "Perfiles", () => ipcRenderer.send("abrir-panel-juego", "perfiles")],
       ["ajustes", "Ajustes", () => ipcRenderer.send("abrir-panel-juego", "ajustes")],
     ];
@@ -1747,13 +1768,18 @@ function revisar() {
   try { misMapasEnHaxball(); } catch { /* la ventana de elegir estadio queda como viene */ }
   try { mejorarHerramientas(); revisarSalir(); barraSala(); } catch { /* quedan los de Haxball */ }
   try { if (document.querySelector(".game-view, .roomlist-view")) pedirFotos(); } catch { /* sin fotos */ }
+  try { vigilarChat(); } catch { /* sin chat */ }
   try { avisarCancha(); } catch { /* la barra queda como está */ }
 }
 // le dice a la app si estás dentro de una sala o en los menús (en pantalla completa la barra sólo se va en la sala).
 // Sólo avisa el marco donde está Haxball de verdad: los otros no tienen sus pantallas.
-let enCancha = null, enLista = false;
+let enCancha = null, enLista = false, pidiendo = false, nickDesde = 0;
 function avisarCancha() {
   const lista = !!document.querySelector(".roomlist-view");
+  // Haxball necesita algo de vos (contraseña, nick, un aviso): el cartel de «Entrando a la sala» se corre
+  const pide = !!document.querySelector(".room-password-view,.disconnected-view,.simple-dialog-view,.create-room-view,iframe[src*='recaptcha']") || (!!document.querySelector(".choose-nickname-view") && performance.now() - (nickDesde ||= performance.now()) > 900);
+  if (!document.querySelector(".choose-nickname-view")) nickDesde = 0; else if (!pide) setTimeout(programar, 950);
+  if (pide !== pidiendo) { pidiendo = pide; if (pide) avisar({ tipo: "pide" }); }
   if (lista !== enLista) { enLista = lista; if (lista) avisar({ tipo: "lista" }); }  // la interfaz decide si pone la suya encima
   if (!document.querySelector('body>div>[class$="-view"], .game-view, .roomlist-view')) return;
   const si = !!document.querySelector(".game-view");
@@ -2272,10 +2298,69 @@ function vigilarChat() {
   document.querySelector('.game-view [class*="chatbox"] [data-hook="input"]')?.addEventListener("blur", moverChat);
   new MutationObserver((cambios) => {
     if (ajustes.capa?.chatApaga && cambios.some((c) => c.addedNodes.length)) moverChat();
-    for (const c of cambios) for (const n of c.addedNodes) if (n.nodeType === 1 && n.tagName === "P") revisarAnuncioDeGol(n);
+    for (const c of cambios) for (const n of c.addedNodes) if (n.nodeType === 1 && n.tagName === "P") { revisarAnuncioDeGol(n); try { mensajeNuevo(n); } catch { /* que nunca rompa el juego */ } }
   }).observe(log, { childList: true });
 }
 setInterval(vigilarChat, 1500);
+
+// ---------- el chat que se desvanece, el sonido de los mensajes y la sala en vivo de Entrenar ----------
+const FLOTA_DURA = 8000;
+let flota = null, salaChica = false, cajaChica = null, relojChica = null, estabaAfuera = false;
+const datoGuardado = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+function lineaDe(p) {  // {texto, color, equipo, de}: lo que dice un renglón del chat y quién lo escribió
+  const texto = (p.textContent || "").trim(), de = quienDijo(p), equipo = de ? equiposPorNombre().get(de) : "";
+  return { texto, color: p.style.color || "", equipo: equipo === "rojo" || equipo === "azul" ? equipo : "", de };
+}
+function mensajeNuevo(p) {
+  const l = lineaDe(p);
+  if (!l.texto || (l.de && (ajustes.silenciados || []).includes(l.de))) return;
+  // suena cuando escribe otro. Si el sonido del chat de Haxball está prendido, alcanza con ese
+  const suenaHaxball = datoGuardado("sound_main") !== "0" && datoGuardado("sound_chat") !== "0";
+  if (l.de && l.de !== miNick() && !suenaHaxball) avisar({ tipo: "mensaje" });
+  if (salaChica) ipcRenderer.send("sala-chica-chat", { texto: l.texto, color: colorDeLinea(l) });
+  const juego = document.querySelector(".game-view"), caja = juego?.querySelector(".chatbox-view");
+  if (ajustes.capa?.chatFlota === false || !juego || !caja || !caja.getClientRects().length) return;  // o escondiste el chat con la tecla de Haxball
+  if (!flota || !flota.isConnected) { flota = document.createElement("div"); flota.className = "rv-flota"; juego.appendChild(flota); }
+  const uno = document.createElement("p");
+  uno.className = l.equipo; uno.textContent = l.texto; if (l.color) { uno.style.color = l.color; if (!l.equipo) uno.style.borderLeftColor = l.color; }
+  flota.append(uno); while (flota.children.length > 2) flota.firstChild.remove();
+  setTimeout(() => uno.classList.add("chau"), FLOTA_DURA); setTimeout(() => uno.remove(), FLOTA_DURA + 950);
+}
+const colorDeLinea = (l) => (l.equipo === "rojo" ? "#e56e56" : l.equipo === "azul" ? "#5689e5" : l.color);
+// La sala en vivo: este mismo Haxball, chiquito. Encima van el nombre, el resultado y el reloj; tocarla te devuelve.
+ipcRenderer.on("sala-chica", (e, si) => { if (document.querySelector(".game-view") || !si) ponerSalaChica(!!si); });
+ipcRenderer.on("sala-chica-mandar", (e, texto) => { if (salaChica) mandarAlChat(String(texto)); });
+function ponerSalaChica(si) {
+  if (si === salaChica) return;
+  salaChica = si; document.documentElement.classList.toggle("rv-sala-chica", si); clearInterval(relojChica);
+  if (!si) return;
+  if (!cajaChica) {
+    cajaChica = document.createElement("button"); cajaChica.className = "rv-chica"; cajaChica.setAttribute("aria-label", "Volver a la sala");
+    cajaChica.innerHTML = "<span>En vivo</span><p hidden>Todavía no arrancó</p><div><i></i><b></b><em></em></div>";
+    cajaChica.addEventListener("click", () => ipcRenderer.send("sala-chica-volver"));
+  }
+  if (cajaChica.parentElement !== document.body) document.body.appendChild(cajaChica);
+  // los últimos mensajes, para que allá no arranque vacío
+  for (const p of [...document.querySelectorAll(LINEAS_CHAT)].slice(-12)) { const l = lineaDe(p); if (l.texto && !p.classList.contains("river-silenciado")) ipcRenderer.send("sala-chica-chat", { texto: l.texto, color: colorDeLinea(l), viejo: true }); }
+  estabaAfuera = false; pintarSalaChica(); relojChica = setInterval(pintarSalaChica, 300);
+}
+async function pintarSalaChica() {
+  if (!cajaChica) return;
+  const m = leerMarcador(), jugando = !!document.querySelector(".game-state-view:not([hidden])");
+  const reloj = [...(document.querySelector(".game-timer-view")?.children || [])].filter((x) => !x.classList.contains("overtime")).map((x) => x.textContent).join("");
+  const [nom, res, t] = cajaChica.querySelector("div").children;
+  nom.textContent = nombreSala() || nombreAvisado || "Tu sala"; res.textContent = jugando && m ? `${m.rojo} - ${m.azul}` : ""; t.textContent = jugando ? reloj : "";
+  cajaChica.querySelector("p").hidden = jugando;
+  // te pusieron en un equipo y se está jugando: volvés solo. Si ya estabas jugando cuando fuiste a entrenar, no te saca
+  const equipo = jugando ? await pedirCapa("window.__RC&&window.__RC.miEquipoYa?window.__RC.miEquipoYa():0").catch(() => 0) : 0;
+  if (!salaChica) return;
+  if (!equipo) estabaAfuera = true; else if (estabaAfuera) { estabaAfuera = false; avisar({ tipo: "equipo", equipo: equipo === 1 ? "rojo" : "azul" }); ipcRenderer.send("sala-chica-volver"); }
+}
+// los menús de Haxball también suenan (el sonido lo hace la interfaz)
+for (const [ev, cual] of [["pointerover", "pasar"], ["click", "tocar"]]) document.addEventListener(ev, ((antes) => (e) => {
+  const x = e.target.closest?.("button,.roomlist-view tr,.player-list-item"); if (cual === "pasar" && x === antes) return; antes = x;
+  if (x && e.isTrusted && e.detail !== (cual === "tocar" ? 0 : -1) && !x.classList.contains("rv-chica")) avisar({ tipo: "son", cual });
+})(null), true);
 
 
 // ---------- clips: los últimos 30 segundos de la cancha, con F9 ----------

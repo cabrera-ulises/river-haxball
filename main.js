@@ -67,6 +67,7 @@ const videoAhora = { grafica: ajustes.grafica || "auto", placaPotente: ajustes.p
 const guardarAjustes = () => guardado.guardar(RUTA_AJUSTES, ajustes);
 
 let ventana = null, interfaz = null, juego = null, panelAbierto = false, pantallaCompleta = false, visorAbierto = false;
+let salaChica = false, entrandoSala = false;  // la sala en vivo adentro de Entrenar · el cartel «Entrando a la sala» tapa todo
 let enCancha = false;  // el juego avisa si estás dentro de una sala (la cancha) o en los menús
 let bandeja = null;  // el escudo al lado del reloj (si River Haxball arranca con Windows)
 const RECURSO = (n) => path.join(__dirname, "recursos", n);
@@ -213,12 +214,15 @@ function acomodar() {
   const arriba = sinBarra ? 0 : Math.round(BARRA * tam);
   // con un panel, el visor o el cartel abiertos, la interfaz ocupa toda la ventana (afuera del panel es transparente
   // y tocarlo lo cierra); si no, sólo la barra de arriba.
-  const todo = cartelAbierto || visorAbierto || (panelAbierto && !sinBarra);
+  const todo = cartelAbierto || visorAbierto || panelAbierto || entrandoSala;  // también en una sala a pantalla completa: ahí Ajustes se abre desde la barra de la sala
   interfaz.setBounds(todo ? { x: 0, y: 0, width: ancho, height: alto } : { x: 0, y: 0, width: sinBarra ? 0 : ancho, height: arriba });
   const zona = { x: 0, y: arriba, width: ancho, height: Math.max(0, alto - arriba) };
   // con la cancha de Entrenar abierta, ocupa el lugar de Haxball (Haxball queda atrás, sin tamaño)
-  if (entrenar.activo()) { juego.setBounds({ x: 0, y: arriba, width: 0, height: 0 }); entrenar.acomodar(zona); }
+  // salvo que estés en una sala: ahí la sala se sigue viendo en vivo, chiquita, donde la cancha de Entrenar le hace lugar
+  const chica = entrenar.activo() && partido.enSala ? entrenar.lugarSala() : null;
+  if (entrenar.activo()) { juego.setBounds(chica ? { ...chica, x: chica.x, y: arriba + chica.y } : { x: 0, y: arriba, width: 0, height: 0 }); entrenar.acomodar(zona); }
   else juego.setBounds(zona);
+  if (salaChica !== !!chica) { salaChica = !!chica; try { juego.setBorderRadius(salaChica ? 10 : 0); } catch { /* este Electron no lo tiene */ } aLosMarcos("sala-chica", salaChica); }
   aLosMarcos("completa", pantallaCompleta);
 }
 const esHaxball = (url) => { try { return /(^|\.)haxball\.com$/i.test(new URL(url).hostname) || url.startsWith(HAXBALL); } catch { return false; } };
@@ -227,7 +231,7 @@ function abrirSala(texto) {
   const t = String(texto || "").trim();
   if (!t) return juego.webContents.loadURL(HAXBALL);
   const codigo = t.match(/[?&]c=([\w-]+)/)?.[1] || (/^[\w-]{6,20}$/.test(t) ? t : null);
-  if (codigo) return juego.webContents.loadURL(`https://www.haxball.com/play?c=${codigo}`);
+  if (codigo) { interfaz?.webContents.send("entrando"); return juego.webContents.loadURL(`https://www.haxball.com/play?c=${codigo}`); }
   if (esHaxball(t)) return juego.webContents.loadURL(t);
 }
 function anotarSala(url) {
@@ -268,6 +272,9 @@ let esperandoTecla = false;  // en Ajustes están eligiendo una tecla: F9 y F11 
 ipcMain.on("esperando-tecla", (e, si) => { if (interfaz && e.sender === interfaz.webContents) esperandoTecla = !!si; });
 // la barra de la sala (adentro de Haxball) abre los paneles de River
 ipcMain.on("abrir-panel-juego", (e, nombre) => { if (["perfiles", "ajustes", "jugar", "sala", "partidos"].includes(nombre)) interfaz?.webContents.send("abrir-panel", nombre); });
+// Entrenar con la sala en vivo al lado: lo que se escribe allá sale para acá, y al revés
+ipcMain.on("sala-chica-chat", (e, l) => { if (juego && e.sender === juego.webContents && l && typeof l.texto === "string") entrenar.mandar("entrenar-chat-sala", { texto: l.texto.slice(0, 300), color: String(l.color || "").slice(0, 40), viejo: l.viejo === true }); });
+ipcMain.on("sala-chica-volver", (e) => { if (juego && e.sender === juego.webContents && entrenar.activo()) entrenar.salir(); });
 ipcMain.on("atajo", (e, tecla) => { if (juego && e.sender === juego.webContents) atajo(String(tecla)); });
 
 function aLosMarcos(canal, dato) {
@@ -333,6 +340,7 @@ function crearVentana() {
   juego.webContents.setWindowOpenHandler(({ url }) => { if (!afuera(url)) juego.webContents.loadURL(url); return { action: "deny" }; });
   juego.webContents.on("will-navigate", (e, url) => { if (afuera(url)) e.preventDefault(); });
   juego.webContents.on("did-navigate", (e, url) => { anotarSala(url); if (enCancha) { enCancha = false; acomodar(); } });
+  juego.webContents.on("did-fail-load", (e, cod, que, url, principal) => { if (principal && cod !== -3) interfaz?.webContents.send("juego", { tipo: "pide" }); });
   juego.webContents.on("did-navigate-in-page", (e, url) => anotarSala(url));
   interfaz.webContents.setWindowOpenHandler(({ url }) => { abrirWeb(url); return { action: "deny" }; });
   interfaz.webContents.on("before-input-event", atajos);
@@ -355,7 +363,10 @@ entrenar.registrar({
   atajo: (tecla) => atajo(tecla),
   alSalir: (de) => interfaz?.webContents.send("volver", de),  // vuelve a la pantalla de River de la que salió, no a la lista de Haxball
   ventana: () => ventana,
-  alCambiar: (si) => { acomodar(); amigos?.cambio(); interfaz?.webContents.send("entrenando", !!si); },  // al abrir o cerrar la cancha de Entrenar, Haxball se esconde o vuelve
+  sala: () => ({ enSala: partido.enSala, nombre: partido.nombre || "" }),
+  acomodar: () => acomodar(),
+  chatSala: (texto) => aLosMarcos("sala-chica-mandar", texto),
+  alCambiar: (si) => { acomodar(); if (!si) juego?.webContents.focus(); amigos?.cambio(); interfaz?.webContents.send("entrenando", !!si); },  // al abrir o cerrar la cancha de Entrenar, Haxball se esconde o vuelve
   perfil: () => {
     const p = (ajustes.perfiles || []).find((x) => x.id === ajustes.perfilActivo);
     return p ? { nombre: p.nombre, avatar: p.avatar } : {};
@@ -441,6 +452,7 @@ ipcMain.handle("carpeta-bot", () => buscarCarpetaBot() || "");
 ipcMain.handle("sala", (e, texto) => { entrenar.cerrar(); interfaz?.webContents.send("cerrar-inicio"); abrirSala(texto); juego.webContents.focus(); });
 ipcMain.handle("panel", (e, abierto) => { panelAbierto = !!abierto; acomodar();
   if (!abierto) entrenar.activo() ? entrenar.enfocar() : juego.webContents.focus(); });
+ipcMain.on("entrando", (e, si) => { if (!interfaz || e.sender !== interfaz.webContents) return; entrandoSala = !!si; acomodar(); if (!si && !entrenar.activo() && !panelAbierto) juego?.webContents.focus(); });
 ipcMain.handle("enfocar-juego", () => juego.webContents.focus());
 ipcMain.handle("pagina-club", () => shell.openExternal(PAGINA));
 ipcMain.handle("estado-discord", () => estadoDiscord);
@@ -777,7 +789,9 @@ ipcMain.on("juego", (e, evento) => {
     Object.assign(partido, { codigo, conClave: evento.conClave === true });
     nombrarSala(partido.nombre);
   }
+  else if (evento.tipo === "lista" && partido.enSala) partido = { enSala: false, nombre: "", desde: null, rojo: 0, azul: 0, equipo: null };  // no pudiste entrar a la otra
   else return;
+  if (entrenar.activo() && ["sala", "salir", "nombre", "codigo", "lista"].includes(evento.tipo)) entrenar.cambioSala();
   actualizarPresencia();
 });
 
@@ -1650,7 +1664,7 @@ function armarAmigos() {
   let cifrar = null;
   try { if (safeStorage.isEncryptionAvailable()) cifrar = { cerrar: (t) => safeStorage.encryptString(t).toString("base64"), abrir: (t) => safeStorage.decryptString(Buffer.from(t, "base64")) }; } catch { /* sin cifrado */ }
   amigos = crearAmigos({ archivo: path.join(app.getPath("userData"), "amigos.json"), servidor: process.env.RIVERHAX_API || PAGINA, cifrar,
-    situacion: () => (entrenar.activo() ? { estado: "entrenar" } : partido.enSala ? { estado: "sala", codigo: partido.codigo, nombre: partido.nombre, conClave: partido.conClave } : { estado: "menu" }),
+    situacion: () => (partido.enSala ? { estado: "sala", codigo: partido.codigo, nombre: partido.nombre, conClave: partido.conClave } : entrenar.activo() ? { estado: "entrenar" } : { estado: "menu" }),
     alCambiar: (e) => interfaz?.webContents.send("amigos", e) });
   amigos.arrancar();
 }
