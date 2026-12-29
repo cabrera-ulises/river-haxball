@@ -44,7 +44,7 @@ igual que en Haxball normal.
   (Dinámica, Restringida o zoom 1x a 2.5x), extrapolación, indicadores de chat, colores de equipo, avatares, canvas de baja
   latencia, volumen y cada sonido, altura/opacidad/fondo del chat, y **cambiar las teclas** (agregar, sacar, volver a las de
   Haxball). Se escriben con el formato exacto de Haxball y se aplican recargándolo (si estás en una sala, pregunta antes).
-- **Entrenar contra la IA** (botón «Entrenar» en la barra): un partido en tu PC, sin internet, contra la IA de River.
+- **Entrenar contra la IA** (botón «Entrenar» en la barra): un partido en tu PC, sin internet, contra la IA de River. En **Mano a mano** (1 contra 1) juega una red que aprendió sola (`ia/modelos/red_1v1.json`, `ia/red_jugador.js`): en los niveles bajos reacciona más tarde y se guarda hasta cuál le ganaste.
   Elegís el **mapa** (x5 nOVATO, x5 LHL, x7 HaxArg, x7 LHL, x4/x3/x1-x2 Bazinga), **cuántos juegan** en tu equipo y en el
   rival (1 a 7 cada uno), **tu formación**, **tu puesto** y la **formación rival**; dificultad 1 a 5 o Máximo, 3/5/7
   minutos. La IA es un cerebro táctico que juega por puestos y que se ajustó solo jugando contra sí mismo

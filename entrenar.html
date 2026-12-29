@@ -134,8 +134,8 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
 .btn:hover{filter:brightness(1.13)}.btn:active{transform:translateY(1px) scale(.98)}
 .chips button{border:0;border-radius:999px;padding:8px 15px;background:var(--e-boton);box-shadow:var(--e-som);color:var(--blanco);font:600 14.5px "Segoe UI",system-ui,sans-serif;letter-spacing:0}
 .chips button[aria-pressed="true"]{background:var(--e-rojo);box-shadow:var(--e-somr)}
-.modos{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.modos{grid-template-columns:1fr}}
-.modos button,.ej{display:grid;gap:3px;text-align:left;padding:13px 16px;border-radius:14px;background:var(--e-boton);box-shadow:var(--e-som);transition:transform .14s,filter .14s}
+.modos{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.modos button,.ej{display:grid;align-content:start;gap:3px;text-align:left;padding:13px 16px;border-radius:14px;background:var(--e-boton);box-shadow:var(--e-som);transition:transform .14s,filter .14s}
 .modos button:hover,.ej:hover{filter:brightness(1.13)}.modos button:active,.ej:active{transform:translateY(1px)}
 .modos b,.ej b{font-size:16px}.modos span,.ej span{color:var(--gris);font-size:13px;line-height:1.35}
 .tit-partido{margin:4px 0 -4px;font-size:17px}
@@ -177,7 +177,8 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
     <header><h1 class="t" id="titMenu">Entrenar contra la IA</h1>
       <p id="subMenu">Un partido en tu PC, sin internet, contra la IA de River. Vos jugás de rojo; tus compañeros y los rivales son IA.</p></header>
     <div class="cuerpo" id="cuerpoMenu">
-      <div class="modos" id="modos"><button type="button" id="irRutina"><b>Rutina de 30 minutos</b><span>Los ejercicios que más hacen mejorar, con reloj y contados solos.</span></button>
+      <div class="modos" id="modos"><button type="button" id="irMano"><b>Mano a mano</b><span id="manoDe">1 contra 1 con una red que aprendió sola.</span></button>
+        <button type="button" id="irRutina"><b>Rutina de 30 minutos</b><span>Los ejercicios que más hacen mejorar, con reloj y contados solos.</span></button>
         <button type="button" id="irExt"><b>Encontrá tu extrapolation</b><span>Cinco pruebas cortas a ciegas: te dice con cuál jugaste mejor.</span></button></div>
       <h2 class="tit-partido">Partido contra la IA</h2>
       <div class="fila"><label>Mapa</label><div class="chips" id="chMapa"></div></div>
@@ -216,7 +217,7 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
         <button type="button" data-v="si">↖</button><button type="button" data-v="sc">↑</button><button type="button" data-v="sd">↗</button>
         <button type="button" data-v="ii">↙</button><button type="button" data-v="ic">↓</button><button type="button" data-v="id">↘</button></div></div>
       <p class="ayuda"><span id="ayudaTeclas">Flechas o WASD para moverte, <kbd>X</kbd> o <kbd>Espacio</kbd> para patear</span> (las mismas que tenés en Haxball), <kbd>1</kbd>…<kbd>9</kbd> zoom (<kbd>0</kbd> la cancha entera), <kbd>F11</kbd> pantalla completa,
-        <kbd>Esc</kbd> pausa, <kbd>Enter</kbd> para decirle a la IA qué tenía que hacer. La IA juega por puestos según la formación y se ajustó sola jugando miles de partidos contra sí misma: en «Máximo» usa todo lo que sabe.</p>
+        <kbd>Esc</kbd> pausa, <kbd>Enter</kbd> para decirle a la IA qué tenía que hacer. En 1 contra 1 juega una red que aprendió sola, jugando contra sí misma: decide 30 veces por segundo, y en los niveles bajos reacciona más tarde. Con más jugadores, la IA juega por puestos según la formación.</p>
       <div class="botones"><button class="btn" id="salir">Salir</button><button class="btn prim" id="jugar">Jugar</button></div>
     </div>
   </section>
@@ -225,6 +226,7 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
 <script src="vendor/haxball-api.js"></script>
 <script src="vendor/dibujador-haxball.js"></script>
 <script src="ia/mente_ia.js"></script>
+<script src="ia/red_jugador.js"></script>
 <script src="ia/jugador_ia.js"></script>
 <script src="ia/consejos_ia.js"></script>
 <script src="ia/estilo.js"></script>
@@ -474,6 +476,8 @@ function decirleALaIA(texto) {
     const como = comoJugamos();
     return contesta(como ? como.replace(/^Comparado con las recs de River: /, "vs River: ") : "todavía no sé, juguemos un poco más", "compañeros", como || "");
   }
+  if (ias.size && [...ias.values()].every((ia) => !ia.params)) return contesta(["dale, pateá", "acá te espero", "menos charla y más gol"][Math.floor(Math.random() * 3)], "rivales",
+    "En 1 contra 1 juega una red que aprendió sola: no recibe indicaciones. Con más jugadores sí.");
   // primero lo que se dice en una sala: órdenes del momento («pasámela», «mostrate», «mom», «pared») y retos («era pared», «ego»)
   const o = ConsejosIA.orden(texto);
   if (o) {
@@ -653,6 +657,13 @@ function terminarJugada(como, este = turno) {
   mostrarMenu({ gol: "¡Gol!", encontra: "Te la metieron", tiempo: "Se cortó la jugada" }[como], `${jug.gol.rival ? "Contra " + jug.gol.rival + ". " : ""}Apretá R para probar de nuevo.`,
     [res, quien, nivel, fila(boton("Volver", false, salir), boton("Jugar un partido", false, () => { jug = null; volverAlMenu(); }), boton("Otra vez", true, () => empezar(jug)))]);
 }
+// Quién maneja a un jugador: la red que aprendió sola si hay una para esa cantidad (recursos.redes), y si no la IA de reglas
+function crearIA({ nivel, campo, puestos, eq, n, cuantos }) {
+  const red = recursos.redes && recursos.redes[cuantos];
+  if (red && window.JugadorRed) return JugadorRed.crearNivel(red, campo, nivel);
+  return JugadorIA.crearCerebro({ nivel, campo, puestos, ordenes: eq === 1 ? ordenes : {},
+    params: paramsConConsejos(JugadorIA.paramsPara(recursos.cerebro, n) || JugadorIA.PARAMS_BASE, eq) });
+}
 async function empezar(jugada) {
   jug = jugada?.jugadores ? jugada : null; if (!jugada?.ejercicio) ejer = null; turno++; cuadrosJugada = 0; $("cuenta").hidden = true;
   cuadrosEstilo = []; vistaClave = null;
@@ -710,8 +721,7 @@ async function empezar(jugada) {
     const sumar = (id, eq, nom, av, puesto, conIA) => {
       sala.playerJoin(id, nom, "ar", av, "", ""); sala.setPlayerTeam(id, eq, 0); nombres[id] = nom;
       puestos.set(id, puesto || ["med", 0, 0]);
-      if (conIA) ias.set(id, JugadorIA.crearCerebro({ nivel, campo, puestos, ordenes: eq === 1 ? ordenes : {},
-        params: paramsConConsejos(JugadorIA.paramsPara(recursos.cerebro, eq === 1 ? op.tuyos : op.rivales) || JugadorIA.PARAMS_BASE, eq) }));
+      if (conIA) ias.set(id, crearIA({ nivel, campo, puestos, eq, n: eq === 1 ? op.tuyos : op.rivales, cuantos: Math.max(op.tuyos, op.rivales) }));
     };
     if (jug) {
       let compa = 2, rival = 100;
@@ -722,8 +732,7 @@ async function empezar(jugada) {
       for (const x of [...jug.jugadores].sort((a, b) => a.id - b.id)) {
         const n = jug.jugadores.filter((y) => y.eq === x.eq).length;
         sala.playerJoin(x.id, x.nick, "ar", x.av, "", ""); sala.setPlayerTeam(x.id, x.eq, 0); nombres[x.id] = x.nick;
-        if (x.id !== YO) ias.set(x.id, JugadorIA.crearCerebro({ nivel, campo, puestos, ordenes: x.eq === 1 ? ordenes : {},
-          params: paramsConConsejos(JugadorIA.paramsPara(recursos.cerebro, Math.min(7, n)) || JugadorIA.PARAMS_BASE, x.eq) }));
+        if (x.id !== YO) ias.set(x.id, crearIA({ nivel, campo, puestos, eq: x.eq, n: Math.min(7, n), cuantos: Math.ceil(jug.jugadores.length / 2) }));
       }
     } else if (ejer) {
       sumar(YO, 1, perfil.nombre || "Vos", perfil.avatar || "", null, false);
@@ -870,6 +879,14 @@ function resultadoPrueba() {
   const usar = boton(`Usar ${m.ext} en Haxball`, true, async () => { usar.disabled = true; const r = await puente.usarExtrapolation?.(m.ext).catch(() => null); usar.disabled = false; aviso.textContent = r?.ok ? `Listo: Haxball quedó con ${m.ext}.` : r?.mensaje || "No se cambió."; });
   mostrarMenu(seguro ? `Tu número: ${m.ext}` : `Por ahora, ${m.ext}`, "Con ese te salieron más pases.", [t, aviso, fila(boton("Volver", false, volverAlMenu), boton("Repetir", false, abrirPrueba), usar)]);
 }
+// Mano a mano: 1 contra 1 en su cancha, con la dificultad elegida. Recuerda hasta qué nivel le ganaste
+const NIVELES_IA = [1, 2, 3, 4, 5, "max"], nombreNivel = (n) => (n === "max" ? "Máximo" : `el nivel ${n}`);
+function pintarMano() {
+  const g = leer("manoGanado", 0), van = NIVELES_IA[g - 1];
+  $("manoDe").textContent = !g ? "1 contra 1 con una red que aprendió sola. Todavía no le ganaste." : van === "max" ? "Le ganaste en Máximo. No queda nadie más." : `Le ganaste en ${nombreNivel(van)}. Ahora probá en ${nombreNivel(NIVELES_IA[g])}.`;
+}
+$("irMano").onclick = () => { Object.assign(op, { mapa: "x1x2_bazinga", tuyos: 1, rivales: 1 }); pintarEquipos(); empezar(); };
+pintarMano();
 $("irRutina").onclick = abrirRutina; $("irExt").onclick = abrirPrueba;
 $("jugar").onclick = () => empezar();
 if (puente?.jugada) { puente.jugada().then((j) => j && rejugar(j)).catch(() => {}); puente.alJugar((j) => rejugar(j)); }
@@ -879,6 +896,7 @@ function alTerminar() {
   if (terminado) return;
   terminado = true; jugando = false; apretadas = 0;
   const r = sala?.gameState?.redScore ?? Number($("golR").textContent), a = sala?.gameState?.blueScore ?? Number($("golA").textContent);
+  if (op.tuyos === 1 && op.rivales === 1 && r > a) { const k = NIVELES_IA.indexOf(op.nivel) + 1; if (k > leer("manoGanado", 0)) { guardar("manoGanado", k); pintarMano(); } }
   if (tanda1v1) return seguirTanda(r, a);
   const res = document.createElement("p"); res.className = "resultado t";
   res.innerHTML = `${r} - ${a}<small>${r > a ? "Ganó River" : r < a ? "Ganó la IA" : "Empate"} · nivel ${op.nivel === "max" ? "Máximo" : op.nivel}</small>`;

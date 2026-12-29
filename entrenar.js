@@ -51,6 +51,8 @@ function cargar() {
     API: nucleoHaxball(), ia, canchas,
     modelo: JSON.parse(fs.readFileSync(path.join(modelos, ultimo), "utf8")),
     cerebro: cerebro ? JSON.parse(fs.readFileSync(path.join(modelos, cerebro), "utf8")) : null,
+    // las redes que aprendieron solas, por jugadores por equipo: red_1v1.json, red_3v3.json...
+    redes: Object.fromEntries(fs.readdirSync(modelos).map((n) => [n, n.match(/^red_(\d)v\1\.json$/)]).filter((x) => x[1]).map(([n, m]) => [m[1], JSON.parse(fs.readFileSync(path.join(modelos, n), "utf8"))])),
     // cómo juega River según la IA que analiza las recs (analizador/ia/perfil_recs.js)
     estilo: (() => { try { return JSON.parse(fs.readFileSync(path.join(modelos, "estilo_river.json"), "utf8")).perfiles; } catch { return null; } })(),
     canchaTexto: canchas.x5_novato ? canchas.x5_novato.texto : fs.readFileSync(path.join(carpetaIA(), "canchas", "futsal_x5.hbs"), "utf8"),
@@ -161,9 +163,9 @@ function registrar(opciones) {
   // lo que necesita la página para jugar: el modelo de la IA, la cancha y tu nick/avatar (Haxball corre en la página)
   ipcMain.handle("entrenar-recursos", (e) => {
     if (!deLaVista(e)) return null;
-    const { modelo, cerebro, canchas, canchaTexto, estilo } = cargar();
+    const { modelo, cerebro, redes, canchas, canchaTexto, estilo } = cargar();
     let combinado = cerebro; try { combinado = entrenador.cerebroCombinado(cerebro); } catch {}
-    return { modelo, cerebro: combinado, canchas, cancha: canchaTexto, estilo, perfil: ctx.perfil() || {} };
+    return { modelo, cerebro: combinado, redes, canchas, cancha: canchaTexto, estilo, perfil: ctx.perfil() || {} };
   });
   ipcMain.handle("entrenar-jugada", (e) => { if (!deLaVista(e)) return null; const j = jugada; jugada = null; return j; });
   // tus mapas guardados (los que tienen dos arcos)
