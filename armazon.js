@@ -149,13 +149,29 @@
       ${top.length ? `<h3>Goleadores</h3><ol class="pa-top">${top.map(([n, g]) => `<li><span>${esc(n)}</span><i><b style="width:${Math.round(100 * g / max)}%"></b></i><strong>${g}</strong></li>`).join("")}</ol>` : ""}`;
   }
   const cuando = (p, largo) => [`${TIPOS[p.tipo] || "Partido"}${p.liga && p.tipo === "ofi" ? " de la " + p.liga : ""}`, p.modo, new Date(p.ts * 1000).toLocaleDateString("es-AR", { day: "numeric", month: largo })].filter(Boolean).join(", ");
+  // los números de la rec, acá mismo: comparación, dónde se pateó y cómo jugó cada uno de los nuestros
+  const numeros = new Map(), dec = (n, k = 1) => (Number(n) || 0).toFixed(k).replace(".", ",");
+  async function ponerNumeros(c, p) {
+    if (!numeros.has(p.id)) { const d = await river.numeros(p.id).catch(() => null); if (!d) return; numeros.set(p.id, d); }
+    const d = numeros.get(p.id), caja = c.querySelector(".pa-num"); if (!caja || elegido !== p.id || filtro === "solas") return;
+    const a = d.river || {}, b = d.rival || {}, pc = (x) => (x.pas ? Math.round(100 * x.ok / x.pas) : 0);
+    const barra = (t, x, y, f = String) => `<div class="pa-pose"><span><b>${f(x || 0)}</b>${t}<b>${f(y || 0)}</b></span><div><i style="width:${x || y ? Math.round(100 * (x || 0) / ((x || 0) + (y || 0))) : 50}%"></i></div></div>`;
+    const W = 370, H = 176, X = (t) => 10 + (W - 20) * (t.q ? t.x : 1 - t.x), Y = (t) => 8 + (H - 16) * (t.q ? t.y : 1 - t.y), linea = 'fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.5"';
+    const tiros = d.tiros.filter((t) => Number.isFinite(t.x) && Number.isFinite(t.y)).sort((x, y) => x.g - y.g);
+    const nuestros = d.jugadores.filter((j) => j.q).sort((x, y) => (y.nota || 0) - (x.nota || 0));
+    caja.innerHTML = `${barra("Tiros", a.rem, b.rem)}${barra("Al arco", a.arco, b.arco)}${barra("Goles esperados", a.xg, b.xg, (n) => dec(n))}${barra("Pases bien", pc(a), pc(b), (n) => n + "%")}
+      ${tiros.length ? `<h3>Dónde se pateó</h3><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mapa de tiros: River ataca hacia la derecha"><rect x="10" y="8" width="${W - 20}" height="${H - 16}" rx="4" fill="#2f5c2b" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/><path d="M${W / 2} 8V${H - 8}" ${linea}/><circle cx="${W / 2}" cy="${H / 2}" r="26" ${linea}/><path d="M10 ${H * 0.38}h-6v${H * 0.24}h6M${W - 10} ${H * 0.38}h6v${H * 0.24}h-6" fill="none" stroke="#fff" stroke-width="2"/>
+        ${tiros.map((t) => `<circle cx="${X(t).toFixed(1)}" cy="${Y(t).toFixed(1)}" r="${(3.5 + 11 * Math.sqrt(Math.min(1, t.xg || 0))).toFixed(1)}" fill="${t.q ? "#ff2b3a" : "#9ec5ff"}" fill-opacity="${t.g ? 1 : t.o ? 0.55 : 0.12}" stroke="${t.g ? "#fff" : t.q ? "#ff6a74" : "#9ec5ff"}" stroke-width="${t.g ? 2.2 : 1.2}"><title>${esc(minuto(t.t))} ${esc(t.n)}: ${t.g ? "gol" : t.o ? "al arco" : "afuera"}</title></circle>`).join("")}</svg><p class="pa-leyenda"><i></i>River<i class="r"></i>${esc(nombreDe(p))}<span>Con borde blanco, los goles</span></p>` : ""}
+      ${nuestros.length ? `<h3>Los nuestros</h3><table class="pa-tabla"><thead><tr><th>Jugador</th><th>Nota</th><th title="Goles">G</th><th title="Asistencias">A</th><th>Tiros</th><th>Pases</th></tr></thead><tbody>${nuestros.map((j) => `<tr><td>${esc(j.n)}</td><td><b>${dec(j.nota)}</b></td><td>${j.g || 0}</td><td>${j.a || 0}</td><td>${j.rem || 0}</td><td>${pc(j)}%</td></tr>`).join("")}</tbody></table>` : ""}`;
+  }
   function pintarUno(p) {
     const c = $("paUno"); c.hidden = !p; if (!p) return; c.className = "tarjeta pa-uno de-" + queSalio(p);
     const otros = partidos.filter((x) => x.id !== p.id && nombreDe(x) === nombreDe(p) && nombreDe(p) !== "Rival sin cargar");
     c.innerHTML = `<div class="duelo"><div class="mio"></div><b>${p.gf} - ${p.gc}</b><div class="suyo"></div></div><p class="cuando">${esc(cuando(p, "long"))}${p.df ? ". Se definió por DF" : ""}</p>
       ${p.goles.length ? `<ul class="pa-goles">${p.goles.map((g, i) => `<li class="${g.nuestro ? "" : "ellos"}"><time>${Number.isFinite(g.t) ? minuto(g.t) : ""}</time><span>${esc(g.autor || "Gol")}${g.contra ? " en contra" : g.asist && g.asist !== g.autor ? `, pase de ${esc(g.asist)}` : ""}</span>${p.jugadas.includes(i) ? `<button class="btn chico" data-rejugar="${i}" title="Jugala vos, contra la IA, desde 4 segundos antes">Rejugar</button>` : ""}</li>`).join("")}</ul>` : ""}
       ${p.posesion ? `<div class="pa-pose"><span><b>${Math.round(p.posesion)}%</b>Posesión<b>${100 - Math.round(p.posesion)}%</b></span><div><i style="width:${Math.round(p.posesion)}%"></i></div></div>` : ""}
-      ${p.figura ? `<p style="margin:14px 0 0">La figura fue <b>${esc(p.figura.replace(/\s*\(([\d.,]+)\)$/, ""))}</b>${/\(([\d.,]+)\)$/.test(p.figura) ? `, con ${esc(p.figura.match(/\(([\d.,]+)\)$/)[1].replace(".", ","))}` : ""}.</p>` : ""}${otros.length ? `<div class="pa-otros"><b>Las otras veces</b>${otros.slice(0, 5).map((x) => `<span class="${queSalio(x)}">${x.gf} - ${x.gc}</span>`).join("")}</div>` : ""}<div class="pa-botones"></div>`;
+      ${p.figura ? `<p style="margin:14px 0 0">La figura fue <b>${esc(p.figura.replace(/\s*\(([\d.,]+)\)$/, ""))}</b>${/\(([\d.,]+)\)$/.test(p.figura) ? `, con ${esc(p.figura.match(/\(([\d.,]+)\)$/)[1].replace(".", ","))}` : ""}.</p>` : ""}<div class="pa-num"></div>${otros.length ? `<div class="pa-otros"><b>Las otras veces</b>${otros.slice(0, 5).map((x) => `<span class="${queSalio(x)}">${x.gf} - ${x.gc}</span>`).join("")}</div>` : ""}<div class="pa-botones"></div>`;
+    if (p.rec) ponerNumeros(c, p);
     c.querySelector(".mio").append(escudoDe({ nombre: "River", url: "recursos/escudo.png" }), "River"); c.querySelector(".suyo").append(escudoPa(nombreDe(p)), nombreDe(p));
     c.querySelectorAll("[data-rejugar]").forEach((x) => (x.onclick = async () => {
       const antes = x.textContent; x.disabled = true; x.textContent = "Armando…";
@@ -163,7 +179,7 @@
       x.disabled = false; x.textContent = antes; if (r?.bien) { cerrar(); return; }
       const m = c.querySelector(".pa-error") || c.appendChild(Object.assign(document.createElement("p"), { className: "nota pa-error" })); m.setAttribute("role", "status"); m.textContent = r?.error || "No pude armar la jugada.";
     }));
-    const b = document.createElement("button"); b.className = p.rec ? "btn rojo" : "btn"; b.textContent = p.rec ? "Ver la rec y los números" : "Verlo en la página"; b.onclick = () => river.verPartido(p.id); c.querySelector(".pa-botones").append(b);
+    const b = document.createElement("button"); b.className = p.rec ? "btn rojo" : "btn"; b.textContent = p.rec ? "Ver la rec en la página" : "Verlo en la página"; b.onclick = () => river.verPartido(p.id); c.querySelector(".pa-botones").append(b);
   }
   document.querySelectorAll("[data-pa]").forEach((b) => (b.onclick = () => { filtro = b.dataset.pa; pintarPartidos(); }));
   $("paClips").onclick = () => abrirVisor();

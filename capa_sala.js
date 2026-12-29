@@ -5,10 +5,28 @@
 // Si algo falla 3 veces, la capa se apaga sola y Haxball sigue dibujando como siempre.
 
 const CAPA_BASE = { toque: "no", toquePos: "arriba", estela: false, halo: false, haloColor: "#ffffff", haloTam: 25,
-                    mini: false, miniPos: "abajo-der", miniTam: 220, miniOpacidad: 0.75, miniZoom: 1, pelota: "no", pelColor: "#ffffff", pelColor2: "#111111", lineas: 3, borde: 2, flechas: 1, lado: "no", falseo: false,
+                    mini: false, miniPos: "abajo-der", miniTam: 220, miniOpacidad: 0.75, miniZoom: 1, miniGiro: false, relieve: false, pelFoto: "", pelota: "no", pelColor: "#ffffff", pelColor2: "#111111", lineas: 3, borde: 2, flechas: 1, lado: "no", falseo: false,
                     fps: 0, graba: false, conexion: "auto", camisetas: null, clipSeg: 30 };  // fps 0 = a la par del monitor, 5000 = sin límite · graba = guardar los últimos segundos (clips y repetición)
 
-function capaSala(N, BASE) {
+// La pelota a tu gusto. Con tu imagen, hasta que carga va lisa y después se avisa para dibujarla de nuevo.
+function pelotaRiver(aj, lista) {
+  const l = document.createElement("canvas"), T = 96, m = T / 2, g = l.getContext("2d"); l.width = l.height = T;
+  g.fillStyle = aj.pelColor; g.beginPath(); g.arc(m, m, m, 0, 7); g.fill(); g.save(); g.clip(); g.fillStyle = g.strokeStyle = aj.pelColor2;
+  const punta = (x, y, r, n, adentro, a0) => { g.beginPath(); for (let i = 0; i < n * (adentro ? 2 : 1); i++) { const a = a0 + (i * 2 * Math.PI) / (n * (adentro ? 2 : 1)), q = adentro && i % 2 ? r * adentro : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fill(); };
+  if (aj.pelota === "foto" && aj.pelFoto) {
+    const G = typeof window === "undefined" ? {} : (window.__rvPelota = window.__rvPelota || {});
+    if (G.de !== aj.pelFoto) { G.de = aj.pelFoto; G.lista = false; G.img = new Image(); G.img.onload = () => { G.lista = true; if (lista) lista(); }; G.img.src = aj.pelFoto; }
+    if (G.lista) g.drawImage(G.img, 0, 0, T, T);
+  } else if (aj.pelota === "clasica" || aj.pelota === "estrellas") {
+    const e = aj.pelota === "estrellas";
+    punta(m, m, e ? 19 : 16, 5, e ? 0.42 : 0, -Math.PI / 2);
+    for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5; if (!e) { g.lineWidth = 4; g.beginPath(); g.moveTo(m + Math.cos(a) * 16, m + Math.sin(a) * 16); g.lineTo(m + Math.cos(a) * 34, m + Math.sin(a) * 34); g.stroke(); } punta(m + Math.cos(a) * 42, m + Math.sin(a) * 42, e ? 14 : 14, 5, e ? 0.42 : 0, a + (e ? 0 : Math.PI)); }
+  } else if (aj.pelota === "banda") { g.translate(m, m); g.rotate(-Math.PI / 4); g.fillRect(-T, -T * 0.16, 2 * T, T * 0.32); }
+  g.restore();
+  return l;
+}
+
+function capaSala(N, BASE, PELOTA) {
   "use strict";
   if (window.__RC) return;
   let aj = { ...BASE }, fallas = 0;
@@ -146,8 +164,9 @@ function capaSala(N, BASE) {
 
   // debajo de los discos, con las coordenadas de la cancha
   const abajo = cuidado((c, s) => {
+    if (!dibujandoAparte && window.__RE) window.__RE.dibujar(c, s);  // el estadio (estadio.js)
+    if (aj.relieve) relieve(c, s, false);
     if (dibujandoAparte) return;
-    if (window.__RE) window.__RE.dibujar(c, s);  // el estadio (estadio.js)
     const pelota = pelotaDe(s), r = pelota[N.radio];
     const largo = rastro.length;
     if (aj.estela && largo > 2) {
@@ -175,18 +194,7 @@ function capaSala(N, BASE) {
 
   // ---------- la pelota a tu gusto: se dibuja justo encima de la de la sala, del mismo tamaño ----------
   let dibujoPelota = null, giro = 0, antesPelota = null;
-  function armarPelota() {
-    const l = document.createElement("canvas"), T = 96, m = T / 2, g = l.getContext("2d"); l.width = l.height = T;
-    g.fillStyle = aj.pelColor; g.beginPath(); g.arc(m, m, m, 0, 7); g.fill(); g.save(); g.clip(); g.fillStyle = g.strokeStyle = aj.pelColor2;
-    const punta = (x, y, r, n, adentro, a0) => { g.beginPath(); for (let i = 0; i < n * (adentro ? 2 : 1); i++) { const a = a0 + (i * 2 * Math.PI) / (n * (adentro ? 2 : 1)), q = adentro && i % 2 ? r * adentro : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fill(); };
-    if (aj.pelota === "clasica" || aj.pelota === "estrellas") {
-      const e = aj.pelota === "estrellas";
-      punta(m, m, e ? 19 : 16, 5, e ? 0.42 : 0, -Math.PI / 2);
-      for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5; if (!e) { g.lineWidth = 4; g.beginPath(); g.moveTo(m + Math.cos(a) * 16, m + Math.sin(a) * 16); g.lineTo(m + Math.cos(a) * 34, m + Math.sin(a) * 34); g.stroke(); } punta(m + Math.cos(a) * 42, m + Math.sin(a) * 42, e ? 14 : 14, 5, e ? 0.42 : 0, a + (e ? 0 : Math.PI)); }
-    } else if (aj.pelota === "banda") { g.translate(m, m); g.rotate(-Math.PI / 4); g.fillRect(-T, -T * 0.16, 2 * T, T * 0.32); }
-    g.restore();
-    return l;
-  }
+  const armarPelota = () => PELOTA(aj, () => { dibujoPelota = null; });  // el dibujo (pelotaRiver) también lo usa la cancha de Ajustes
   function pintarPelota(c, pelota) {
     const p = pos(pelota), r = pelota[N.radio];
     dibujoPelota = dibujoPelota || armarPelota();
@@ -196,10 +204,26 @@ function capaSala(N, BASE) {
     c.strokeStyle = "#000"; c.lineWidth = aj.borde; c.beginPath(); c.arc(0, 0, r, 0, 7); c.stroke(); c.restore();
   }
 
+  // discos con relieve: una sombra en el piso y un brillo arriba. Las dos hojas se arman una sola vez
+  let hojasRelieve = null;
+  function relieve(c, s, brillo) {
+    if (!hojasRelieve) hojasRelieve = [0, 1].map((b) => {
+      const l = document.createElement("canvas"), g = l.getContext("2d"); l.width = l.height = 96;
+      if (!b) { const d = g.createRadialGradient(48, 48, 24, 48, 48, 47); d.addColorStop(0, "rgba(0,0,0,.6)"); d.addColorStop(0.55, "rgba(0,0,0,.42)"); d.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = d; g.fillRect(0, 0, 96, 96); return l; }
+      g.beginPath(); g.arc(48, 48, 47, 0, 7); g.clip();
+      let d = g.createRadialGradient(34, 28, 2, 48, 48, 50); d.addColorStop(0, "rgba(255,255,255,.5)"); d.addColorStop(0.36, "rgba(255,255,255,.1)"); d.addColorStop(0.62, "rgba(0,0,0,0)"); d.addColorStop(1, "rgba(0,0,0,.5)"); g.fillStyle = d; g.fillRect(0, 0, 96, 96);
+      return l;
+    });
+    const hoja = hojasRelieve[brillo ? 1 : 0], uno = (d) => { const p = pos(d), R = brillo ? d[N.radio] : d[N.radio] * 1.5; c.drawImage(hoja, p.x - R + (brillo ? 0 : 4), p.y - R + (brillo ? 0 : 5), 2 * R, 2 * R); };
+    for (const j of jugadoresEnCancha(s)) uno(j[N.disco]);
+    uno(pelotaDe(s));
+  }
+
   // arriba de todo: el aro del último toque, el cartel y el minimapa
   const arriba = cuidado((c, s, marcador, chat) => {
     const pelota = pelotaDe(s);
     if (aj.pelota !== "no") pintarPelota(c, pelota);  // también en los clips
+    if (aj.relieve) relieve(c, s, true);
     if (dibujandoAparte) return;
     if (toque && (aj.toque === "aro" || aj.toque === "ambos")) {
       c.save();
@@ -245,8 +269,8 @@ function capaSala(N, BASE) {
   function minimapa(c, s, zona) {
     const est = s[N.juego][N.estadio], ancho = est[N.limiteX] * 2, alto = est[N.limiteY] * 2;
     if (!(ancho > 0 && alto > 0)) return;
-    const k = Math.min(aj.miniTam / ancho, zona.w * 0.45 / ancho, (zona.hasta - zona.desde) * 0.5 / alto);
-    const w = ancho * k, h = alto * k, { x, y } = lugar(aj.miniPos, w, h, zona);
+    const G = aj.miniGiro, k = Math.min(aj.miniTam / ancho, zona.w * 0.45 / (G ? alto : ancho), (zona.hasta - zona.desde) * (G ? 0.7 : 0.5) / (G ? ancho : alto));
+    const w = (G ? alto : ancho) * k, h = (G ? ancho : alto) * k, { x, y } = lugar(aj.miniPos, w, h, zona);
     c.globalAlpha = aj.miniOpacidad;
     c.fillStyle = "#14161a";
     c.beginPath(); c.roundRect(x, y, w, h, 8); c.fill();
@@ -254,7 +278,7 @@ function capaSala(N, BASE) {
     c.clip();
     // con zoom, sigue a la pelota sin salirse de la cancha
     const z = aj.miniZoom, kz = k * z, b = pos(pelotaDe(s)), tope = (v, max) => Math.max(-max, Math.min(max, v));
-    c.translate(x + w / 2, y + h / 2); c.scale(espejo() ? -kz : kz, kz);
+    c.translate(x + w / 2, y + h / 2); if (G) c.rotate(-Math.PI / 2); c.scale(espejo() ? -kz : kz, kz);  // parado: el ataque para arriba
     if (z > 1) c.translate(-tope(b.x, (ancho / 2) * (1 - 1 / z)), -tope(b.y, (alto / 2) * (1 - 1 / z)));
     c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 1.2 / kz;
     c.beginPath();
@@ -524,7 +548,7 @@ function capaSala(N, BASE) {
         lado: ["no", "izq", "der"].includes(v.lado) ? v.lado : "no", falseo: v.falseo === true,
         haloColor: /^#[0-9a-f]{6}$/i.test(v.haloColor) ? v.haloColor : BASE.haloColor,
         haloTam: num(v.haloTam, 16, 60, 25), miniTam: num(v.miniTam, 120, 480, 220), miniOpacidad: num(v.miniOpacidad, 0.2, 1, 0.75), miniZoom: num(v.miniZoom, 1, 4, 1),
-        pelota: ["no", "lisa", "clasica", "estrellas", "banda"].includes(v.pelota) ? v.pelota : "no", pelColor: /^#[0-9a-f]{6}$/i.test(v.pelColor) ? v.pelColor : BASE.pelColor, pelColor2: /^#[0-9a-f]{6}$/i.test(v.pelColor2) ? v.pelColor2 : BASE.pelColor2,
+        pelota: ["no", "lisa", "clasica", "estrellas", "banda", "foto"].includes(v.pelota) ? v.pelota : "no", pelColor: /^#[0-9a-f]{6}$/i.test(v.pelColor) ? v.pelColor : BASE.pelColor, pelFoto: /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]{20,200000}$/.test(v.pelFoto || "") ? v.pelFoto : "", miniGiro: v.miniGiro === true, relieve: v.relieve === true, pelColor2: /^#[0-9a-f]{6}$/i.test(v.pelColor2) ? v.pelColor2 : BASE.pelColor2,
         fps: v.fps ? num(v.fps, 60, 5000, 0) : 0, graba: v.graba === true, conexion: v.conexion === "ipv4" ? "ipv4" : "auto",
         lineas: num(v.lineas, 1, 8, 3), borde: num(v.borde, 0.5, 6, 2), flechas: num(v.flechas, 0.5, 3, 1) };
       SEGUNDOS = num(v.clipSeg, 10, 60, 30) + 8;
@@ -571,4 +595,4 @@ function encontrarNombres(js) {
   return N;
 }
 
-module.exports = { capaSala, encontrarNombres, CAPA_BASE };
+if (typeof module !== "undefined") module.exports = { pelotaRiver, capaSala, encontrarNombres, CAPA_BASE };

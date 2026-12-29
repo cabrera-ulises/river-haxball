@@ -23,6 +23,8 @@ const VistaCancha = (() => {
       c.width = c.height = lado; const q = c.getContext("2d"); q.imageSmoothingQuality = "high"; q.drawImage(de, 0, 0, lado, lado); baldosas.set(id, c); }
     const p = g.createPattern(c, "repeat"); p.setTransform(new DOMMatrix().scale(1 / E)); return p;
   }
+  const bola = { de: null, img: null };
+  function brillo(donde, g) { for (const [x, y, R] of donde) { const d = g.createRadialGradient(x - R * 0.3, y - R * 0.42, 1, x, y, R); d.addColorStop(0, "rgba(255,255,255,.5)"); d.addColorStop(0.36, "rgba(255,255,255,.1)"); d.addColorStop(0.62, "rgba(0,0,0,0)"); d.addColorStop(1, "rgba(0,0,0,.5)"); g.fillStyle = d; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); } }
   function disco(kit, letra) { const id = JSON.stringify(kit) + letra; if (!discos.has(id)) { if (discos.size > 60) discos.clear(); const c = document.createElement("canvas"); c.width = c.height = 128; Camisetas.dibujar(c.getContext("2d"), kit, 128, letra); discos.set(id, c); } return discos.get(id); }
 
   // la cancha en el momento T. o: { capa, kits, piso, texturas, avatar, estadio (0 no se dibuja), t }
@@ -44,10 +46,14 @@ const VistaCancha = (() => {
     const w = Math.sin(o.t / 700) * 8, J = [[...yo, rojo, o.avatar, ""], [-95, -92 + w, rojo, "5", "tebam"], [...nueve(T), rojo, "7", "Pereyra"], [150 + w, 104, azul, "2", "rival"], [mez(308, 322, suave((T - 3.4) / 0.8)), mez(8 + w, -34, suave((T - 3.4) / 0.8)), azul, "1", "rival"], [40 - w, -34, azul, "8", "rival"]];
     g.beginPath(); g.arc(yo[0], yo[1], v.halo ? v.haloTam : 25, 0, 7); g.globalAlpha = v.halo ? 0.75 : 0.3; g.strokeStyle = v.halo ? v.haloColor : "#fff"; g.lineWidth = v.halo ? 3 : 2; g.stroke(); g.globalAlpha = 1;
     const patea = [T > 1.95 && T < 2.15, false, T > TIRO - 0.05 && T < TIRO + 0.15]; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.font = '15px "Segoe UI",Arial,sans-serif';
+    if (v.relieve) for (const [x, y, R] of [...J.map((j) => [j[0], j[1], 15]), [b[0], b[1], 10]]) { const d = g.createRadialGradient(x + 4, y + 5, R * 0.7, x + 4, y + 5, R * 1.5); d.addColorStop(0, "rgba(0,0,0,.5)"); d.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = d; g.beginPath(); g.arc(x + 4, y + 5, R * 1.5, 0, 7); g.fill(); }
     J.forEach((j, i) => { const x = disco(j[2], j[3]), m = 15 + v.borde / 2; g.fillStyle = "#000"; g.beginPath(); g.arc(j[0], j[1], m, 0, 7); g.fill(); g.drawImage(x, j[0] - 16.5, j[1] - 16.5, 33, 33);
       if (patea[i]) { g.beginPath(); g.arc(j[0], j[1], 15, 0, 7); g.lineWidth = 2; g.strokeStyle = v.falseo && !i ? "#ff3030" : "#fff"; g.stroke(); } if (j[4]) { g.fillStyle = "#fff"; g.fillText(j[4], j[0], j[1] + 32); } });
     if (v.toque === "aro" || v.toque === "ambos") { g.beginPath(); g.arc(b[0], b[1], 14, 0, 7); g.lineWidth = 3; g.strokeStyle = rojo.c[Math.min(1, rojo.c.length - 1)]; g.stroke(); }
-    redondo(b[0], b[1], 10, color);
+    if (v.pelota === "no" || v.pelota === "lisa") redondo(b[0], b[1], 10, color);
+    else { const id = [v.pelota, v.pelColor, v.pelColor2, v.pelFoto.length].join(); if (bola.de !== id) { bola.de = id; bola.img = pelotaRiver(v, () => { bola.de = null; }); }
+      g.save(); g.translate(b[0], b[1]); g.rotate((b[0] + b[1]) * 0.035); g.drawImage(bola.img, -10, -10, 20, 20); g.restore(); g.beginPath(); g.arc(b[0], b[1], 10, 0, 7); g.lineWidth = v.borde; g.strokeStyle = "#000"; g.stroke(); }
+    if (v.relieve) brillo([...J.map((j) => [j[0], j[1], 15]), [b[0], b[1], 10]], g);
     return { J, b, ultimo: deque === nueve ? "Pereyra" : "vos", rojo };
   }
   function fuegos(g, W, H, q) {  // la pirotecnia del festejo
@@ -74,8 +80,8 @@ const VistaCancha = (() => {
     const lugar = (d, an, al) => { const [y, x] = String(d).split("-"); return [x === "izq" ? 10 : x === "der" ? w - an - 10 : (w - an) / 2, y === "abajo" ? h - al - 10 : 10]; };
     if (v.toque === "cartel" || v.toque === "ambos") { const [x, y] = lugar(v.toquePos, 130, 26); g.fillStyle = "rgba(24,6,12,.86)"; g.beginPath(); g.roundRect(x, y, 130, 26, 6); g.fill(); g.fillStyle = "#fff"; g.font = '600 13px "Segoe UI",sans-serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(`La tocó ${ultimo}`, x + 65, y + 13.5); g.fillStyle = rojo.c[0]; g.fillRect(x, y + 5, 3, 16); }
     if (v.mini) {
-      const an = Math.min(w * 0.5, v.miniTam * 0.6), al = an / 2, [x, y] = lugar(v.miniPos, an, al), z = (an - 16) / 740 * v.miniZoom;
-      g.save(); g.globalAlpha = v.miniOpacidad; g.fillStyle = "#1a0a10"; g.beginPath(); g.roundRect(x, y, an, al, 6); g.fill(); g.clip(); g.translate(x + an / 2, y + al / 2); if (v.miniZoom > 1) g.translate(-b[0] * z, -b[1] * z);
+      const lar = Math.min(w * 0.5, v.miniTam * 0.6), an = v.miniGiro ? lar / 2 : lar, al = v.miniGiro ? lar : lar / 2, [x, y] = lugar(v.miniPos, an, al), z = (lar - 16) / 740 * v.miniZoom;
+      g.save(); g.globalAlpha = v.miniOpacidad; g.fillStyle = "#1a0a10"; g.beginPath(); g.roundRect(x, y, an, al, 6); g.fill(); g.clip(); g.translate(x + an / 2, y + al / 2); if (v.miniGiro) g.rotate(-Math.PI / 2); if (v.miniZoom > 1) g.translate(-b[0] * z, -b[1] * z);
       g.strokeStyle = "rgba(255,255,255,.45)"; g.lineWidth = 1; g.strokeRect(-AN * z, -AL * z, 740 * z, 340 * z); g.beginPath(); g.moveTo(0, -AL * z); g.lineTo(0, AL * z); g.stroke();
       J.forEach((j, i) => { g.fillStyle = i ? j[2].c[0] : "#fff"; g.beginPath(); g.arc(j[0] * z, j[1] * z, 3, 0, 7); g.fill(); }); g.fillStyle = "#ffd34d"; g.beginPath(); g.arc(b[0] * z, b[1] * z, 2.3, 0, 7); g.fill(); g.restore();
     }

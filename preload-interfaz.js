@@ -39,6 +39,7 @@ contextBridge.exposeInMainWorld("river", {
   clubResumen: () => ipcRenderer.invoke("club-resumen"),
   noticias: () => ipcRenderer.invoke("noticias"),
   abrirNoticia: (url) => ipcRenderer.invoke("abrir-noticia", url),
+  numeros: (id) => ipcRenderer.invoke("numeros", id),
   partidos: () => ipcRenderer.invoke("partidos"),
   texturas: () => ipcRenderer.invoke("texturas"),
   inicioDatos: () => ipcRenderer.invoke("inicio-datos"),

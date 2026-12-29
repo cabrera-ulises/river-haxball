@@ -197,3 +197,7 @@ body[data-panel=jugar] .panel .cuerpo,body[data-panel=partidos] .panel .cuerpo{o
 .pa-eq>div:last-child{text-align:right}.pa-eq ul{list-style:none;margin:6px 0 0;padding:0;color:var(--gris);font-size:14px;overflow-wrap:anywhere}
 #ajDeshacer{flex:none;min-height:34px;height:34px;margin:0 -6px 0 10px;padding:0 14px;font-size:14px}
 @media (max-width:1420px){.seccion[data-seccion=partidos].activa{grid-template-columns:minmax(0,1fr) minmax(290px,370px)}}
+.pa-num:empty{display:none}.pa-num h3{margin:20px 0 8px!important;font-size:19px!important}.pa-num svg{display:block;width:100%;height:auto}
+.pa-leyenda{display:flex;align-items:center;gap:6px;margin:6px 0 0;font-size:13px;color:var(--gris)}.pa-leyenda i{width:11px;height:11px;border-radius:50%;background:#ff2b3a}.pa-leyenda i.r{margin-left:8px;background:#9ec5ff}.pa-leyenda span{margin-left:auto}
+.pa-tabla{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.pa-tabla th{padding:4px 4px 6px;font-weight:600;font-size:12.5px;text-align:right;color:var(--gris)}.pa-tabla td{padding:6px 4px;text-align:right;border-top:1px solid var(--linea)}
+.pa-tabla th:first-child,.pa-tabla td:first-child{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;font-weight:600}

@@ -79,7 +79,7 @@ function dibujoEstadio() {
     g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(0, ALTO - 1.4, CARTEL * 4, 1.4);
     return { c, de: propio || "", w: CARTEL * 4 };
   }
-  // {bx, by: el borde de afuera de los carteles; tribunas, texto, gol: hace cuántos ms fue (0, nada), vuelta: cancha espejada}
+  // {bx, by: el borde de afuera de los carteles; tribunas, texto, gol y recibe (arrancó el partido): hace cuántos ms fue (0, nada), vuelta: cancha espejada}
   function pintar(c, o) {
     const { bx, by } = o; c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "medium";
     const inv = c.getTransform().inverse(), a = inv.transformPoint({ x: 0, y: 0 }), b = inv.transformPoint({ x: c.canvas.width, y: c.canvas.height });
@@ -89,7 +89,7 @@ function dibujoEstadio() {
     const poner = (i) => { if (i === 0) { c.translate(-bx + R, -by); c.scale(1, -1); } else if (i === 1) c.translate(-bx + R, by); else if (i === 2) { c.translate(-bx, -by + R); c.rotate(Math.PI / 2); } else { c.translate(bx, -by + R); c.rotate(Math.PI / 2); c.scale(1, -1); } };
     if (o.tribunas && (x0 < -bx || x1 > bx || y0 < -by || y1 > by)) {
       hojas = hojas || armar();
-      const salto = o.gol ? Math.abs(Math.sin(o.gol / 115)) * 4.5 * Math.min(1, (4500 - o.gol) / 700) : 0, F = FONDO;
+      const salto = o.gol ? Math.abs(Math.sin(o.gol / 115)) * 4.5 * Math.min(1, (4500 - o.gol) / 700) : o.recibe ? Math.abs(Math.sin(o.recibe / 170)) * 3 * Math.min(1, (6000 - o.recibe) / 700) : 0, F = FONDO;
       c.save(); c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); c.rect(bx, -by, -2 * bx, 2 * by); c.clip("evenodd"); c.fillStyle = "#12090e"; c.fillRect(x0, y0, x1 - x0, y1 - y0); c.restore();
       const zona = [[-bx, -by - F, 2 * bx, F], [-bx, by, 2 * bx, F], [-bx - F, -by, F, 2 * by], [bx, -by, F, 2 * by]];
       for (const [, , medio, i] of lados) {
@@ -105,13 +105,16 @@ function dibujoEstadio() {
         const x = sx * (bx - R), y = sy * (by - R); if (!seVe(sx < 0 ? x - hojas.L : x, sy < 0 ? y - hojas.L : y, hojas.L, hojas.L)) continue;
         c.save(); c.translate(x, y); c.scale(sx, sy); c.drawImage(hojas.ebase, 0, 0, hojas.L, hojas.L); c.drawImage(hojas.egente, salto * 0.5, salto * 0.5, hojas.L, hojas.L); c.restore();
       }
-      if (o.gol) {  // bengalas
+      const fiesta = o.gol || o.recibe, dura = o.gol ? 4500 : 6000;
+      if (fiesta) {  // bengalas: en los goles y en el recibimiento
         if (!luz) { const [h, g] = lienzo(64, 64, 2), d = g.createRadialGradient(32, 32, 0, 32, 32, 32); d.addColorStop(0, "rgba(255,240,215,1)"); d.addColorStop(0.09, "rgba(255,150,110,.9)"); d.addColorStop(0.35, "rgba(255,45,40,.36)"); d.addColorStop(1, "rgba(200,10,20,0)"); g.fillStyle = d; g.fillRect(0, 0, 64, 64); luz = h; }
         const az = azarDe(91), n = 16; c.globalCompositeOperation = "lighter";
         for (let i = 0; i < n; i++) {
-          const lado = i % 4, m = lados[lado][2], u = (az() * 2 - 1) * m, d = 45 + az() * 190, [x, y] = lado < 2 ? [u, (lado ? 1 : -1) * (by + d)] : [(lado === 3 ? 1 : -1) * (bx + d), u], r = 80 + 24 * Math.sin(o.gol / 47 + i * 2);
-          c.globalAlpha = Math.min(1, Math.max(0, (o.gol - i * 45) / 200)) * Math.min(1, (4500 - o.gol) / 900); c.drawImage(luz, x - r, y - r, 2 * r, 2 * r);
+          const lado = i % 4, m = lados[lado][2], u = (az() * 2 - 1) * m, d = 45 + az() * 190, [x, y] = lado < 2 ? [u, (lado ? 1 : -1) * (by + d)] : [(lado === 3 ? 1 : -1) * (bx + d), u], r = 80 + 24 * Math.sin(fiesta / 47 + i * 2);
+          c.globalAlpha = Math.min(1, Math.max(0, (fiesta - i * 45) / 200)) * Math.min(1, (dura - fiesta) / 900); c.drawImage(luz, x - r, y - r, 2 * r, 2 * r);
         }
+        // los tres tiros: tres fogonazos blancos arriba de las cabeceras
+        if (o.recibe) for (let k = 0; k < 3; k++) { const q = o.recibe - 250 - k * 520; if (q < 0 || q > 420) continue; const x = [-0.55, 0.5, 0][k] * bx, r = 60 + q * 0.42; c.globalAlpha = 1 - q / 420; for (const y of [-by - 90, by + 90]) c.drawImage(luz, x - r, y - r, 2 * r, 2 * r); }
         c.globalAlpha = 1; c.globalCompositeOperation = "source-over";
       }
     }
@@ -189,7 +192,7 @@ function estadioSala(N, BASE, DIBUJO) {
   function sonar(cual, ...a) { const v = volumen(); if (v <= 0.001 || typeof AudioContext === "undefined") return; mesa(); SONIDOS[cual](v, ...a); }
 
   // ---------- qué está pasando ----------
-  let antes = null, pel = null, ultimoPalo = 0, gol = 0, visto = 0;
+  let antes = null, pel = null, ultimoPalo = 0, gol = 0, visto = 0, saque = 0;
   const mirar = cuidado((s, yo) => {
     const j = s[N.juego], ahora = performance.now();
     if (ahora - visto > 1200) antes = pel = null;  // otra sala, o la ventana estuvo tapada: lo de antes no cuenta
@@ -200,7 +203,7 @@ function estadioSala(N, BASE, DIBUJO) {
     }
     if (N.tiempo && N.golesRojo) {
       const n = { t: j[N.tiempo] | 0, r: j[N.golesRojo] | 0, a: j[N.golesAzul] | 0 };
-      if (n.t < 2 && (!antes || antes.t > n.t + 3)) { if (aj.sonTiros) sonar("tiros"); if (aj.sonSilbato) sonar("silbato", [0.45]); }
+      if (n.t < 2 && (!antes || antes.t > n.t + 3)) { saque = ahora; if (aj.sonTiros) sonar("tiros"); if (aj.sonSilbato) sonar("silbato", [0.45]); }
       else if (antes && n.r + n.a === antes.r + antes.a + 1) {
         gol = ahora;
         const rojo = n.r > antes.r, mio = N.numEquipo ? s[N.jugadores].find((x) => x[N.id] === yo) : null, eq = mio && mio[N.equipo] ? mio[N.equipo][N.numEquipo] : 0;
@@ -240,7 +243,7 @@ function estadioSala(N, BASE, DIBUJO) {
     if (aj.estadio === "no") return;
     const m = medir(s[N.juego][N.estadio]), t = performance.now(), hace = t - gol;
     if (!(m.X > 0 && m.Y > 0)) return;
-    dibujo.pintar(c, { bx: m.bx, by: m.by, tribunas: aj.estadio === "todo", texto: aj.estTexto, gol: gol && hace < 4500 ? hace : 0, vuelta: !!(window.__RC && window.__RC.espejo && window.__RC.espejo()) });
+    dibujo.pintar(c, { bx: m.bx, by: m.by, tribunas: aj.estadio === "todo", texto: aj.estTexto, gol: gol && hace < 4500 ? hace : 0, recibe: saque && t - saque < 6000 ? t - saque : 0, vuelta: !!(window.__RC && window.__RC.espejo && window.__RC.espejo()) });
   });
 
   window.__RE = {

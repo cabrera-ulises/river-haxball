@@ -547,6 +547,15 @@ ipcMain.handle("partidos", async () => {
     goles: (r.goles_detalle || []).slice(0, 40).map((g) => ({ t: g.t, nuestro: !!g.river, autor: g.autor || "", asist: g.asist || "", contra: !!g.contra })),
     jugadas: r.rec_pagina ? (r.clips || []).filter((c) => c.g > c.d).map((c) => c.i) : [] })) };
 });
+// los números de un partido con rec (los mismos que muestra la página)
+const numerosPartido = new Map();
+ipcMain.handle("numeros", async (e, id) => {
+  if (!/^\d{5,25}$/.test(String(id))) return null;
+  if (!numerosPartido.has(id)) {
+    try { const r = await fetch(`${PAGINA_ARCHIVOS}/partidos/${id}.json`, { signal: AbortSignal.timeout(12000) }); if (!r.ok) return null; const d = await r.json(); numerosPartido.set(id, { river: d.river, rival: d.rival, jugadores: d.jugadores || [], tiros: (d.tiros || []).slice(0, 200) }); } catch { return null; }
+  }
+  return numerosPartido.get(id);
+});
 // el pasto y el cemento de Haxball, para la cancha de Ajustes: los de la página del club, guardados después de la primera vez
 ipcMain.handle("texturas", async () => {
   const dir = path.join(app.getPath("userData"), "texturas"), out = {};
