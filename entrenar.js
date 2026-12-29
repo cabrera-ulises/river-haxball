@@ -102,8 +102,8 @@ let fondo = null;
 function fondoInicio(destino) {
   if (fondo) { clearInterval(fondo.reloj); fondo.partido.cerrar(); fondo = null; }
   if (!destino) return null;
-  const { API, ia, modelo, cerebro, canchaTexto } = cargar();
-  const nuevo = () => crearPartido({ API, ia, modelo, cerebro, canchaTexto, formato: 3, nivel: "max", minutos: 2, humano: false });
+  const { API, ia, modelo, cerebro, redes, canchaTexto } = cargar();
+  const nuevo = () => crearPartido({ API, ia, modelo, cerebro, redes, canchaTexto, formato: 3, nivel: "max", minutos: 2, humano: false });
   fondo = { partido: nuevo(), n: 0 };
   fondo.reloj = setInterval(() => {
     if (destino.isDestroyed()) return fondoInicio(null);
