@@ -209,7 +209,7 @@ select.entrada{appearance:none;background:var(--negro) url("data:image/svg+xml,%
 .cats button[hidden]{display:none}
 .cats hr{border:0;border-top:1px solid var(--linea);margin:8px 6px}
 .cat{display:none}.cat.activa{display:block}
-.hx-aplicar{position:sticky;bottom:0;margin-top:14px}
+.hx-aplicar{position:sticky;bottom:0;margin-top:14px}.hx-aplicar:has(> .nota){position:static}
 .hx-aplicar .barra-hx{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--tarjeta2);border:1px solid var(--rojo);font-size:13px;box-shadow:0 -10px 24px rgba(0,0,0,.35)}
 .hx-aplicar .barra-hx span{flex:1}
 .hx-valor{font-weight:600;color:color-mix(in srgb,var(--rojo) 55%,var(--blanco));margin-left:4px}
@@ -880,6 +880,8 @@ body[data-tema=rojo] .nav.activo{background:rgba(0,0,0,.24)}
             <button class="chip" data-v="-1">Dinámica</button><button class="chip" data-v="0">Restringida</button><button class="chip" data-v="1">1x</button>
             <button class="chip" data-v="2">1.25x</button><button class="chip" data-v="3">1.5x</button><button class="chip" data-v="4">1.75x</button>
             <button class="chip" data-v="5">2x</button><button class="chip" data-v="6">2.25x</button><button class="chip" data-v="7">2.5x</button><button class="chip" data-v="8" title="Con «Mejoras de River adentro de Haxball» prendido (tecla 8)">2.75x</button><button class="chip" data-v="9" title="Con «Mejoras de River adentro de Haxball» prendido (tecla 9)">3x</button></div></div>
+        <div class="opcion-col" id="zoomsFila"><span class="txt"><b>Cuánto acerca cada tecla</b><small>En la sala, las teclas del 1 al 9. Escribí el zoom que quieras para cada una, de 0,4 a 6. Vacío, el de siempre.</small></span>
+          <div class="zooms" id="zooms" role="group" aria-label="Zoom de cada tecla"></div></div>
         <div class="opcion-col"><span class="txt"><b>Extrapolación <span class="hx-valor" data-hx-ver="extrapolation"></span></b><small>Adelanta lo que ves para compensar el ping. Con ping alto subila de a poco (50-150 ms); si ves que los jugadores «saltan», bajala. También se cambia por perfil.</small></span>
           <input type="range" class="hx-rango" data-hx="extrapolation" min="-200" max="1000" step="5" aria-label="Extrapolación"></div>
       </div>
@@ -1248,6 +1250,7 @@ const CAPA = [
   { k: "pelota", def: "no", t: "Pelota", d: "Cómo la ves vos, en todas las salas y en tus clips.", ops: [["no", "La de la sala"], ["lisa", "Lisa"], ["clasica", "Clásica"], ["estrellas", "Estrellas"], ["banda", "Con banda"], ["foto", "Tu imagen"]] },
   { k: "pelColor", def: "#ffffff", t: "Color de la pelota", color: true, si: (c) => c.pelota !== "no" },
   { k: "pelColor2", def: "#111111", t: "Color del dibujo", color: true, si: (c) => !["no", "lisa", "foto"].includes(c.pelota) },
+  { k: "camGol", def: false, t: "Cámara al goleador", d: "En los goles, la cámara va dos segundos con el que la tocó último. Se nota cuando la cancha no entra entera en la pantalla." },
   { k: "relieve", def: false, t: "Discos con relieve", d: "Una sombra en el piso y un brillo arriba, en los jugadores y la pelota." },
   { k: "lineas", def: 3, t: "Grosor de las líneas de la cancha", min: 1, max: 8, paso: 0.5 },
   { k: "borde", def: 2, t: "Grosor del borde de los jugadores", min: 0.5, max: 6, paso: 0.5 },
@@ -1296,8 +1299,19 @@ for (const o of CAPA) {
   else if (o.texto) campo.onchange = () => guardarCapa(o.k, campo.value.replace(o.largo ? /[<>]/g : /[^\p{L}\p{N} .\-]/gu, "").trim().slice(0, o.largo || 14));
   else campo.onchange = () => guardarCapa(o.k, o.color ? campo.value : campo.checked);
 }
+// el zoom de las teclas 1 a 9: va adentro de la capa (el cálculo lo cambia parches_juego.js)
+$("zooms").innerHTML = Array.from({ length: 9 }, (_, i) => `<label><kbd>${i + 1}</kbd><input class="entrada" inputmode="decimal" maxlength="4" placeholder="${String(1 + 0.25 * i).replace(".", ",")}" aria-label="Zoom de la tecla ${i + 1}"></label>`).join("");
+$("zooms").addEventListener("change", () => {
+  const v = [...$("zooms").querySelectorAll("input")].map((x) => { const n = Number(x.value.trim().replace(",", ".").replace(/x$/i, "")); return x.value.trim() && Number.isFinite(n) ? Math.round(Math.min(6, Math.max(0.4, n)) * 100) / 100 : 0; });
+  guardarCapa("zooms", v.some(Boolean) ? v : null);
+});
+function pintarZooms(c) {
+  const z = c.zooms || [], coma = (n) => String(n).replace(".", ",");
+  $("zooms").querySelectorAll("input").forEach((x, i) => { if (document.activeElement !== x) x.value = z[i] ? coma(z[i]) : ""; x.disabled = aj.parchesJuego === false; });
+  document.querySelectorAll('[data-hx="view_mode"] [data-v]').forEach((b) => { const n = Number(b.dataset.v); if (n > 0) b.textContent = coma(z[n - 1] || 1 + 0.25 * (n - 1)) + "x"; });
+}
 function pintarCapa() {
-  const c = capaDe(), apagado = aj.parchesJuego === false;
+  const c = capaDe(), apagado = aj.parchesJuego === false; pintarZooms(c);
   $("capaNota").classList.toggle("alerta", apagado);
   $("capaNota").textContent = apagado ? "Para usar esto, prendé «Mejoras de River adentro de Haxball» en General y recargá Haxball."
     : "Se dibuja arriba de la cancha de Haxball, en cualquier sala y en las recs. Los cambios se ven al toque y sólo los ves vos.";

@@ -115,6 +115,17 @@ function dibujoEstadio() {
         }
         // los tres tiros: tres fogonazos blancos arriba de las cabeceras
         if (o.recibe) for (let k = 0; k < 3; k++) { const q = o.recibe - 250 - k * 520; if (q < 0 || q > 420) continue; const x = [-0.55, 0.5, 0][k] * bx, r = 60 + q * 0.42; c.globalAlpha = 1 - q / 420; for (const y of [-by - 90, by + 90]) c.drawImage(luz, x - r, y - r, 2 * r, 2 * r); }
+        // las candelas: desde atrás de los arcos, bolas de fuego que salen para la cancha, hacen la curva y se apagan
+        if (o.recibe) for (let k = 0; k < 10; k++) {
+          const lado = k % 2 ? 1 : -1, y0 = (((k >> 1) - 2) / 2.4) * (by - 30);
+          for (let n = 0; n < 6; n++) {
+            const q = (o.recibe - 1500 - n * 560 - k * 70) / 900; if (q < 0 || q > 1) continue;
+            for (let e = 0; e < 4; e++) {
+              const u = Math.max(0, q - e * 0.035), x = lado * (bx + 50 - u * 150), y = y0 + ((n * 37 + k * 11) % 40 - 20) * u - Math.sin(u * Math.PI) * 34;
+              c.globalAlpha = (1 - q * q * q) * (1 - e * 0.22); c.fillStyle = ["#ff3b3b", "#ffffff", "#ffb04a"][(n + k) % 3]; c.beginPath(); c.arc(x, y, 5.6 - e, 0, 7); c.fill();
+            }
+          }
+        }
         c.globalAlpha = 1; c.globalCompositeOperation = "source-over";
       }
     }

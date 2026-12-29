@@ -57,6 +57,11 @@ const PARCHES = [
     return js.replace(/case 55:([^;]{1,80}?)\.ia\(7\);break;/g,
       (todo, antes) => `${todo}case 56:${antes}.ia(8);break;case 57:${antes}.ia(9);break;`);
   }],
+  ["zooms", "Elegir cuánto acerca cada tecla del 1 al 9", (js) => {
+    // el mismo cálculo está dos veces: en las salas y en el visor de recs
+    const re = /1\+\.25\*\((\w)-1\)/g;
+    return (js.match(re) || []).length === 2 ? js.replace(re, "(window.__RC?window.__RC.zoom($1):1+.25*($1-1))") : null;
+  }],
   ["enlace", "El código de la sala en la que estás (el mismo del botón Link), para Recientes y para Discord", (js) =>
     unaVez(js, /(static [\w$]+\(a,b\)\{)(return""\+[\w$.]+\.location\.origin\+"\/play\?c="\+a\+)/, "$1window.__rvSala={c:\"\"+a,p:!!b};$2")],
   ["recs", "Guarda solas las recs de los últimos partidos, aparte del botón Rec", (js) => recsSolas(js, encontrarNombres)],
@@ -98,6 +103,8 @@ const PARCHES = [
       "$1$2&&!(window.__RC&&window.__RC.rapido())$3");
     for (const [re, por] of pasos) { js = unaVez(js, re, por); if (!js) return null; }
     js = espejar(js, N) || js;
+    // la cámara al goleador: si hay uno, el punto que persigue la cámara es él (se mueve igual de suave y con los mismos topes)
+    js = unaVez(js, /((\w)\*=60;1<\2&&\(\2=1\);)(?=(\w)=(\w);\3==\3\?\(\3=(\w),)/, (t, a, e, b, x, y) => `${a}{let q=window.__RC&&window.__RC.camara(this);q&&(${x}=q.x,${y}=q.y)}`) || js;
     js = escucharPatadas(js, N) || js;
     js = cambiarCamisetas(js, N) || js;
     const vr = js.match(/this\.([\w$]+)=new [\w$]+\([\w$]+\.get\("red-score"\)/), va = js.match(/this\.([\w$]+)=new [\w$]+\([\w$]+\.get\("blue-score"\)/), vt = js.match(/this\.[\w$]+\.[\w$]+\([\w$]+\.([\w$]+)\|0\),this\.[\w$]+\.set\(/);
