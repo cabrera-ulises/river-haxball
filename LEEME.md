@@ -110,6 +110,8 @@ igual que en Haxball normal.
 - **Ensayar al rival** (`ensayo.js`, en Entrenar): la IA rival juega con lo que se vio de ellos en las recs públicas. Sólo usa los números
   que, medidos en partidos simulados, cambian el juego: `costado` y la formación corrida (por dónde definen), `menteTiro` y `valLejos`
   (desde dónde patean), `tenerla` y `techo` (si la tocan o la llevan). Con pocos tiros no afirma nada.
+- **La IA se fija desde dónde pateás**: con 6 tiros o más y de lejos, el arquero rival (sólo la IA de reglas) sale menos. Es lo único que se
+  adapta, porque fue lo único que en partidos simulados bajó los goles recibidos (17% en 2.120).
 - **La que se entrena** (Tipo de IA, en Entrenar): la red que River IA deja en `%APPDATA%\River IA\para_jugar.json` con su botón «Jugar contra ella».
 - **Entrenador que te conoce** (`consejero.js`, en Entrenar → Rutina): compara tus últimos partidos con el resto del club y te
   dice qué ejercicios te convienen. Necesita 3 partidos analizados con tu nick; los que jugaste al arco no cuentan.

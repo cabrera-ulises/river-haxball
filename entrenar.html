@@ -780,6 +780,21 @@ function rivalesDelEnsayo(form) {
   const corre = { del: 0.7, med: 0.56, def: 0.2, arq: 0 };
   return form.map((q, i) => ({ nick: nick.get(i), q: [q[0], q[1], Math.max(-0.95, Math.min(0.95, q[2] + ensayo.lado * corre[q[0]]))] }));
 }
+// ---------- la IA se fija desde dónde pateás ----------
+// Medido en 2.120 partidos simulados: contra el que patea de lejos, el arquero que sale menos recibe 17% menos goles; contra los demás da igual.
+// Es lo único que se adapta: correr la defensa hacia tu lado o marcar más encima no ayudaba, o empeoraba.
+const LEJOS = 0.4, MIN_TIROS = 6; let misTiros = leer("misTiros", []), avisoArquero = false;
+function anotarTiro() {
+  const b = sala?.gameState?.physicsState?.discs?.[0], c = sala && JugadorIA.campoDe(sala.state.stadium); if (!b || !c || b.speed.x <= 0.5) return;
+  const falta = c.arcoX - b.pos.x, y = b.pos.y + (b.speed.y / b.speed.x) * falta; if (falta <= 0 || Math.abs(y) > c.arcoY * 1.4) return;  // no iba al arco
+  misTiros = [...misTiros, Math.round((100 * Math.hypot(falta, b.pos.y)) / c.arcoX) / 100].slice(-16); guardar("misTiros", misTiros); adaptarArquero();
+}
+const pateaDeLejos = (l) => l.length >= MIN_TIROS && l.reduce((s, x) => s + x, 0) / l.length >= LEJOS;
+function adaptarArquero() {
+  if (jug || ejer || solo) return; const si = pateaDeLejos(misTiros); let cambio = false;
+  for (const [pid, ia] of ias) if (pid >= 100 && ia.params) { ia.params.arqSaleDeSiempre ??= ia.params.arqSale ?? JugadorIA.PARAMS_BASE.arqSale; const v = si ? Math.min(0.3, ia.params.arqSaleDeSiempre) : ia.params.arqSaleDeSiempre; if (ia.params.arqSale !== v) { ia.params.arqSale = v; cambio = true; } }
+  if (si && cambio && !avisoArquero) { avisoArquero = true; setTimeout(() => contesta("este patea de lejos, me quedo en el arco", "rivales"), 900); }
+}
 // ---------- Solo: vos y la pelota en un cuadrado de pasto, sin arcos ----------
 let solo = false, zoomSolo = leer("zoomSolo", 4), enSala = false;
 window.zoomPartido = () => zoom;
@@ -866,7 +881,7 @@ async function empezar(jugada) {
         // para comparar el partido con cómo juega River (la vara de la IA que analiza recs)
         if (c && c.s === 1 && (++tickEstilo & 1) === 0 && cuadrosEstilo.length < 30000) cuadrosEstilo.push(c);
       },
-      onPlayerBallKick: (id) => { if (ejer && id === YO) ejer.patea = true; conPing(() => { ultimoToque = id; sonar("kick"); }); },
+      onPlayerBallKick: (id) => { if (ejer && id === YO) ejer.patea = true; if (id === YO && !ejer && !solo && !jug) setTimeout(anotarTiro); conPing(() => { ultimoToque = id; sonar("kick"); }); },
       onCollisionDiscVsDisc: (d1, p1, d2, p2) => {
         if (d1 === 0 && p2 >= 0) ultimoToque = p2; else if (d2 === 0 && p1 >= 0) ultimoToque = p1;
         // pelota contra un palo (disco de la cancha, no un jugador) y fuerte: «clank»
@@ -924,6 +939,7 @@ async function empezar(jugada) {
     dib.room = sala; dib.initialize(); dib.followPlayerId = YO;
     dib.extrapolation = op.ext || 0; ponerZoom();
     sala.startGame(0);
+    avisoArquero = false; adaptarArquero();
     if (ejer) arrancarRutina(campo);
     if (solo) { sala.gameState.state = 1; const y = sala.state.players.find((x) => x.id === YO)?.disc; if (y) { y.pos.x = -60; y.pos.y = 0; } traerPelota(); }
     if (jug) { ponerJugada(); pausa = true; sala.setSimulationSpeed(0); vista = sala.takeSnapshot(); cuentaAtras(turno); }
