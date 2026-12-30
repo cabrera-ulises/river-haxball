@@ -78,7 +78,7 @@ const RECURSO = (n) => path.join(__dirname, "recursos", n);
 const entrenar = require("./entrenar");
 const parchesJuego = require("./parches_juego");
 const cantos = require("./cantos");
-const camisetas = require("./camisetas"), colorTema = require("./color_tema"), teclas = require("./teclas"), mapas = require("./mapas"), { crearAmigos } = require("./amigos");
+const camisetas = require("./camisetas"), colorTema = require("./color_tema"), teclas = require("./teclas"), mapas = require("./mapas"), { crearAmigos, partidoEnVivo } = require("./amigos");
 const ajustesPerfil = require("./ajustes_perfil");
 app.setAppUserModelId?.("ar.rivercamp5.riverhaxball");  // sin esto Windows no muestra las notificaciones
 
@@ -862,7 +862,7 @@ ipcMain.on("juego", (e, evento) => {
     partido = { enSala: false, nombre: "", desde: null, rojo: 0, azul: 0, equipo: null };
     if (cartelPendiente) setTimeout(ofrecerActualizacion, 1500);  // la versión nueva se ofrece al salir de la sala, no en el medio
   }
-  else if (evento.tipo === "marcador") Object.assign(partido, { rojo: evento.rojo, azul: evento.azul, equipo: evento.equipo || partido.equipo });
+  else if (evento.tipo === "marcador") Object.assign(partido, { rojo: evento.rojo, azul: evento.azul, equipo: evento.equipo || partido.equipo }), amigos?.marcador();
   else if (evento.tipo === "equipo") partido.equipo = evento.equipo;
   else if (evento.tipo === "nombre") partido.nombre = evento.nombre || partido.nombre;
   else if (evento.tipo === "codigo" && partido.enSala) {  // en qué sala estás, entres por link o por la lista
@@ -1748,7 +1748,7 @@ function armarAmigos() {
   try { if (safeStorage.isEncryptionAvailable()) cifrar = { cerrar: (t) => safeStorage.encryptString(t).toString("base64"), abrir: (t) => safeStorage.decryptString(Buffer.from(t, "base64")) }; } catch { /* sin cifrado */ }
   amigos = crearAmigos({ archivo: path.join(app.getPath("userData"), "amigos.json"), servidor: process.env.RIVERHAX_API || PAGINA, cifrar,
     situacion: () => (partido.enSala ? { estado: "sala", codigo: partido.codigo, nombre: partido.nombre, conClave: partido.conClave } : entrenar.activo() ? { estado: "entrenar" } : { estado: "menu" }),
-    alCambiar: (e) => interfaz?.webContents.send("amigos", e) });
+    enVivo: () => partidoEnVivo(partido, proximos), alCambiar: (e) => interfaz?.webContents.send("amigos", e) });
   amigos.arrancar();
 }
 ipcMain.handle("amigos", async (e, accion, dato) => {

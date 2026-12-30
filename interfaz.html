@@ -1460,7 +1460,7 @@ function pintarAmigos() {
     <p class="nota" role="status"${l.length && !amigosError ? " hidden" : ""}>${esc(amigosError || (amigosLista ? "Ahora no hay nadie. Aparecen los que tienen la app abierta y eligieron mostrarse." : "Buscando…"))}</p>
     <div class="tarjeta amigos-yo"><span class="txt"><b>Qué ven de vos los del club</b>
       <div class="elegir" role="group" aria-label="Qué ven de vos los del club">${NIVELES_AMIGOS.map(([v, n]) => `<button class="chip" data-mostrar="${v}" aria-pressed="${v === e.mostrar}">${n}</button>`).join("")}</div>
-      <small>${e.mostrar === "sala" ? "Pueden entrar a la sala en la que estés. Si la creaste vos con contraseña, no se muestra. Para un ofi, cambialo antes." : e.mostrar === "jugando" ? "Ven tu nombre de Discord y si estás en una sala, pero no en cuál." : "No aparecés en la lista de nadie."}</small></span>
+      <small>${e.mostrar === "sala" ? "Pueden entrar a la sala en la que estés. Si la creaste vos con contraseña, no se muestra. Para un ofi, cambialo antes." : e.mostrar === "jugando" ? "Ven tu nombre de Discord y si estás en una sala, pero no en cuál. Si jugás el partido del club, la página muestra el marcador en vivo, sin tu nombre." : "No aparecés en la lista de nadie."}</small></span>
       <button class="btn chico" data-am="salir">Desconectar</button></div>`;
 }
 async function verAmigos() {

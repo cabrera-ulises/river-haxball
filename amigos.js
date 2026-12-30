@@ -5,7 +5,17 @@
 const fs = require("fs");
 const NIVELES = ["no", "jugando", "sala"], CADA = 150000, MINIMO = 8000;
 
-function crearAmigos({ archivo, servidor, cifrar = null, pedir = fetch, situacion, alCambiar = () => {} }) {
+// ¿Estás jugando el partido que tiene programado el club? Sólo si sos del rojo o del azul, a la hora del partido y en una sala que se llama
+// como el rival o como nosotros: el marcador de otra sala no va a la página. → { partido, gf, gc } o null
+const palabras = (t) => String(t || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+function partidoEnVivo(p, proximos, ahora = Date.now()) {
+  if (!p?.enSala || !["rojo", "azul"].includes(p.equipo) || !Number.isInteger(p.rojo) || !Number.isInteger(p.azul)) return null;
+  const sala = ` ${palabras(p.nombre)} `, x = (proximos || []).find((q) => ahora >= q.ts * 1000 - 5 * 60000 && ahora <= q.ts * 1000 + 75 * 60000); if (!x) return null;
+  const rival = palabras(x.rival); if (!/ (river|carp|rc) | river ?camp/.test(sala) && !(rival.length >= 3 && sala.includes(rival))) return null;
+  const mio = p.equipo === "rojo"; return { partido: x.ts, gf: mio ? p.rojo : p.azul, gc: mio ? p.azul : p.rojo };
+}
+
+function crearAmigos({ archivo, servidor, cifrar = null, pedir = fetch, situacion, enVivo = () => null, alCambiar = () => {} }) {
   let datos = { pase: "", id: "", nombre: "", vence: 0, mostrar: "no" }, reloj = null, proximo = null, ultimo = 0, publicado = "", cola = Promise.resolve();
   try {
     const g = JSON.parse(fs.readFileSync(archivo, "utf8"));
@@ -41,11 +51,13 @@ function crearAmigos({ archivo, servidor, cifrar = null, pedir = fetch, situacio
     if (!datos.pase || datos.mostrar === "no") return;
     clearTimeout(proximo); proximo = setTimeout(publicar, Math.max(1500, ultimo + MINIMO - Date.now()));
   }
+  // el marcador del partido del club, para la portada de la página. No dice de quién viene, y sólo sale si elegiste mostrarte
+  const marcador = () => enCola(async () => { const x = datos.pase && datos.mostrar !== "no" ? enVivo() : null; if (x) try { await hablar("PUT", "/vivo", x); } catch { /* en la próxima */ } });
   function parar() { clearInterval(reloj); clearTimeout(proximo); reloj = null; }
-  function arrancar() { parar(); if (datos.pase && datos.mostrar !== "no") { reloj = setInterval(publicar, CADA); publicar(); } }
+  function arrancar() { parar(); if (datos.pase && datos.mostrar !== "no") { reloj = setInterval(() => { publicar(); marcador(); }, CADA); publicar(); } }
   const borrarme = () => enCola(async () => { publicado = ""; if (datos.pase) try { await hablar("DELETE", "/yo"); } catch { /* vence solo a los 6 minutos */ } });
   return {
-    estado, cambio, arrancar,
+    estado, cambio, arrancar, marcador,
     async entrar(llave) {
       let r; try { r = await hablar("POST", "/entrar", { llave }); } catch { return SIN_RED; }
       if (!r.ok || !r.pase) return { ok: false, error: r.error || "No pude conectarte." };
@@ -63,4 +75,4 @@ function crearAmigos({ archivo, servidor, cifrar = null, pedir = fetch, situacio
     async cerrar() { parar(); if (datos.pase && datos.mostrar !== "no") await borrarme(); },
   };
 }
-module.exports = { crearAmigos };
+module.exports = { crearAmigos, partidoEnVivo };
