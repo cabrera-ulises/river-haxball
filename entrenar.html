@@ -524,7 +524,7 @@ function decirleALaIA(texto) {
     return contesta(como ? como.replace(/^Comparado con las recs de River: /, "vs River: ") : "todavía no sé, juguemos un poco más", "compañeros", como || "");
   }
   if (ias.size && [...ias.values()].every((ia) => !ia.params)) return contesta(["dale, pateá", "acá te espero", "menos charla y más gol"][Math.floor(Math.random() * 3)], "rivales",
-    "La que aprendió sola no recibe indicaciones. En 2 contra 2 y 3 contra 3 podés elegir la que te hace caso, en Tipo de IA.");
+    "La que aprendió sola no recibe indicaciones. De 2 a 5 por equipo podés elegir la que te hace caso, en Tipo de IA.");
   // primero lo que se dice en una sala: órdenes del momento («pasámela», «mostrate», «mom», «pared») y retos («era pared», «ego»)
   const o = ConsejosIA.orden(texto);
   if (o) {
@@ -744,10 +744,13 @@ function cajaYSi() {
 }
 puente?.alQuePasaba?.((v) => cajaYSi.van?.(v));
 // Quién maneja a un jugador: la red que aprendió sola si hay una para esa cantidad (recursos.redes), y si no la IA de reglas
-function crearIA({ nivel, campo, puestos, eq, n, cuantos }) {
-  if (op.ia === "prueba" && redPrueba && !jug && cuantos > 1 && cuantos <= (redPrueba.obs === 90 ? 7 : 4)) return JugadorRed.crearNivel(redPrueba, campo, nivel, Math.random, cuantos);
+function redQueJuega(cuantos) {
+  if (op.ia === "prueba" && redPrueba && !jug && cuantos > 1 && cuantos <= (redPrueba.obs === 90 ? 7 : 4)) return redPrueba;
   const red = recursos.redes && recursos.redes[cuantos];
-  if (red && window.JugadorRed && (cuantos === 1 || (cuantos > 3 && jug ? "reglas" : queIA(cuantos)) !== "reglas")) return JugadorRed.crearNivel(red, campo, nivel, Math.random, cuantos);
+  return red && window.JugadorRed && (cuantos === 1 || (cuantos > 3 && jug ? "reglas" : queIA(cuantos)) !== "reglas") ? red : null;
+}
+function crearIA({ nivel, campo, puestos, eq, n, cuantos }) {
+  const red = redQueJuega(cuantos); if (red) return JugadorRed.crearNivel(red, campo, nivel, Math.random, cuantos);
   return JugadorIA.crearCerebro({ nivel, campo, puestos, ordenes: eq === 1 ? ordenes : {},
     params: { ...paramsConConsejos(JugadorIA.paramsPara(recursos.cerebro, n) || JugadorIA.PARAMS_BASE, eq), ...(eq === 2 && ensayo ? ensayo.params : {}) } });
 }
@@ -912,6 +915,7 @@ async function empezar(jugada) {
     // los puestos: vos ocupás el que elegiste y las IA el resto de la formación
     const campo = JugadorIA.campoDe(estadio), puestos = new Map();
     const formTuya = (JugadorIA.FORMACIONES[op.tuyos] || {})[op.form] || [], formRival = (JugadorIA.FORMACIONES[op.rivales] || {})[op.formRival] || [];
+    const sinPuestos = !!redQueJuega(Math.max(op.tuyos, op.rivales)); // la que aprendió sola no juega por puestos: decir «Arquero» sería mentira
     const sumar = (id, eq, nom, av, puesto, conIA) => {
       sala.playerJoin(id, nom, "ar", av, "", ""); sala.setPlayerTeam(id, eq, 0); nombres[id] = nom;
       puestos.set(id, puesto || ["med", 0, 0]);
@@ -934,9 +938,9 @@ async function empezar(jugada) {
     } else {
     const libres = formTuya.map((q, i) => i).filter((i) => i !== op.puesto);
     sumar(YO, 1, perfil.nombre || "Vos", perfil.avatar || "", formTuya[op.puesto], false);
-    for (let k = 1; k < op.tuyos; k++) { const q = formTuya[libres[k - 1]]; sumar(YO + k, 1, q ? JugadorIA.NOMBRE_PUESTO[q[0]] : `IA ${k + 1}`, String(k + 1), q, true); }
+    for (let k = 1; k < op.tuyos; k++) { const q = formTuya[libres[k - 1]]; sumar(YO + k, 1, q && !sinPuestos ? JugadorIA.NOMBRE_PUESTO[q[0]] : `IA ${k + 1}`, String(k + 1), q, true); }
     const ellos = ensayo && rivalesDelEnsayo(formRival);
-    for (let k = 0; k < op.rivales; k++) { const q = ellos?.[k]?.q || formRival[k]; sumar(100 + k, 2, ellos?.[k]?.nick || (q ? JugadorIA.NOMBRE_PUESTO[q[0]] : `IA ${k + 1}`), String(k + 1), q, true); }
+    for (let k = 0; k < op.rivales; k++) { const q = ellos?.[k]?.q || formRival[k]; sumar(100 + k, 2, ellos?.[k]?.nick || (q && !sinPuestos ? JugadorIA.NOMBRE_PUESTO[q[0]] : `IA ${k + 1}`), String(k + 1), q, true); }
     }
     historia = []; pendientes = []; vista = null; reloj = { t: performance.now(), f: 0 };
     for (const k in ordenes) delete ordenes[k];

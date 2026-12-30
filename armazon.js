@@ -47,7 +47,7 @@
   vista.querySelectorAll("[data-piso]").forEach((b) => (b.onclick = () => { piso = b.dataset.piso; pintarPiso(); if (quieto) dibujarVista(VistaCancha.FOTO); })); pintarPiso();
   const seVe = () => abierta === "ajustes" && ajustes.classList.contains("con-vista") && !document.hidden;
   function verVista() { if (!seVe()) return; if (quieto) return dibujarVista(VistaCancha.FOTO); if (!vistaAnda) { vistaAnda = true; requestAnimationFrame(pasoVista); } }
-  function pasoVista(t) { if (!seVe()) { vistaAnda = false; return; } dibujarVista(t); requestAnimationFrame(pasoVista); }
+  function pasoVista(t) { if (!seVe()) { vistaAnda = false; return; } requestAnimationFrame(pasoVista); dibujarVista(t); }
   document.addEventListener("visibilitychange", verVista);
   function dibujarVista(t) {
     const kits = Camisetas.limpiar(aj.camisetas), no = kits.para === "no", p = (aj.perfiles || []).find((x) => x.id === aj.perfilActivo);
@@ -215,7 +215,10 @@
   }
   river.alEntrando(() => entrando(true));
   $("entrandoCancelar").onclick = () => { entrando(false); river.sala(""); yendo = 0; vieja = false; abrir("jugar"); };
-  window.entrarA = (codigo) => { yendo = Date.now(); if (/[?&]c=|^[\w-]{6,20}$/.test(String(codigo).trim())) entrando(true); soltar(); window.cerrarInicio(); river.sala(codigo); pintarBarra(); };
+  window.entrarA = (codigo) => {
+    const t = String(codigo || "").trim(), sala = /[?&]c=[\w-]|^[\w-]{6,20}$/.test(t);
+    if (!sala && !/^https?:\/\/([\w-]+\.)*haxball\.com(\/|$)/i.test(t)) return avisar("Eso no es un link de sala. Tiene que ser como haxball.com/play?c=… o el código solo.");
+    yendo = Date.now(); if (sala) entrando(true); soltar(); window.cerrarInicio(); river.sala(codigo); pintarBarra(); };
   window.irAEntrenar = (modo) => { yendo = Date.now(); soltar(); window.cerrarInicio(); river.entrenar(modo); };
   window.irAHaxball = () => {
     if (enSala) { cerrar(); return avisar("Estás en una sala: salí y ahí aparece la lista."); }
@@ -223,7 +226,9 @@
   };
   window.enSalaAhora = () => enSala;
   river.alJuego((e) => {
-    if (e.tipo === "sala" || e.tipo === "pide") entrando(false);
+    if (e.tipo === "sala" || e.tipo === "pide" || e.tipo === "sin-red") entrando(false);
+    // Haxball no cargó: sin esto quedaba la ventana vacía y no se sabía qué había pasado
+    if (e.tipo === "sin-red") { enSala = false; if ((vieja || Date.now() - yendo < 40000) && !entrenando) { vieja = false; yendo = 0; abrir("jugar"); avisar("No se pudo abrir Haxball. Fijate si tenés internet y probá de nuevo."); } return; }
     if (e.tipo === "sala") Sonidos.sonar("adentro"); else if (e.tipo === "salir" && enSala) Sonidos.sonar("afuera");
     if (e.tipo === "equipo" && enSala && (e.equipo === "rojo" || e.equipo === "azul")) Sonidos.sonar("equipo");
     if (e.tipo === "mensaje") return void Sonidos.sonar("mensaje");

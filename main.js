@@ -395,7 +395,7 @@ function crearVentana() {
   juego.webContents.setWindowOpenHandler(({ url }) => { if (!afuera(url)) juego.webContents.loadURL(url); return { action: "deny" }; });
   juego.webContents.on("will-navigate", (e, url) => { if (afuera(url)) e.preventDefault(); });
   juego.webContents.on("did-navigate", (e, url) => { vigilarLiviana(url); anotarSala(url); if (enCancha) { enCancha = false; acomodar(); } });
-  juego.webContents.on("did-fail-load", (e, cod, que, url, principal) => { if (principal && cod !== -3) interfaz?.webContents.send("juego", { tipo: "pide" }); });
+  juego.webContents.on("did-fail-load", (e, cod, que, url, principal) => { if (principal && cod !== -3) interfaz?.webContents.send("juego", { tipo: "sin-red" }); });
   juego.webContents.on("did-navigate-in-page", (e, url) => anotarSala(url));
   interfaz.webContents.setWindowOpenHandler(({ url }) => { abrirWeb(url); return { action: "deny" }; });
   interfaz.webContents.on("before-input-event", atajos);

@@ -51,7 +51,7 @@ const VistaCancha = (() => {
       if (patea[i]) { g.beginPath(); g.arc(j[0], j[1], 15, 0, 7); g.lineWidth = 2; g.strokeStyle = v.falseo && !i ? "#ff3030" : "#fff"; g.stroke(); } if (j[4]) { g.fillStyle = "#fff"; g.fillText(j[4], j[0], j[1] + 32); } });
     if (v.toque === "aro" || v.toque === "ambos") { g.beginPath(); g.arc(b[0], b[1], 14, 0, 7); g.lineWidth = 3; g.strokeStyle = rojo.c[Math.min(1, rojo.c.length - 1)]; g.stroke(); }
     if (v.pelota === "no" || v.pelota === "lisa") redondo(b[0], b[1], 10, color);
-    else { const id = [v.pelota, v.pelColor, v.pelColor2, v.pelFoto.length].join(); if (bola.de !== id) { bola.de = id; bola.img = pelotaRiver(v, () => { bola.de = null; }); }
+    else { const id = [v.pelota, v.pelColor, v.pelColor2, (v.pelFoto || "").length].join(); if (bola.de !== id) { bola.de = id; bola.img = pelotaRiver(v, () => { bola.de = null; }); }
       g.save(); g.translate(b[0], b[1]); g.rotate((b[0] + b[1]) * 0.035); g.drawImage(bola.img, -10, -10, 20, 20); g.restore(); g.beginPath(); g.arc(b[0], b[1], 10, 0, 7); g.lineWidth = v.borde; g.strokeStyle = "#000"; g.stroke(); }
     if (v.relieve) brillo([...J.map((j) => [j[0], j[1], 15]), [b[0], b[1], 10]], g);
     return { J, b, ultimo: deque === nueve ? "Pereyra" : "vos", rojo };
