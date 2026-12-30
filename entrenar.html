@@ -122,6 +122,7 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
 .resultado small{display:block;font-size:18px;color:var(--gris);margin-top:6px}
 .resultado small.como-jugamos{font-size:14px;max-width:520px;margin:10px auto 0;line-height:1.35}
 .menu .cuerpo>.intentos{grid-column:1/-1}.intentos{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.intentos span{padding:16px 6px;border-radius:12px;text-align:center;font:600 20px var(--f-cancha);background:var(--tarjeta2);color:var(--gris)}.intentos .gol{background:var(--rojo);color:#fff}.intentos .no{color:var(--gris);opacity:.65}
+.menu .cuerpo>.consejos{grid-column:1/-1}.consejos{padding:14px 16px;border-radius:14px;background:var(--tarjeta2)}.consejos>b{font-size:16px}.consejos p{margin:4px 0 0;color:var(--gris);font-size:14px;line-height:1.4}.consejos>div{display:flex;align-items:center;gap:14px;margin-top:10px;font-size:14px;line-height:1.4}.consejos>div span{flex:1}.consejos .btn{white-space:nowrap}
 .fila.fila-ysi{grid-column:1/-1;align-items:start}.ysi{flex:1;min-width:0}.ysi p{margin:8px 0 0;font-size:14px;line-height:1.45;color:var(--gris)}
 .ysi-op{display:grid;grid-template-columns:minmax(0,1fr) 1.4fr 80px;gap:2px 12px;align-items:center;margin-top:10px;font-size:14px}.ysi-op b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ysi-op i{height:8px;border-radius:4px;background:var(--linea);overflow:hidden}.ysi-op u{display:block;height:100%;border-radius:4px;background:var(--gris)}.ysi-op.va u{background:var(--rojo)}
@@ -913,6 +914,21 @@ const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart
 const hoy = () => new Date().toLocaleDateString("sv");
 const hechosHoy = () => { const h = leer("rutinaHoy", {}); return h.dia === hoy() ? h.hechos || {} : {}; };
 function anotarHecho(id, dato) { guardar("rutinaHoy", { dia: hoy(), hechos: { ...hechosHoy(), [id]: dato } }); }
+// lo que te conviene practicar según tus partidos con el club (consejero.js)
+let misConsejos = null;
+function cajaConsejos() {
+  const d = document.createElement("div"); d.className = "consejos"; d.hidden = true;
+  const pintar = (c) => {
+    if (!c || c.error || c.sinPerfil) return;  // sin datos no se muestra nada: la rutina es la de siempre
+    d.hidden = false; const t = document.createElement("b"), p = document.createElement("p"); d.replaceChildren(t, p);
+    t.textContent = "Lo que te conviene practicar";
+    if (c.pocos) { p.textContent = c.club ? "Todavía hay pocos jugadores del club con números para compararte." : `Cuando ${c.nick} tenga ${c.faltan} partidos del club analizados, acá te digo qué practicar. Hasta ahora ${c.pj === 1 ? "hay 1" : "hay " + c.pj}.`; return; }
+    p.textContent = `Miré tus últimos ${c.pj} partidos y te comparé con el resto del club.` + (c.fuerte ? ` Tu fuerte: ${c.fuerte.que}.` : "") + (c.consejos.length ? "" : " No hay nada en lo que estés por debajo: hacé la rutina completa.");
+    for (const x of c.consejos) { const e = Rutina.EJERCICIOS.find((y) => y.id === x.id), f = document.createElement("div"), s = document.createElement("span"); s.textContent = x.dice; f.append(s, boton(e.nombre, false, () => hacer(x.id, false))); d.append(f); }
+  };
+  if (misConsejos) pintar(misConsejos); else puente?.consejos?.().then((c) => { misConsejos = c?.error ? null : c; pintar(c); }).catch(() => {});
+  return d;
+}
 function abrirRutina() {
   volverAlMenu();
   const hechos = hechosHoy(), records = leer("rutinaRecord", {}), caja = document.createElement("div"); caja.className = "ejs";
@@ -925,7 +941,7 @@ function abrirRutina() {
   }
   const falta = Rutina.EJERCICIOS.find((e) => !hechos[e.id]);
   mostrarMenu("Rutina", "Tocá uno para hacerlo suelto, o arrancá y van en orden. Tus mejores marcas quedan guardadas.",
-    [caja, fila(boton("Volver", false, volverAlMenu), boton(!falta ? "Hacerla de nuevo" : Object.keys(hechos).length ? "Seguir la rutina" : "Empezar la rutina", true, () => hacer((falta || Rutina.EJERCICIOS[0]).id, true)))]);
+    [cajaConsejos(), caja, fila(boton("Volver", false, volverAlMenu), boton(!falta ? "Hacerla de nuevo" : Object.keys(hechos).length ? "Seguir la rutina" : "Empezar la rutina", true, () => hacer((falta || Rutina.EJERCICIOS[0]).id, true)))]);
 }
 function hacer(id, enOrden) {
   const e = Rutina.EJERCICIOS.find((x) => x.id === id);

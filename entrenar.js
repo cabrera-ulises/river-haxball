@@ -209,6 +209,7 @@ function registrar(opciones) {
     }
     return entrenador.leerEstado();
   });
+  ipcMain.handle("entrenar-consejos", async (e) => (deLaVista(e) ? await ctx.consejos().catch(() => null) : null));
   ipcMain.handle("entrenar-desafio", async (e) => (deLaVista(e) ? await ctx.desafio().catch((x) => ({ error: String(x.message || x) })) : null));
   ipcMain.on("entrenar-copiar", (e, t) => { if (deLaVista(e) && typeof t === "string") require("electron").clipboard.writeText(t.slice(0, 300)); });
   ipcMain.handle("entrenar-que-pasaba", async (e, j, yo) => {

@@ -413,8 +413,16 @@ ipcMain.handle("reiniciar-app", () => { video.anduvo(MARCA_VIDEO); app.relaunch(
 ipcMain.on("ajustes-ya", (e) => { e.returnValue = ajustesParaJuego(); });  // el juego, antes de que arranque Haxball
 ipcMain.handle("version", () => app.getVersion());
 // modo Entrenar: partido contra la IA de River en una ventana aparte, con el nick y el avatar del perfil activo
+const partidosEnteros = new Map();
 entrenar.registrar({
   mapas: () => misMapas,
+  consejos: async () => {  // qué te conviene practicar, por tus últimos partidos (consejero.js)
+    const nick = (ajustes.perfiles || []).find((x) => x.id === ajustes.perfilActivo)?.nombre; if (!nick) return { sinPerfil: true };
+    await traerProximos(); if (!datosClub) return { error: true };
+    const ids = (datosClub.resultados || []).filter((r) => /^\d{5,25}$/.test(String(r.id))).sort((a, b) => b.ts - a.ts).slice(0, 30).map((r) => String(r.id));
+    const l = await Promise.all(ids.map(async (id) => { if (!partidosEnteros.has(id)) { const r = await fetch(`${PAGINA_ARCHIVOS}/partidos/${id}.json`, { signal: AbortSignal.timeout(12000) }).catch(() => null); if (r?.ok) partidosEnteros.set(id, await r.json().catch(() => null)); } return partidosEnteros.get(id); }));
+    return { nick, ...require("./consejero").aconsejar(l.filter(Boolean), nick) };
+  },
   desafio: async () => {  // la jugada de la semana (desafio.js), siempre desde el que hizo el gol
     await traerProximos();
     const { semana, lista } = require("./desafio").candidatas(datosClub?.resultados);
