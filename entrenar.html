@@ -277,9 +277,11 @@ const leer = (k, d) => { try { const v = JSON.parse(localStorage.getItem("entren
 const guardar = (k, v) => { try { localStorage.setItem("entrenar." + k, JSON.stringify(v)); } catch {} };
 
 const op = { mapa: leer("mapa", "x5_novato"), tuyos: leer("tuyos", 5), rivales: leer("rivales", 5), form: leer("form", ""), puesto: leer("puesto", -1),
-  formRival: leer("formRival", ""), nivel: leer("nivel", 3), ia: leer("ia", "red"), minutos: leer("minutos", 3), ping: leer("ping", 0), ext: leer("ext2", 0) };
+  formRival: leer("formRival", ""), nivel: leer("nivel", 3), ia: leer("ia", "red"), iaMas: leer("iaMas", "reglas"), minutos: leer("minutos", 3), ping: leer("ping", 0), ext: leer("ext2", 0) };
 const MAPAS = [["x5_novato", "x5 nOVATO", 5], ["x5_lhl", "x5 LHL", 5], ["x7_haxarg", "x7 HaxArg", 7], ["x7_lhl", "x7 LHL", 7],
   ["x4_bazinga", "x4 Bazinga", 4], ["x3_bazinga", "x3 Bazinga", 3], ["x1x2_bazinga", "x1 y x2", 2]];
+// De a cuatro o más, de entrada juega la de reglas: la que aprendió sola gana más seguido, pero se amontona y casi no pasa
+const queIA = (n) => (op.ia === "prueba" || n < 4 ? op.ia : op.iaMas);
 // chips armados en el momento (cambian según la cantidad de jugadores y la formación)
 function chips(caja, opciones, valor, alElegir) {
   caja.replaceChildren(...opciones.map(([v, texto]) => {
@@ -309,8 +311,9 @@ function pintarEquipos() {
   chips($("chFormRival"), formacionesDe(op.rivales).map((f) => [f, f]), op.formRival, (v) => g("formRival", v));
   $("filaForm").hidden = op.tuyos < 2; $("filaPuesto").hidden = op.tuyos < 2; $("filaFormRival").hidden = op.rivales < 2;
   const mas = Math.max(op.tuyos, op.rivales), prueba = !!hayPrueba && mas > 1 && mas <= (hayPrueba === 90 ? 7 : 4);
-  $("filaQuien").hidden = !prueba && ![2, 3].includes(mas); $("iaPrueba").hidden = !prueba; // en 2 contra 2 y 3 contra 3 hay de las dos
-  const q = mas > 3 && op.ia !== "prueba" ? "reglas" : op.ia; $("filaQuien").querySelector("[data-v=red]").hidden = mas > 3; $("filaQuien").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === q)));
+  const conRed = mas > 1 && mas < 6; $("filaQuien").hidden = !prueba && !conRed; $("iaPrueba").hidden = !prueba; // de 2 a 5 por equipo hay de las dos
+  const q = mas > 5 && op.ia !== "prueba" ? "reglas" : queIA(mas), bRed = $("filaQuien").querySelector("[data-v=red]"); bRed.hidden = !conRed;
+  bRed.title = "Aprendió jugando contra sí misma. Es la más difícil, pero no recibe indicaciones" + (mas > 3 ? " y juega amontonada, con pocos pases" : ""); $("filaQuien").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === q)));
 }
 pintarEquipos();
 puente?.redPrueba?.().then((m) => { hayPrueba = m?.obs || 0; pintarEquipos(); }).catch(() => {});
@@ -319,8 +322,9 @@ const aj = { estela: false, toque: false, teclas: true, mini: true, fps: false, 
   avisarFalseo: false, cadaFrame: true, ultimoToque: false, lugarToque: "sc", ...leer("extras", {}) };
 document.querySelectorAll(".chips[data-op]").forEach((g) => {
   const k = g.dataset.op;
-  const marcar = () => g.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(op[k]))));
+  const marcar = () => k === "ia" ? pintarEquipos() : g.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(op[k]))));
   g.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return;
+    if (k === "ia" && b.dataset.v !== "prueba" && Math.max(op.tuyos, op.rivales) > 3) { op.iaMas = b.dataset.v; guardar("iaMas", op.iaMas); if (op.ia === "prueba") guardar("ia", (op.ia = "red")); pintarEquipos(); return; }
     op[k] = k === "ia" || b.dataset.v === "max" ? b.dataset.v : Number(b.dataset.v); guardar(k, op[k]); marcar(); });
   marcar();
 });
@@ -743,7 +747,7 @@ puente?.alQuePasaba?.((v) => cajaYSi.van?.(v));
 function crearIA({ nivel, campo, puestos, eq, n, cuantos }) {
   if (op.ia === "prueba" && redPrueba && !jug && cuantos > 1 && cuantos <= (redPrueba.obs === 90 ? 7 : 4)) return JugadorRed.crearNivel(redPrueba, campo, nivel, Math.random, cuantos);
   const red = recursos.redes && recursos.redes[cuantos];
-  if (red && window.JugadorRed && (cuantos === 1 || op.ia !== "reglas")) return JugadorRed.crearNivel(red, campo, nivel, Math.random, cuantos);
+  if (red && window.JugadorRed && (cuantos === 1 || (cuantos > 3 && jug ? "reglas" : queIA(cuantos)) !== "reglas")) return JugadorRed.crearNivel(red, campo, nivel, Math.random, cuantos);
   return JugadorIA.crearCerebro({ nivel, campo, puestos, ordenes: eq === 1 ? ordenes : {},
     params: { ...paramsConConsejos(JugadorIA.paramsPara(recursos.cerebro, n) || JugadorIA.PARAMS_BASE, eq), ...(eq === 2 && ensayo ? ensayo.params : {}) } });
 }
@@ -769,8 +773,8 @@ async function abrirEnsayo(nombre) {
   const pinta = () => chips(nivel.lastElementChild, [[1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"], ["max", "Máximo"]], op.nivel, (v) => { op.nivel = v; guardar("nivel", v); pinta(); }); pinta();
   mostrarMenu(r.nombre, "Así jugaron contra nosotros.", [ul, nota, nivel, fila(volver(), boton("Jugar contra ellos", true, () => {
     const h = document.createElement("i"); h.textContent = r.nombre;
-    ensayo = { ...r, html: h.innerHTML, antes: { mapa: op.mapa, tuyos: op.tuyos, rivales: op.rivales, form: op.form, formRival: op.formRival, puesto: op.puesto, ia: op.ia } };
-    Object.assign(op, { mapa: { 3: "x3_bazinga", 4: "x4_bazinga", 5: "x5_novato", 6: "x7_haxarg", 7: "x7_haxarg" }[r.n], tuyos: r.n, rivales: r.n, ia: "reglas" }); pintarEquipos(); empezar();
+    ensayo = { ...r, html: h.innerHTML, antes: { mapa: op.mapa, tuyos: op.tuyos, rivales: op.rivales, form: op.form, formRival: op.formRival, puesto: op.puesto, ia: op.ia, iaMas: op.iaMas } };
+    Object.assign(op, { mapa: { 3: "x3_bazinga", 4: "x4_bazinga", 5: "x5_novato", 6: "x7_haxarg", 7: "x7_haxarg" }[r.n], tuyos: r.n, rivales: r.n, ia: "reglas", iaMas: "reglas" }); pintarEquipos(); empezar();
   }))]);
 }
 // quién de ellos va en cada lugar de la formación, y la formación corrida para el lado por donde definen (ellos atacan hacia la izquierda: su izquierda es y positiva)
