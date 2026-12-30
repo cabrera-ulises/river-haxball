@@ -366,7 +366,7 @@ function crearVentana() {
   juego.setBackgroundColor("#0b0b0b");  // mientras carga Haxball se ve el negro de River, no un blanco
   ventana.contentView.addChildView(juego);
   ventana.contentView.addChildView(interfaz);
-  interfaz.webContents.loadFile(path.join(__dirname, "interfaz.html"));
+  interfaz.webContents.loadFile(path.join(__dirname, "interfaz.html"), videoAhora.libre ? { query: { ritmo: String(Math.round(hzMonitor())) } } : {});  // los menús, al ritmo del monitor
   vigilarDescargas(juego.webContents.session);
   // las mejoras de River adentro del juego (parches_juego.js): sólo toca game-min.js; todo lo demás pasa igual
   try { parchesJuego.instalar(juego.webContents.session, { activo: () => ajustes.parchesJuego !== false, motor: paraMotor, liviana: () => ajustes.paginaLiviana !== false && !livianaFalla }); }
@@ -444,6 +444,7 @@ entrenar.registrar({
     return { error: datosClub ? "Esta semana no hay ninguna jugada con la rec guardada." : "No se pudo traer la jugada. Fijate si tenés internet." };
   },
   atajo: (tecla) => atajo(tecla),
+  ritmo: () => (videoAhora.libre ? Math.min(1000, ajustes.fps || Math.round(hzMonitor())) : 0),
   alSalir: (de) => interfaz?.webContents.send("volver", de),  // vuelve a la pantalla de River de la que salió, no a la lista de Haxball
   ventana: () => ventana,
   sala: () => ({ enSala: partido.enSala, nombre: partido.nombre || "" }),

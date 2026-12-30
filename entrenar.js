@@ -129,7 +129,7 @@ function abrir(modo) {
       sandbox: true, backgroundThrottling: false } });
     vista.setBackgroundColor("#0b0b0b");
     hueco = null;
-    vista.webContents.loadFile(path.join(__dirname, "entrenar.html"), { query: { modo: modo === "ia" ? "ia" : "solo" } });
+    vista.webContents.loadFile(path.join(__dirname, "entrenar.html"), { query: { modo: modo === "ia" ? "ia" : "solo", ...(ctx.ritmo?.() ? { ritmo: String(ctx.ritmo()) } : {}) } });
     v.contentView.addChildView(vista, 0);  // abajo de todo: arriba van la sala en vivo (si estás en una) y la interfaz
     ctx.alCambiar(true);
   }

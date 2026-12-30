@@ -86,7 +86,7 @@
 @keyframes n-humo{from{transform:translate(-26px,12px)}to{transform:translate(46px,-14px) scale(1.16)}}
 @keyframes n-sube{from{opacity:0;transform:translateY(18px)}}
 .noche.entra .n-listo,.noche.entra .n-tarjetas{animation:n-sube .5s .12s cubic-bezier(.2,.8,.3,1) both}
-@media (prefers-reduced-motion:no-preference){.n-humo{animation:n-humo 9s ease-in-out infinite alternate}.n-humo.b{animation-delay:-4s}}
+@media (prefers-reduced-motion:no-preference){html:not(.con-ritmo) .n-humo{animation:n-humo 9s ease-in-out infinite alternate}html:not(.con-ritmo) .n-humo.b{animation-delay:-4s}}
 @media (max-width:1240px){.n-tarjetas{grid-template-columns:repeat(3,minmax(0,1fr))}.n-tarjetas .solo-ancho{display:none}}
 @media (max-height:640px){.n-listo{margin-top:-20px}.n-tarjetas{padding:12px 28px 14px}.n-tarjetas>section{height:150px;padding:11px 16px}.n-linea{display:none}}
 
