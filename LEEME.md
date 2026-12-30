@@ -109,7 +109,7 @@ igual que en Haxball normal.
   - **Cancha → Efectos de River**: **Alta** (fuegos al entrar y festejo con pirotecnia), **Media** (sin pirotecnia: sólo la
     banda de River con «GOL») y **Baja** (sin efectos de River). Los efectos se dibujan en una capa transparente:
     no tapan ningún clic.
-  - **Rendimiento → FPS**: **Monitor** (a la par de tu pantalla, lo más seguro), 120, 240, 480 o **Sin límite**. Pasar de Monitor
+  - **Rendimiento → FPS**: **Monitor** (a la par de tu pantalla, lo más seguro), 120, 240, 480 o **Sin límite** (hasta 1.000). Pasar de Monitor
     a más necesita reiniciar la app. Si en esa PC anda peor, vuelve sola a Monitor.
   - **Rendimiento → Motor de la cancha** (carpeta `motor`, la misma de Cero): dibujar con la placa en una sola orden, no repetir
     la física ya calculada, entrar a las salas sin recargar, página liviana, prioridad y memoria. Cada cosa se apaga por separado, y

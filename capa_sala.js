@@ -585,7 +585,7 @@ function capaSala(N, BASE, PELOTA) {
     ajustar(n) {
       const v = { ...BASE, ...(n || {}) };
       if (window.__RE) window.__RE.ajustar(n);
-      if (v.fps !== aj.fps) { frenado = false; tarde = []; pausaHasta = 0; window.__cero?.ajustar({ tope: !v.fps ? window.__cero.hz() : v.fps >= 5000 ? 0 : v.fps }); }  // el tope del motor sólo cuenta si la app arrancó sin el límite de Chromium
+      if (v.fps !== aj.fps) { frenado = false; tarde = []; pausaHasta = 0; window.__cero?.ajustar({ tope: !v.fps ? window.__cero.hz() : Math.min(1000, v.fps) }); }  // el tope del motor sólo cuenta si la app arrancó sin el límite de Chromium
       if (!v.graba) { cuadros = []; molde = null; aparte = null; }
       aj = { ...v,
         toque: ["no", "aro", "cartel", "ambos"].includes(v.toque) ? v.toque : "no",

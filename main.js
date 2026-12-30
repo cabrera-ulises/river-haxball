@@ -310,7 +310,7 @@ const hzMonitor = () => (ventana && !ventana.isDestroyed() ? screen.getDisplayMa
 const paraMotor = () => {
   const hz = hzMonitor();
   if (!videoAhora.motorPlaca) return { soloMide: true, gl: false, hz };
-  return { gl: true, sinPlaca: true, hz, ritmo: videoAhora.libre ? "libre" : "monitor", tope: !ajustes.fps ? hz : ajustes.fps >= 5000 ? 0 : ajustes.fps, ...(process.env.RIVERHAX_GL ? { forzarGL: true } : {}) };
+  return { gl: true, sinPlaca: true, hz, ritmo: videoAhora.libre ? "libre" : "monitor", tope: !ajustes.fps ? hz : Math.min(1000, ajustes.fps), ...(process.env.RIVERHAX_GL ? { forzarGL: true } : {}) };
 };
 // que Windows atienda primero al juego y a la placa: sin esto, algo pesado de fondo puede robarle cuadros
 const conPrioridad = new Set();
