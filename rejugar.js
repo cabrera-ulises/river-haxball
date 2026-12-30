@@ -3,7 +3,7 @@
 "use strict";
 const fs = require("fs"), path = require("path"), { fork } = require("child_process");
 const ANTES = 240;  // cuánto antes del gol arranca: 4 segundos
-const VERSION = 1;  // si cambia lo que se guarda, las de antes se vuelven a armar
+const VERSION = 2;  // si cambia lo que se guarda, las de antes se vuelven a armar
 
 const sinAdornos = (n) => String(n || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
@@ -11,7 +11,7 @@ const sinAdornos = (n) => String(n || "").normalize("NFKD").replace(/[\u0300-\u0
 function leer(API, bytes, { d, g, autor, contra }) {
   return new Promise((listo, fallo) => {
     const raf = (cb) => setImmediate(() => cb(performance.now()));
-    let lector, foto = null; const camino = [], ultimo = Math.max(d, g - 60);
+    let lector, foto = null; const camino = [], cuadros = [], ultimo = Math.max(d, g - 60);
     let f = Math.max(d, g - ANTES);
     const fin = (e, r) => { try { lector.destroy(); } catch { /* ya está */ } e ? fallo(e) : listo(r); };
     const armar = () => {
@@ -21,18 +21,23 @@ function leer(API, bytes, { d, g, autor, contra }) {
       const k = nuestro === 1 ? 1 : -1, red = (n) => Math.round(n * 1000) / 1000, gira = ([x, y, vx, vy]) => [red(x * k), red(y), red(vx * k), red(vy)];
       const jugadores = foto.jugadores.map((x) => ({ nick: x.nick, av: x.av, eq: x.eq === nuestro ? 1 : 2, p: gira(x.p), autor: x === a }));
       if (!jugadores.some((x) => x.eq === 1) || !jugadores.some((x) => x.eq === 2)) return fin(new Error("en esa jugada falta un equipo"));
-      fin(null, { v: VERSION, estadio: foto.estadio, pelota: gira(foto.pelota), jugadores, camino: camino.map(([x, y]) => [Math.round(x * k), Math.round(y)]) });
+      fin(null, { v: VERSION, estadio: foto.estadio, pelota: gira(foto.pelota), jugadores, camino: camino.map(([x, y]) => [Math.round(x * k), Math.round(y)]),
+        cuadros: cuadros.filter((c) => c.length === foto.jugadores.length + 1).map((c) => c.map(gira)) });  // la jugada entera, cada 6 cuadros: [pelota, ...jugadores]
     };
     const anotar = () => {
       const gs = lector.gameState, st = lector.state;
       if (gs && !foto && gs.state === 1 && f <= ultimo) {
         const de = (x) => [x.pos.x, x.pos.y, x.speed.x, x.speed.y];
         foto = { estadio: API.Utils.exportStadium(gs.stadium || st.stadium), pelota: de(gs.physicsState.discs[0]),
+          ids: (st.players || []).filter((p) => p.disc && p.team?.id).map((p) => p.id),
           jugadores: (st.players || []).filter((p) => p.disc && p.team?.id).map((p) => ({ nick: String(p.name).slice(0, 25), eq: p.team.id, p: de(p.disc),
             av: [...String(p.headlessAvatar || p.avatar || p.avatarNumber || "")].slice(0, 2).join("") })) };
         if (typeof foto.estadio !== "string") foto.estadio = JSON.stringify(foto.estadio);
       }
-      if (gs && foto) camino.push([gs.physicsState.discs[0].pos.x, gs.physicsState.discs[0].pos.y]);
+      if (gs && foto) {
+        const de = (x) => [x.pos.x, x.pos.y, x.speed.x, x.speed.y], b = gs.physicsState.discs[0]; camino.push([b.pos.x, b.pos.y]);
+        const ds = foto.ids.map((id) => (st.players || []).find((p) => p.id === id)?.disc); if (gs.state === 1 && ds.every(Boolean)) cuadros.push([de(b), ...ds.map(de)]);
+      }
       if (f >= g || (!foto && f > ultimo)) return armar();
       f = Math.min(g, f + 6); lector.setCurrentFrameNo(f);
     };

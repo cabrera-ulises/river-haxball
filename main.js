@@ -415,6 +415,12 @@ ipcMain.handle("version", () => app.getVersion());
 // modo Entrenar: partido contra la IA de River en una ventana aparte, con el nick y el avatar del perfil activo
 entrenar.registrar({
   mapas: () => misMapas,
+  desafio: async () => {  // la jugada de la semana (desafio.js), siempre desde el que hizo el gol
+    await traerProximos();
+    const { semana, lista } = require("./desafio").candidatas(datosClub?.resultados);
+    for (const x of lista.slice(0, 4)) try { const j = await pedirJugada(x.r, x.i); return { ...j, yo: quienSos(j, ""), desafio: semana }; } catch (e) { console.error("desafío:", e.message); }
+    return { error: datosClub ? "Esta semana no hay ninguna jugada con la rec guardada." : "No se pudo traer la jugada. Fijate si tenés internet." };
+  },
   atajo: (tecla) => atajo(tecla),
   alSalir: (de) => interfaz?.webContents.send("volver", de),  // vuelve a la pantalla de River de la que salió, no a la lista de Haxball
   ventana: () => ventana,

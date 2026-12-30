@@ -104,6 +104,9 @@ igual que en Haxball normal.
   doble clic la manda al chat), marcador con letra de River y el nombre de cada uno en el chat con el color de su equipo.
   En pantalla completa (F11) los botones de arriba a la derecha de Haxball se siguen viendo y un cartelito dice cómo salir.
 - **Sonidos**: los de Haxball (patadas, goles, la tribuna), como en el juego original.
+- **¿Y si pateabas?** (`que_pasaba.js`): al terminar una jugada de «Rejugá tu jugada», la IA la juega 200 veces pateando, 200 pasándola
+  y 200 llevándola, desde que tenías la pelota. Sólo dice que una convenía si la diferencia no puede ser suerte.
+- **Desafío de la semana** (`desafio.js`, en Entrenar): la misma jugada para todos, cinco intentos en dificultad 4. Cambia los lunes.
 - **Ajustes** (un solo panel, con los temas a la izquierda: General, Cancha, Rendimiento, Chat, Clips, Discord, Teclas,
   Avanzado y River Bot)
   - **Cancha → Efectos de River**: **Alta** (fuegos al entrar y festejo con pirotecnia), **Media** (sin pirotecnia: sólo la

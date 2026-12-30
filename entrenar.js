@@ -7,6 +7,7 @@ const path = require("path");
 const fs = require("fs");
 const { performance } = require("perf_hooks");
 const { crearPartido } = require("./entrenar_motor");
+const quePasaba = require("./que_pasaba"); // «¿Y si pateaba?»
 const entrenador = require("./entrenador_ia"); // lo que la IA aprendió en esta PC
 
 const PASO = 1000 / 60;
@@ -132,7 +133,7 @@ function abrir(modo) {
 }
 
 function cerrar() {
-  parar();
+  parar(); quePasaba.frenar();
   if (!vista) return;
   try { ctx.ventana()?.contentView.removeChildView(vista); } catch { /* la ventana ya se cerró */ }
   try { vista.webContents.close(); } catch { /* ya estaba cerrada */ }
@@ -208,6 +209,14 @@ function registrar(opciones) {
     }
     return entrenador.leerEstado();
   });
+  ipcMain.handle("entrenar-desafio", async (e) => (deLaVista(e) ? await ctx.desafio().catch((x) => ({ error: String(x.message || x) })) : null));
+  ipcMain.on("entrenar-copiar", (e, t) => { if (deLaVista(e) && typeof t === "string") require("electron").clipboard.writeText(t.slice(0, 300)); });
+  ipcMain.handle("entrenar-que-pasaba", async (e, j, yo) => {
+    if (!deLaVista(e) || !Array.isArray(j?.jugadores) || !j.jugadores[yo]) return null;
+    try { return await quePasaba.pedir({ estadio: j.estadio, jugadores: j.jugadores.map((x) => ({ nick: x.nick, eq: x.eq })), cuadros: j.cuadros }, yo, (van) => mandar("entrenar-que-pasaba", van)); }
+    catch (err) { return { error: String(err && err.message || err) }; }
+  });
+  ipcMain.on("entrenar-que-pasaba-no", (e) => { if (deLaVista(e)) quePasaba.frenar(); });
   ipcMain.handle("entrenar-usar-ext", (e, n) => (deLaVista(e) && Number.isInteger(n) && n >= 0 && n <= 1000 ? ctx.usarExtrapolation(n) : null));
   ipcMain.on("entrenar-atajo", (e, tecla) => { if (deLaVista(e) && tecla === "F11") ctx.atajo?.("F11"); });
 }

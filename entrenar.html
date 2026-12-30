@@ -121,6 +121,11 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
 .resultado{font-size:64px;text-align:center;line-height:1;margin:4px 0 0}
 .resultado small{display:block;font-size:18px;color:var(--gris);margin-top:6px}
 .resultado small.como-jugamos{font-size:14px;max-width:520px;margin:10px auto 0;line-height:1.35}
+.menu .cuerpo>.intentos{grid-column:1/-1}.intentos{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.intentos span{padding:16px 6px;border-radius:12px;text-align:center;font:600 20px var(--f-cancha);background:var(--tarjeta2);color:var(--gris)}.intentos .gol{background:var(--rojo);color:#fff}.intentos .no{color:var(--gris);opacity:.65}
+.fila.fila-ysi{grid-column:1/-1;align-items:start}.ysi{flex:1;min-width:0}.ysi p{margin:8px 0 0;font-size:14px;line-height:1.45;color:var(--gris)}
+.ysi-op{display:grid;grid-template-columns:minmax(0,1fr) 1.4fr 80px;gap:2px 12px;align-items:center;margin-top:10px;font-size:14px}.ysi-op b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ysi-op i{height:8px;border-radius:4px;background:var(--linea);overflow:hidden}.ysi-op u{display:block;height:100%;border-radius:4px;background:var(--gris)}.ysi-op.va u{background:var(--rojo)}
+.ysi-op span{text-align:right;font-variant-numeric:tabular-nums}.ysi-op small{grid-column:1/-1;color:var(--gris)}.ysi-op small:empty{display:none}
 </style>
 <style>
 /* el estilo Noche, igual que el resto de la app */
@@ -135,7 +140,7 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
 .btn:hover{filter:brightness(1.13)}.btn:active{transform:translateY(1px) scale(.98)}
 .chips button{border:0;border-radius:999px;padding:8px 15px;background:var(--e-boton);box-shadow:var(--e-som);color:var(--blanco);font:600 14.5px "Segoe UI",system-ui,sans-serif;letter-spacing:0}
 .chips button[aria-pressed="true"]{background:var(--e-rojo);box-shadow:var(--e-somr)}
-.modos{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.modos{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
 .modos button,.ej{display:grid;align-content:start;gap:3px;text-align:left;padding:13px 16px;border-radius:14px;background:var(--e-boton);box-shadow:var(--e-som);transition:transform .14s,filter .14s}
 .modos button:hover,.ej:hover{filter:brightness(1.13)}.modos button:active,.ej:active{transform:translateY(1px)}
 .modos b,.ej b{font-size:16px}.modos span,.ej span{color:var(--gris);font-size:13px;line-height:1.35}
@@ -199,7 +204,8 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
     <div class="cuerpo" id="cuerpoMenu">
       <div class="modos" id="modos"><button type="button" id="irMano"><b>Mano a mano</b><span id="manoDe">1 contra 1 con una red que aprendió sola.</span></button>
         <button type="button" id="irRutina"><b>Rutina de 30 minutos</b><span>Los ejercicios que más hacen mejorar, con reloj y contados solos.</span></button>
-        <button type="button" id="irExt"><b>Encontrá tu extrapolation</b><span>Cinco pruebas cortas a ciegas: te dice con cuál jugaste mejor.</span></button></div>
+        <button type="button" id="irExt"><b>Encontrá tu extrapolation</b><span>Cinco pruebas cortas a ciegas: te dice con cuál jugaste mejor.</span></button>
+        <button type="button" id="irDesafio"><b>Desafío de la semana</b><span id="desafioDe">La misma jugada para todo el club. Tenés cinco intentos.</span></button></div>
       <h2 class="tit-partido">Partido contra la IA</h2>
       <div class="fila"><label>Mapa</label><div class="chips" id="chMapa"></div></div>
       <div class="fila"><label>Tu equipo</label><div class="chips" id="chTuyos"></div></div>
@@ -254,6 +260,7 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
 <script src="ia/consejos_ia.js"></script>
 <script src="ia/estilo.js"></script>
 <script src="rutina.js"></script>
+<script src="puestos_jugada.js"></script>
 <script>
 "use strict";
 const puente = window.entrenador;
@@ -456,7 +463,7 @@ addEventListener("keydown", (e) => {
   if (solo && e.key === "Enter" && !enSala) return;
   if (e.key === "Enter" && jugando && !pausa && !terminado) { e.preventDefault(); abrirCharla(); return; }
   if (e.key === "F11") { e.preventDefault(); if (!e.repeat) puente?.atajo?.("F11"); return; }
-  if (e.code === "KeyR" && jug && !TECLAS.KeyR && !e.repeat && (jugando || terminado)) { e.preventDefault(); empezar(jug); return; }
+  if (e.code === "KeyR" && jug && !TECLAS.KeyR && !e.repeat && (jugando || terminado)) { e.preventDefault(); if (jug.desafio && jugando && !terminado) { if (!pausa) terminarJugada("tiempo"); return; } empezar(jug); return; }  // en el desafío, cortar la jugada gasta el intento
   if (solo && e.code === "Escape") { e.preventDefault(); salir(); return; }
   if (solo && e.code === "KeyR" && !TECLAS.KeyR && !e.repeat) { e.preventDefault(); traerPelota(); return; }
   if (e.code === "Escape" && jugando && !terminado) { e.preventDefault(); pausa ? seguir() : pausar(); return; }
@@ -638,21 +645,6 @@ function comoJugamos() {
 // ---------- «Rejugá tu jugada»: arranca unos segundos antes de un gol de verdad, con cada uno donde estaba ----------
 let jug = null, turno = 0, cuadrosJugada = 0;
 const LARGO_JUGADA = 14 * 60; // a los 14 segundos se corta
-// qué puesto le toca a cada uno según dónde estaba parado: la formación que mejor encaja
-function puestosDeJugada(lista, eq, campo) {
-  const n = Math.min(7, Math.max(1, lista.length)), lado = eq === 1 ? 1 : -1; let mejor = null;
-  for (const form of Object.values(JugadorIA.FORMACIONES[n] || {})) {
-    const libres = [...lista], van = new Map(); let costo = 0;
-    for (const q of form) {
-      if (!libres.length) break;
-      const d = (x) => Math.hypot(x.p[0] * lado - q[1] * campo.arcoX, (x.p[1] - q[2] * campo.alto) * 0.8);
-      libres.sort((a, b) => d(a) - d(b)); const x = libres.shift(); costo += d(x); van.set(x, q);
-    }
-    for (const x of libres) van.set(x, ["med", 0, 0]);
-    if (!mejor || costo < mejor.costo) mejor = { costo, van };
-  }
-  return mejor.van;
-}
 function ponerJugada() {
   const g = sala.gameState, poner = (disco, p) => { disco.pos.x = p[0]; disco.pos.y = p[1]; disco.speed.x = p[2]; disco.speed.y = p[3]; };
   g.state = 1; poner(g.physicsState.discs[0], jug.pelota);
@@ -676,6 +668,7 @@ function cuentaAtras(este) {
 function terminarJugada(como, este = turno) {
   if (!jug || terminado || este !== turno) return;
   terminado = true; jugando = false; apretadas = 0; sala?.setSimulationSpeed(0); pausa = true;
+  if (jug.desafio) return terminarDesafio(como);
   const c = jug.cuenta; c.van++; if (como === "gol") c.goles++;
   try { const t = JSON.parse(localStorage.getItem("entrenar.jugadas") || "{}"); t[`${jug.gol.id}-${jug.gol.i}`] = { van: c.van, goles: c.goles }; localStorage.setItem("entrenar.jugadas", JSON.stringify(Object.fromEntries(Object.entries(t).slice(-200)))); } catch { /* sin memoria */ }
   const res = document.createElement("p"); res.className = "resultado t"; res.innerHTML = `${c.goles} de ${c.van}<small>${c.goles === 1 ? "gol" : "goles"} en esta jugada</small>`;
@@ -684,8 +677,59 @@ function terminarJugada(como, este = turno) {
   const nivel = document.createElement("div"); nivel.className = "fila"; nivel.innerHTML = "<label>Dificultad</label><div class=\"chips\"></div>";
   chips(nivel.lastElementChild, [[1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"], ["max", "Máximo"]], op.nivel, (v) => { op.nivel = v; guardar("nivel", v); });
   mostrarMenu({ gol: "¡Gol!", encontra: "Te la metieron", tiempo: "Se cortó la jugada" }[como], `${jug.gol.rival ? "Contra " + jug.gol.rival + ". " : ""}Apretá R para probar de nuevo.`,
-    [res, quien, nivel, fila(boton("Volver", false, salir), boton("Jugar un partido", false, () => { jug = null; volverAlMenu(); }), boton("Otra vez", true, () => empezar(jug)))]);
+    [res, quien, nivel, cajaYSi(), fila(boton("Volver", false, salir), boton("Jugar un partido", false, () => { jug = null; volverAlMenu(); }), boton("Otra vez", true, () => empezar(jug)))]);
 }
+// ---------- «Desafío de la semana»: la misma jugada para todos (desafio.js), cinco intentos que cuentan ----------
+const INTENTOS = 5, segs = (s) => String(s).replace(".", ",") + " s";
+function misIntentos(semana) { const d = leer("desafio", null); return d && d.semana === semana && Array.isArray(d.l) ? d.l.slice(0, INTENTOS) : []; }
+const cuentaDesafio = (l) => { const g = l.filter((x) => x > 0); return `${g.length} de ${INTENTOS}` + (g.length ? `, el más rápido en ${segs(Math.min(...g))}` : ""); };
+function pintarDesafio() { const d = leer("desafio", null); if (!d?.l?.length) return; $("desafioDe").textContent = `La misma jugada para todo el club. Tu última marca: ${cuentaDesafio(d.l)}.`; }
+async function abrirDesafio() {
+  const b = $("irDesafio"), t = $("desafioDe"); b.disabled = true; t.textContent = "Armando la jugada…";
+  const j = await puente.desafio().catch(() => null); b.disabled = false;
+  if (!j || j.error) { t.textContent = j?.error || "No se pudo armar la jugada."; return; }
+  pintarDesafio(); j.cuenta = { van: 0, goles: 0 }; op.ping = 0; await empezar(j);
+}
+function terminarDesafio(como) {
+  const l = misIntentos(jug.desafio), cuenta = l.length < INTENTOS, tardo = Math.max(0.1, Math.round(((como === "gol" ? jug.golEn : 0) || cuadrosJugada) / 6) / 10);
+  if (cuenta) { l.push(como === "gol" ? tardo : 0); guardar("desafio", { semana: jug.desafio, l }); }
+  const listo = l.length >= INTENTOS, res = document.createElement("div"); res.className = "intentos";
+  for (let i = 0; i < INTENTOS; i++) { const x = document.createElement("span"); x.className = l[i] > 0 ? "gol" : i < l.length ? "no" : ""; x.textContent = l[i] > 0 ? segs(l[i]) : i < l.length ? "No" : String(i + 1); res.append(x); }
+  const p = document.createElement("p"); p.textContent = !listo ? `Te quedan ${INTENTOS - l.length}. Cuenta cuántos metés y, si empatan, el gol más rápido.` : cuenta ? `Tu marca: ${cuentaDesafio(l)}.` : `Tu marca ya quedó en ${cuentaDesafio(l)}. Ahora es para practicar: no cuenta.`;
+  const copiar = boton("Copiar mi marca", false, () => { puente.copiar(`Desafío de la semana de River Haxball: ${cuentaDesafio(l)}. ¿Quién la mejora?`); copiar.textContent = "Copiado"; });
+  mostrarMenu(como === "gol" ? `¡Gol en ${segs(tardo)}!` : como === "encontra" ? "Te la metieron" : "Se cortó la jugada", `Desafío de la semana: sos ${jug.jugadores[jug.yo].nick}${jug.gol.rival ? ", contra " + jug.gol.rival : ""}. La IA juega en dificultad 4 para todos.`,
+    [res, p, ...(listo ? [cajaYSi()] : []), fila(boton("Volver", false, () => { jug = null; volverAlMenu(); pintarDesafio(); }), ...(listo ? [copiar] : []), boton(listo ? "Practicar" : "Otra vez", true, () => empezar(jug)))]);
+}
+// «¿Y si pateaba?»: la IA juega la jugada cientos de veces desde que tenías la pelota, cambiando sólo lo primero que hacés
+function cajaYSi() {
+  const d = document.createElement("div"); d.className = "fila fila-ysi"; const de = jug;
+  d.innerHTML = `<label>¿Y si pateabas?</label><div class="ysi"><button type="button" class="btn">Probar las tres</button><p role="status">La IA juega la jugada 200 veces pateando, 200 pasándola y 200 llevándola, y te dice qué convenía.</p><div></div></div>`;
+  const b = d.querySelector("button"), p = d.querySelector("p"), l = d.querySelector(".ysi > div");
+  const pct = (n, m) => (100 * n / m).toFixed(n && n / m < 0.1 ? 1 : 0).replace(".0", "").replace(".", ",") + "%";
+  const pintar = (r) => {
+    b.disabled = false; b.textContent = "Probar de nuevo"; l.replaceChildren();
+    if (!r || r.error) { p.textContent = "No se pudo probar. Tocá de nuevo."; return; }
+    if (r.sinPelota) { p.textContent = `${de.jugadores[de.ysiDe].nick} no tuvo la pelota al pie en esta jugada. Elegí a otro en «Jugás como».`; return; }
+    if (r.tarde) { p.textContent = `${de.jugadores[de.ysiDe].nick} la tocó recién en el gol: no había nada que decidir. Elegí a otro en «Jugás como».`; return; }
+    const nom = (o) => ({ tiro: "Patear al arco", pase: `Pasársela a ${o.nick}`, llevar: "Llevarla" })[o.tipo], cual = r.opciones.find((o) => o.tipo === r.mejor), nada = r.opciones.every((o) => !o.aFavor);
+    p.textContent = (cual ? `Convenía ${nom(cual)[0].toLowerCase() + nom(cual).slice(1)}.` : nada ? "Desde ahí, con ninguna de las tres terminaba en gol." : "Ninguna es claramente mejor: la diferencia puede ser suerte.") + ` Es desde ${String(r.segundo).replace(".", ",")} segundos antes del gol, contra la IA en Máximo.`;
+    const tope = Math.max(...r.opciones.map((o) => o.aFavor / o.veces), 0.05);
+    for (const o of r.opciones) {
+      const f = document.createElement("div"); f.className = "ysi-op" + (o.tipo === r.mejor ? " va" : "");
+      f.innerHTML = `<b></b><i><u style="width:${(100 * o.aFavor / o.veces / tope).toFixed(0)}%"></u></i><span>${pct(o.aFavor, o.veces)} gol</span><small></small>`;
+      f.querySelector("b").textContent = nom(o); const notas = [];
+      if (o.salieron != null && o.salieron < o.veces * 0.6) notas.push(`sólo llegó a patearla en ${pct(o.salieron, o.veces)}`);
+      if (o.enContra) notas.push(`${pct(o.enContra, o.veces)} terminó en gol en contra`);
+      f.querySelector("small").textContent = notas.join(" · "); l.append(f);
+    }
+  };
+  b.onclick = async () => {
+    const yo = de.ysiDe = de.yo; b.disabled = true; l.replaceChildren(); p.textContent = "Jugando… 0%"; cajaYSi.van = (v) => { p.textContent = `Jugando… ${Math.round(v * 100)}%`; };
+    const r = await puente.quePasaba(de, yo).catch(() => null); cajaYSi.van = null; if (d.isConnected) pintar(r);
+  };
+  return d;
+}
+puente?.alQuePasaba?.((v) => cajaYSi.van?.(v));
 // Quién maneja a un jugador: la red que aprendió sola si hay una para esa cantidad (recursos.redes), y si no la IA de reglas
 function crearIA({ nivel, campo, puestos, eq, n, cuantos }) {
   const red = recursos.redes && recursos.redes[cuantos];
@@ -749,7 +793,7 @@ puente?.alChatSala?.((l) => {
   [...caja.querySelectorAll(".ult")].slice(0, -2).forEach((x) => x.classList.remove("ult"));
 });
 async function empezar(jugada) {
-  solo = !!jugada?.solo; $("festejo").classList.remove("ve"); pintarSolo();
+  puente?.frenarQuePasaba?.(); solo = !!jugada?.solo; $("festejo").classList.remove("ve"); pintarSolo();
   jug = jugada?.jugadores ? jugada : null; if (!jugada?.ejercicio) ejer = null; turno++; cuadrosJugada = 0; $("cuenta").hidden = true;
   cuadrosEstilo = []; vistaClave = null;
   $("velo").hidden = true; acomodarSala(); terminado = false; pausa = false; estela.length = 0; ultimoToque = 0;
@@ -758,7 +802,7 @@ async function empezar(jugada) {
     await prepararArchivos();
     cerrarSala();
     const api = apiHaxball();
-    const nivel = op.nivel;
+    const nivel = jug?.desafio ? 4 : op.nivel;  // en el desafío, la misma dificultad para todos
     const mapa = (recursos.canchas && recursos.canchas[ejer ? "x3_bazinga" : op.mapa]) || null;
     const propio = !ejer && String(op.mapa).startsWith("mio:") ? await puente.mapas(op.mapa.slice(4)) : null;
     const estadio = api.Utils.parseStadium(solo ? canchaSola() : jug ? jug.estadio : propio || (mapa ? mapa.texto : recursos.cancha));
@@ -792,7 +836,7 @@ async function empezar(jugada) {
         }
       },
       onTeamGoal: (...a) => { if (ejer) return; const quien = ultimoToque; conPing(() => { try { dib?.onTeamGoal?.(...a); } catch {} festejo(a[0], quien); sonar("goal"); sonar("crowd", 0.8); });
-        if (jug) { const t = turno, como = (a[0]?.id ?? a[0]) === 1 ? "gol" : "encontra"; setTimeout(() => terminarJugada(como, t), 1500); } },
+        if (jug) { jug.golEn = cuadrosJugada; const t = turno, como = (a[0]?.id ?? a[0]) === 1 ? "gol" : "encontra"; setTimeout(() => terminarJugada(como, t), 1500); } },
       onGameStart: (...a) => { try { dib?.onGameStart?.(...a); } catch {} },
       onTimeIsUp: (...a) => { try { dib?.onTimeIsUp?.(...a); } catch {} },
       onGameEnd: (...a) => { try { dib?.onGameEnd?.(...a); } catch {} setTimeout(() => alTerminar(), 1600); },
@@ -812,7 +856,7 @@ async function empezar(jugada) {
     if (jug) {
       let compa = 2, rival = 100;
       for (const eq of [1, 2]) {
-        const lista = jug.jugadores.filter((x) => x.eq === eq), van = puestosDeJugada(lista, eq, campo);
+        const lista = jug.jugadores.filter((x) => x.eq === eq), van = PuestosJugada.puestosDe(JugadorIA.FORMACIONES, lista, eq, campo);
         for (const x of lista) { x.id = x === jug.jugadores[jug.yo] ? YO : eq === 1 ? compa++ : rival++; puestos.set(x.id, van.get(x)); }
       }
       for (const x of [...jug.jugadores].sort((a, b) => a.id - b.id)) {
@@ -975,7 +1019,7 @@ function pintarMano() {
 }
 $("irMano").onclick = () => { Object.assign(op, { mapa: "x1x2_bazinga", tuyos: 1, rivales: 1 }); pintarEquipos(); empezar(); };
 pintarMano();
-$("irRutina").onclick = abrirRutina; $("irExt").onclick = abrirPrueba;
+$("irRutina").onclick = abrirRutina; $("irExt").onclick = abrirPrueba; $("irDesafio").onclick = abrirDesafio; $("irDesafio").hidden = !puente?.desafio; pintarDesafio();
 $("jugar").onclick = () => empezar();
 Sonidos.escuchar(document, "#lienzo");
 const modoPedido = new URLSearchParams(location.search).get("modo") === "ia" ? "ia" : "solo";
