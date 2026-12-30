@@ -8,11 +8,14 @@ const vive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { r
 function alArrancar(ajustes, marca, sigueVivo = vive) {
   let fallo = false;
   try { const pid = Number(fs.readFileSync(marca, "utf8")); fallo = !(pid > 0 && pid !== process.pid && sigueVivo(pid)); } catch { /* terminó bien */ }
-  if (fallo) { try { fs.unlinkSync(marca); } catch { /* ya */ } return { interruptores: [], volvio: ajustes.grafica !== "auto" || !!ajustes.placaPotente }; }
+  const libre = ajustes.fps > 0 && ajustes.motorPlaca !== false && ajustes.parchesJuego !== false;
+  if (fallo) { try { fs.unlinkSync(marca); } catch { /* ya */ } return { interruptores: [], libre: false, volvio: ajustes.grafica !== "auto" || !!ajustes.placaPotente || libre }; }
   const i = [];
   if (ajustes.grafica !== "auto" && GRAFICAS.includes(ajustes.grafica)) i.push(["use-angle", ajustes.grafica]);
   if (ajustes.placaPotente === true) i.push(["force_high_performance_gpu"]);
-  return { interruptores: i, volvio: false };
+  // más cuadros que el monitor: Chromium arranca sin su límite y el tope lo pone el motor de la cancha (motor/nucleo.js)
+  if (libre) i.push(["disable-frame-rate-limit"], ["disable-gpu-vsync"]);
+  return { interruptores: i, libre, volvio: false };
 }
 const probar = (marca) => { try { fs.writeFileSync(marca, String(process.pid)); } catch { /* sin marca */ } };
 const anduvo = (marca) => { try { fs.unlinkSync(marca); } catch { /* no había */ } };

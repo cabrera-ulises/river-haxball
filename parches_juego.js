@@ -3,10 +3,16 @@
 // código (no nombres fijos, que cambian cuando Haxball se actualiza): si el patrón no está, ese cambio no se aplica y el
 // juego carga igual que siempre. Cualquier otro pedido pasa sin tocar. Se apaga en Ajustes → Avanzado.
 const ES_JUEGO = /^https:\/\/(www\.|html5\.)?haxball\.com\/[^?#]*\/game-min\.js(\?|$)/;
+const ES_PAGINA = /^https:\/\/(www\.)?haxball\.com\/play(\?|$)/;
 
 // [nombre, qué hace (para Ajustes), función que recibe el texto y devuelve el texto cambiado o null si no encontró el patrón]
 const { parche: recsSolas } = require("./recs_solas");
 const { capaSala, pelotaRiver, encontrarNombres, CAPA_BASE } = require("./capa_sala"), { estadioSala, dibujoEstadio, ESTADIO_BASE } = require("./estadio");
+
+// El motor de Cero (carpeta motor, igual que la de app-cero): la cancha en una sola orden a la placa, la física que no se repite,
+// los colores que no se arman de nuevo, entrar a las salas sin recargar y las medidas. Va después de los de River.
+const motorCero = require("./motor/parches"), { soloElMarco } = require("./motor/pagina"), { lienzoGL } = require("./motor/lienzo_gl"), { nucleoCero } = require("./motor/nucleo");
+const DEL_MOTOR = ["placa", "colores", "prediccion", "entrar", "medidas"];
 
 // cambia un pedazo que tiene que estar una sola vez (si está dos veces o ninguna, no se arriesga)
 function unaVez(js, re, por) {
@@ -117,21 +123,35 @@ const PARCHES = [
   }],
 ];
 
-function aplicar(js, activos = () => true) {
+// `motor`: lo que recibe el núcleo ({gl, ritmo, tope, hz}; con soloMide no cambia nada, sólo mide); sin eso, sólo van los cambios de River
+function aplicar(js, activos = () => true, motor = null) {
   const hechos = [];
+  if (motor) js = js.replace(/([\w$]?)\r?\n([\w$]?)/g, (t, a, b) => (a && b ? a + " " + b : a + b));  // viene cortado en renglones, en cualquier lado
   for (const [nombre, , fn] of PARCHES) {
     if (!activos(nombre)) continue;
     try { const nuevo = fn(js); if (typeof nuevo === "string" && nuevo !== js) { js = nuevo; hechos.push(nombre); } } catch { /* ese cambio no */ }
+  }
+  if (motor) {
+    for (const [nombre, , fn] of motorCero.PARCHES) {
+      if (!(motor.soloMide ? ["medidas"] : DEL_MOTOR).includes(nombre)) continue;
+      try { const nuevo = fn(js); if (typeof nuevo === "string" && nuevo !== js) { js = nuevo; hechos.push(nombre); } } catch { /* ese cambio no */ }
+    }
+    js = `(${nucleoCero})(${lienzoGL},Object.assign(${JSON.stringify(motor)},window.__ceroOp||{}));\n${js}`;
   }
   return { js, hechos };
 }
 
 // Instala el intermediario en la sesión del juego. `activo()` dice si están prendidos; `activos(nombre)` cada uno.
-function instalar(sesion, { activo = () => true, activos = () => true, avisar = () => {} } = {}) {
+function instalar(sesion, { activo = () => true, activos = () => true, avisar = () => {}, motor = () => null, liviana = () => false } = {}) {
   const cache = new Map();
   // si la red falla, el pedido falla como siempre (sin errores sueltos en la consola de la app)
   const pasar = (req) => sesion.fetch(req, { bypassCustomProtocolHandlers: true }).catch(() => Response.error());
   sesion.protocol.handle("https", async (req) => {
+    // de la página de Haxball sólo hace falta el marco donde corre el juego: el resto (menú, avisos) no se carga
+    if (req.method === "GET" && ES_PAGINA.test(req.url) && liviana()) {
+      const r = await pasar(req);
+      try { if (!r.ok) return r; const copia = r.clone(), marco = soloElMarco(await r.text()); return marco ? new Response(marco, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } }) : copia; } catch { return pasar(req); }
+    }
     if (req.method !== "GET" || !ES_JUEGO.test(req.url) || !activo()) return pasar(req);
     try {
       let texto = cache.get(req.url);
@@ -141,7 +161,7 @@ function instalar(sesion, { activo = () => true, activos = () => true, avisar = 
         texto = await r.text();
         cache.set(req.url, texto);
       }
-      const { js, hechos } = aplicar(texto, activos);
+      const { js, hechos } = aplicar(texto, activos, motor());
       avisar(hechos);
       return new Response(js, { status: 200, headers: { "content-type": "application/javascript; charset=utf-8", "cache-control": "no-store" } });
     } catch {

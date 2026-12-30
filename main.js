@@ -4,6 +4,7 @@
 const { app, BaseWindow, BrowserWindow, WebContentsView, ipcMain, shell, dialog, nativeImage, nativeTheme, Notification, Tray, Menu, clipboard, desktopCapturer, safeStorage, screen } = require("electron");
 const path = require("path");
 const fs = require("fs");
+const os = require("os");
 const net = require("net");
 const { spawn } = require("child_process");
 const crypto = require("crypto");
@@ -24,7 +25,7 @@ const HEADLESS = process.env.RIVERHAX_HEADLESS || "https://www.haxball.com/headl
 // ---------- ajustes ----------
 const AJUSTES_BASE = {
   discordPresencia: true, discordAppId: "", discordMostrarSala: false, discordUnirse: false,
-  fuegosBienvenida: true, festejoGol: true, pirotecnia: true, escala: 1, fps: 0, tamInterfaz: 1,
+  fuegosBienvenida: true, festejoGol: true, pirotecnia: true, escala: 1, fps: 0, motorPlaca: true, entrarYa: true, paginaLiviana: true, prioridadAlta: true, memoriaJuego: true, tamInterfaz: 1,
   carpetaBot: "", nickManual: "", marcarVos: true, salasRecientes: [], sinAnuncios: true, inicioEstilo: "noche",
   salasFavoritas: [], favoritasLista: [], perfiles: [], perfilActivo: "", limitesSala: "clasico", discordCuenta: null, fotosCancha: true, avisosPartido: true, clips: true, recSola: true, recCuantas: 20, arrancarConWindows: false, tema: "noche", silenciados: [],
   bienvenidaVista: false, panelGrande: false,
@@ -49,7 +50,8 @@ ajustes = { ...AJUSTES_BASE, ...guardado.leer(RUTA_AJUSTES) };
 // Ya no hay límite de FPS: Chromium sin tope de cuadros (disable-frame-rate-limit + disable-gpu-vsync) hacía que las
 // teclas llegaran con segundos de delay. La cancha se dibuja siempre a la par del monitor.
 delete ajustes.fpsIlimitados; delete ajustes.preset; delete ajustes.fpsLimite;
-// Más FPS que los del monitor: lo hace la capa de la cancha (capa_sala.js, `cuadro`), sin tocar el vsync de Chromium.
+// Más FPS que los del monitor: con el motor de la placa (carpeta motor) Chromium arranca sin su límite (video.js) y el tope lo
+// pone el motor, que mira que las teclas no se atrasen. Sin ese motor lo hace la capa (capa_sala.js, `cuadro`), sin tocar el vsync.
 // El «Sin límite» experimental de antes (--disable-frame-rate-limit con D3D9) pasa a 240.
 if (ajustes.fpsSinLimite) ajustes.fps = 240;
 delete ajustes.fpsSinLimite;
@@ -58,12 +60,14 @@ if (ajustes.graficosV !== 2) { if (ajustes.festejoGol === false && ajustes.fuego
 if (![0, 120, 240, 480, 5000].includes(ajustes.fps)) ajustes.fps = 0;
 if (![1, 0.75, 0.5].includes(ajustes.escala)) ajustes.escala = 1;
 // Lo recomienda la wiki del headless de Haxball: sin esto a algunos jugadores les cuesta conectarse a la sala que hostea la PC
-app.commandLine.appendSwitch("disable-features", "WebRtcHideLocalIpsWithMdns");
+app.commandLine.appendSwitch("disable-features", "WebRtcHideLocalIpsWithMdns,CalculateNativeWinOcclusion");
+// el juego crea y tira miles de objetos por segundo: con más lugar para los nuevos, frena mucho menos seguido a limpiar
+if (ajustes.memoriaJuego !== false) app.commandLine.appendSwitch("js-flags", "--max-semi-space-size=64 --min-semi-space-size=16");
 const video = require("./video"), MARCA_VIDEO = path.join(app.getPath("userData"), "probando-video");
 const arranqueVideo = video.alArrancar({ ...ajustes, grafica: ajustes.grafica || "auto" }, MARCA_VIDEO);
-if (arranqueVideo.volvio) { ajustes.grafica = "auto"; ajustes.placaPotente = false; }
+if (arranqueVideo.volvio) { ajustes.grafica = "auto"; ajustes.placaPotente = false; ajustes.fps = 0; }
 for (const i of arranqueVideo.interruptores) app.commandLine.appendSwitch(...i);
-const videoAhora = { grafica: ajustes.grafica || "auto", placaPotente: ajustes.placaPotente === true };
+const videoAhora = { grafica: ajustes.grafica || "auto", placaPotente: ajustes.placaPotente === true, motorPlaca: ajustes.motorPlaca !== false, libre: arranqueVideo.libre === true, memoriaJuego: ajustes.memoriaJuego !== false };
 const guardarAjustes = () => guardado.guardar(RUTA_AJUSTES, ajustes);
 
 let ventana = null, interfaz = null, juego = null, panelAbierto = false, pantallaCompleta = false, visorAbierto = false;
@@ -231,8 +235,21 @@ function abrirSala(texto) {
   const t = String(texto || "").trim();
   if (!t) return juego.webContents.loadURL(HAXBALL);
   const codigo = t.match(/[?&]c=([\w-]+)/)?.[1] || (/^[\w-]{6,20}$/.test(t) ? t : null);
-  if (codigo) { interfaz?.webContents.send("entrando"); return juego.webContents.loadURL(`https://www.haxball.com/play?c=${codigo}`); }
+  if (codigo) {
+    interfaz?.webContents.send("entrando");
+    const url = `https://www.haxball.com/play?c=${codigo}`;
+    return void entrarYa(codigo, /[?&]p=1/.test(t)).then((si) => { if (si) anotarSala(url); else juego?.webContents.loadURL(url); });
+  }
   if (esHaxball(t)) return juego.webContents.loadURL(t);
+}
+// Con Haxball ya abierto en su lista se entra ahí mismo, sin volver a cargar la página: tarda lo que tarda la conexión
+async function entrarYa(codigo, conClave) {
+  if (ajustes.entrarYa === false || enCancha || !juego) return false;
+  for (const marco of juego.webContents.mainFrame.framesInSubtree) {
+    const si = await marco.executeJavaScript(`(()=>{if(!window.__cero||!__cero.entrar||!document.querySelector(".roomlist-view"))return false;window.__rvSala=null;__cero.entrar(${JSON.stringify(codigo)},${!!conClave});return true})()`).catch(() => false);
+    if (si === true) return true;
+  }
+  return false;
 }
 function anotarSala(url) {
   const codigo = String(url).match(/[?&]c=([\w-]+)/)?.[1];
@@ -288,6 +305,44 @@ function ponerConexion() {
   try { juego?.webContents.setWebRTCIPHandlingPolicy(ajustes.conexion === "principal" ? "default_public_interface_only" : "default"); }
   catch (e) { console.error("conexión:", e.message); }
 }
+// ---------- el motor de la cancha (carpeta motor, el mismo de Cero) ----------
+const hzMonitor = () => (ventana && !ventana.isDestroyed() ? screen.getDisplayMatching(ventana.getBounds()).displayFrequency : 0) || 60;
+const paraMotor = () => {
+  const hz = hzMonitor();
+  if (!videoAhora.motorPlaca) return { soloMide: true, gl: false, hz };
+  return { gl: true, sinPlaca: true, hz, ritmo: videoAhora.libre ? "libre" : "monitor", tope: !ajustes.fps ? hz : ajustes.fps >= 5000 ? 0 : ajustes.fps, ...(process.env.RIVERHAX_GL ? { forzarGL: true } : {}) };
+};
+// que Windows atienda primero al juego y a la placa: sin esto, algo pesado de fondo puede robarle cuadros
+const conPrioridad = new Set();
+function prioridad() {
+  if (ajustes.prioridadAlta === false || !juego) return;
+  const pids = [process.pid, juego.webContents.getOSProcessId(), ...app.getAppMetrics().filter((m) => m.type === "GPU").map((m) => m.pid)];
+  for (const p of pids) if (p && !conPrioridad.has(p)) { try { os.setPriority(p, os.constants.priority.PRIORITY_HIGH); conPrioridad.add(p); } catch { /* Windows no dejó */ } }
+}
+// si con la página liviana el juego no aparece en 15 segundos, se carga la entera (y no se vuelve a probar hasta reabrir la app)
+let livianaFalla = false, esperaLiviana = null;
+function vigilarLiviana(url) {
+  clearTimeout(esperaLiviana);
+  if (ajustes.paginaLiviana === false || livianaFalla || !/^https:\/\/(www\.)?haxball\.com\/play/.test(url)) return;
+  esperaLiviana = setTimeout(async () => {
+    if (!juego) return;
+    for (const m of juego.webContents.mainFrame.framesInSubtree) if (await m.executeJavaScript(`!!document.querySelector('body>div>[class$="-view"], .game-view, .roomlist-view, input')`).catch(() => false)) return;
+    livianaFalla = true; juego?.webContents.reload();
+  }, 15000);
+}
+// lo que rinde de verdad en esta PC, medido adentro de la sala (Ajustes → Rendimiento → Medir)
+ipcMain.handle("medir-juego", async () => {
+  if (!juego || !enCancha) return { error: "Entrá a una sala con un partido en juego y tocá Medir de nuevo." };
+  const enTodos = async (codigo) => { for (const m of juego.webContents.mainFrame.framesInSubtree) { const r = await m.executeJavaScript(codigo).catch(() => null); if (r) return r; } return null; };
+  if (!(await enTodos("!!window.__cero&&(__cero.olvidar(),true)"))) return { error: "Con las mejoras adentro del juego apagadas no se puede medir." };
+  await new Promise((r) => setTimeout(r, 6000));
+  const r = await enTodos("window.__cero?__cero.resumen():null");
+  if (!r || !(r.fps > 0)) return { error: "No llegó a dibujar nada: fijate que haya un partido en juego." };
+  const con = videoAhora.motorPlaca ? "placa" : "comun", clave = `${con}-${ajustes.fps || 0}`, n = (v) => (Number.isFinite(v) ? Math.round(v * 10) / 10 : null);
+  const una = { clave, motor: con, dibujo: r.dibujo || "Canvas 2D", tope: ajustes.fps || 0, fps: Math.round(r.fps), bajo1: Math.round(r.bajo1), tirones: r.tirones, tecla: n(r.tecla), t: Date.now() };
+  ajustes.medidasFps = [una, ...(Array.isArray(ajustes.medidasFps) ? ajustes.medidasFps : []).filter((x) => x.clave !== clave)].slice(0, 8); guardarAjustes();
+  return { medidas: ajustes.medidasFps, ahora: clave };
+});
 function crearVentana() {
   nativeTheme.themeSource = "dark";  // Windows dibuja la barra de arriba negra (no blanca ni del color de acento)
   const antes = video.dondeEstaba(ajustes.ventanaDonde, screen.getAllDisplays());
@@ -314,7 +369,7 @@ function crearVentana() {
   interfaz.webContents.loadFile(path.join(__dirname, "interfaz.html"));
   vigilarDescargas(juego.webContents.session);
   // las mejoras de River adentro del juego (parches_juego.js): sólo toca game-min.js; todo lo demás pasa igual
-  try { parchesJuego.instalar(juego.webContents.session, { activo: () => ajustes.parchesJuego !== false }); }
+  try { parchesJuego.instalar(juego.webContents.session, { activo: () => ajustes.parchesJuego !== false, motor: paraMotor, liviana: () => ajustes.paginaLiviana !== false && !livianaFalla }); }
   catch (e) { console.error("parches del juego:", e.message); }
   juego.webContents.session.webRequest.onBeforeRequest(FILTRO_ANUNCIOS, (detalle, responder) =>
     responder({ cancel: ajustes.sinAnuncios !== false }));
@@ -339,7 +394,7 @@ function crearVentana() {
   const afuera = (url) => { if (!esHaxball(url)) { abrirWeb(url); return true; } return false; };
   juego.webContents.setWindowOpenHandler(({ url }) => { if (!afuera(url)) juego.webContents.loadURL(url); return { action: "deny" }; });
   juego.webContents.on("will-navigate", (e, url) => { if (afuera(url)) e.preventDefault(); });
-  juego.webContents.on("did-navigate", (e, url) => { anotarSala(url); if (enCancha) { enCancha = false; acomodar(); } });
+  juego.webContents.on("did-navigate", (e, url) => { vigilarLiviana(url); anotarSala(url); if (enCancha) { enCancha = false; acomodar(); } });
   juego.webContents.on("did-fail-load", (e, cod, que, url, principal) => { if (principal && cod !== -3) interfaz?.webContents.send("juego", { tipo: "pide" }); });
   juego.webContents.on("did-navigate-in-page", (e, url) => anotarSala(url));
   interfaz.webContents.setWindowOpenHandler(({ url }) => { abrirWeb(url); return { action: "deny" }; });
@@ -1769,6 +1824,7 @@ if (!app.requestSingleInstanceLock()) {
     setInterval(revisarAvisos, 30 * 1000);
     setInterval(pintarEstadoBot, 10 * 1000);
     armarAmigos();
+    setTimeout(prioridad, 1500); setInterval(prioridad, 5000);
     if (arranqueVideo.volvio) guardarAjustes();
     if (arranqueVideo.interruptores.length) { video.probar(MARCA_VIDEO); setTimeout(() => video.anduvo(MARCA_VIDEO), 20000); }
     setTimeout(buscarActualizaciones, 15 * 1000);  // al rato de abrir, y después cada 6 horas

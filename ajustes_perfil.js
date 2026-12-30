@@ -20,6 +20,7 @@ const SECCIONES = {
   // al restablecer vuelve lo que se ve, pero el guardarropa queda (unir)
   camisetas: { app: { camisetas: { def: camisetas.limpiar({}), limpiar: (v) => (v && typeof v === "object" ? camisetas.limpiar(v) : undefined) } } },
   rendimiento: { app: { escala: uno(1, 1, 0.75, 0.5), fps: uno(0, 0, 120, 240, 480, 5000), conexion: uno("auto", "auto", "ipv4", "principal"),
+    motorPlaca: si(true), entrarYa: si(true), paginaLiviana: si(true), prioridadAlta: si(true), memoriaJuego: si(true),
     grafica: uno("auto", "auto", "d3d11", "gl"), placaPotente: si(false), abrirCompleta: si(false), alEmpezar: uno("no", "no", "parpadea", "frente") } },
   juego: { app: {}, haxball: ["view_mode", "extrapolation", "show_indicators", "team_colors", "show_avatars", "low_latency_canvas"] },
   sonido: { app: { sonidosApp: { def: { menu: true, sala: true, chat: true, vol: 0.5 }, limpiar: (v) => (v && typeof v === "object" ? sonidos.limpiar(v) : undefined) }, cantos: { def: { gol: true, partido: false, volumen: 0.5, segundos: 20 }, limpiar: (v) => {

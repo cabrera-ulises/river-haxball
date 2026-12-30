@@ -109,9 +109,11 @@ igual que en Haxball normal.
   - **Cancha → Efectos de River**: **Alta** (fuegos al entrar y festejo con pirotecnia), **Media** (sin pirotecnia: sólo la
     banda de River con «GOL») y **Baja** (sin efectos de River). Los efectos se dibujan en una capa transparente:
     no tapan ningún clic.
-  - **Rendimiento → FPS**: **Monitor** (a la par de tu pantalla, lo más seguro) o **Sin límite (experimental)**: lo que recomienda la
-    wiki de Haxball para bajar el delay (`--disable-frame-rate-limit` con ANGLE en D3D9, sin `--disable-gpu-vsync`, que fue
-    lo que en la 1.7.3 trababa las teclas). Se aplica al reiniciar. Si sentís delay, volvé a Monitor.
+  - **Rendimiento → FPS**: **Monitor** (a la par de tu pantalla, lo más seguro), 120, 240, 480 o **Sin límite**. Pasar de Monitor
+    a más necesita reiniciar la app. Si en esa PC anda peor, vuelve sola a Monitor.
+  - **Rendimiento → Motor de la cancha** (carpeta `motor`, la misma de Cero): dibujar con la placa en una sola orden, no repetir
+    la física ya calculada, entrar a las salas sin recargar, página liviana, prioridad y memoria. Cada cosa se apaga por separado, y
+    si la placa no puede, se dibuja como siempre. **Medir ahora** anota los FPS de cada modo para compararlos en tu PC.
   - **Rendimiento → Escala de resolución**: 100%, 75% o 50% (la misma de los ajustes de Haxball; se aplica al abrir la app).
 - **River Bot**: estado y botones para prender, reiniciar, apagar o abrir su ventana.
   Si la app de River Bot no está abierta, «Prender» la abre (con su pantalla de carga) y «Abrir ventana» la abre y muestra la ventana.

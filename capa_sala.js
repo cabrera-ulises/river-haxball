@@ -381,7 +381,7 @@ function capaSala(N, BASE, PELOTA) {
   }
 
   function dibujarCuadro(c, w, h) {
-    if (!aparte || aparte.constructor !== principal.constructor) aparte = new principal.constructor(false);
+    if (!aparte || aparte.constructor !== principal.constructor) { const m = window.__cero; if (m) m.aparte = true; try { aparte = new principal.constructor(false); } finally { if (m) m.aparte = false; } }
     const m = c.molde, l = lienzoDe(aparte), d = c.d;
     if (l.width !== w || l.height !== h) { l.width = w; l.height = h; }
     aparte[N.zoom] = m.zoom; aparte[N.alto] = m.alto; aparte[N.escala] = m.escala * (h / m.h);
@@ -391,8 +391,8 @@ function capaSala(N, BASE, PELOTA) {
     for (const x of m.discos) { const p = x[N.pos]; p.x = d[i++]; p.y = d[i++]; }
     for (const j of m.activos) { j[N.patea] = d[i++] === 1; j[N.espera1] = d[i++]; j[N.espera2] = d[i++]; }
     aparte[N.reloj] = performance.now() + 5;  // sin tiempo pasado, la cámara se queda en la que se guardó
-    dibujandoAparte = true; vueltaAparte = m.vuelta;
-    try { aparte[N.dibujar](m.sala, yo); } finally { dibujandoAparte = false; }
+    dibujandoAparte = true; vueltaAparte = m.vuelta; if (window.__cero) window.__cero.aparte = true;
+    try { aparte[N.dibujar](m.sala, yo); } finally { dibujandoAparte = false; if (window.__cero) window.__cero.aparte = false; }
     return l;
   }
   // los cuadros de los últimos `seg` segundos, a `fps` parejos
@@ -500,7 +500,8 @@ function capaSala(N, BASE, PELOTA) {
   };
   // Sólo con el canvas común: el de baja latencia no frena cuando se le manda de más y la pantalla queda segundos atrás
   let enPantalla = null;
-  const rapido = () => !!aj.fps && !frenado && performance.now() >= pausaHasta;
+  const conMotor = () => !!window.__cero && !window.__cero.soloMide;  // con el motor de Cero (motor/nucleo.js) el ritmo lo lleva él
+  const rapido = () => !conMotor() && !!aj.fps && !frenado && performance.now() >= pausaHasta;
   // Si la placa no llega a dibujar bastante más que el monitor, ir rápido no suma y agrega atraso: un minuto a la par del
   // monitor y se vuelve a probar.
   let pausaHasta = 0, dibujados = 0, mostrados = 0, contando = false, desdeCuenta = 0;
@@ -518,6 +519,17 @@ function capaSala(N, BASE, PELOTA) {
     const c = enPantalla && lienzoDe(enPantalla);
     return !!c && c.getContext("2d").getContextAttributes?.().desynchronized === false;
   }
+  // si con el motor sin límite esta PC anda peor que a la par del monitor (cinco segundos seguidos), se vuelve a eso
+  function alMonitor() {
+    if (frenado) return; frenado = true; tarde = [];
+    if (conMotor()) window.__cero.ajustar({ tope: window.__cero.hz() });
+    window.dispatchEvent(new CustomEvent("river-fps-frenado"));
+  }
+  let peores = 0;
+  if (conMotor()) setInterval(() => {
+    if (!aj.fps || frenado || document.hidden || !enPantalla || !lienzoDe(enPantalla)?.isConnected) { peores = 0; return; }
+    const r = window.__cero.resumen(); if (r && r.ritmo === "libre" && r.dibujo === "WebGL" && r.peorQueMonitor) { if (++peores >= 10) alMonitor(); } else peores = 0;
+  }, 500);
   function cuadro(fn) {
     if (!rapido() || document.hidden || !frena()) return window.requestAnimationFrame(fn);
     dibujados++;
@@ -533,7 +545,7 @@ function capaSala(N, BASE, PELOTA) {
     if (!aj.fps || frenado || e.repeat || !e.isTrusted) return;
     tarde.push(performance.now() - e.timeStamp);
     if (tarde.length > 12) tarde.shift();
-    if (tarde.filter((d) => d > 60).length >= 4) { frenado = true; tarde = []; window.dispatchEvent(new CustomEvent("river-fps-frenado")); }
+    if (tarde.filter((d) => d > 60).length >= 4) alMonitor();
   }, true);
 
   // ---------- la conexión con el host ----------
@@ -573,7 +585,7 @@ function capaSala(N, BASE, PELOTA) {
     ajustar(n) {
       const v = { ...BASE, ...(n || {}) };
       if (window.__RE) window.__RE.ajustar(n);
-      if (v.fps !== aj.fps) { frenado = false; tarde = []; pausaHasta = 0; }
+      if (v.fps !== aj.fps) { frenado = false; tarde = []; pausaHasta = 0; window.__cero?.ajustar({ tope: !v.fps ? window.__cero.hz() : v.fps >= 5000 ? 0 : v.fps }); }  // el tope del motor sólo cuenta si la app arrancó sin el límite de Chromium
       if (!v.graba) { cuadros = []; molde = null; aparte = null; }
       aj = { ...v,
         toque: ["no", "aro", "cartel", "ambos"].includes(v.toque) ? v.toque : "no",

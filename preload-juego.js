@@ -31,7 +31,7 @@ setInterval(llevarRecs, 2000);
 let capaGraba = false;
 const pedirCapa = (codigo) => webFrame.executeJavaScript(codigo);
 function mirarCapa() { pedirCapa("!!(window.__RC&&window.__RC.graba())").then((si) => { capaGraba = si === true; }).catch(() => {}); }
-window.addEventListener("river-fps-frenado", () => cartelito("Las teclas estaban llegando tarde: volví los FPS al ritmo del monitor"));
+window.addEventListener("river-fps-frenado", () => cartelito("Con tantos FPS andaba peor en esta PC: volví al ritmo del monitor"));
 
 // ---------- gráficos: escala de resolución ----------
 // Es la misma opción «Resolution Scaling» de Haxball (localStorage resolution_scale): se deja antes de que
@@ -1863,9 +1863,11 @@ try {
       drawImage.call(g, foto, (foto.naturalWidth - lado) / 2, (foto.naturalHeight - lado) / 2, lado, lado, 6, 6, 52, 52);
       g.restore();
       dato.hecho = createPattern.call(g, c, "no-repeat");
-      dato.version = version;
+      dato.version = version; dato.lienzo = c;
       return dato.hecho;
     }
+    // el dibujo por la placa (motor/lienzo_gl.js) no pasa por el Canvas 2D: pregunta acá si esa camiseta va con foto
+    window.__rvFoto = (patron) => { const dato = fotos.size ? patrones.get(patron) : null; return dato && conFoto(dato, patron) ? dato.lienzo : null; };
     const relleno = Object.getOwnPropertyDescriptor(P, "fillStyle");
     Object.defineProperty(P, "fillStyle", { configurable: true, enumerable: relleno.enumerable,
       get() { return relleno.get.call(this); },
