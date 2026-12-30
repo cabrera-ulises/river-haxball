@@ -83,14 +83,14 @@
 
   // ---------- Partidos: los del club, uno por uno, y tus clips ----------
   const COMO = { g: "Ganamos", e: "Empatamos", p: "Perdimos" }, TIPOS = { ofi: "Ofi", amistoso: "Amistoso" };
-  let partidos = [], elegido = null, filtro = "todos", escudosPa = new Map();
+  let partidos = [], posiciones = [], elegido = null, filtro = "todos", escudosPa = new Map();
   const dos = (n) => String(n).padStart(2, "0"), minuto = (s) => `${Math.floor(s / 60)}:${dos(Math.floor(s % 60))}`;
   const nombreDe = (p) => (p.rival && p.rival !== "???" ? p.rival : "Rival sin cargar"), escudoPa = (n) => escudoDe(n === "Rival sin cargar" ? { nombre: n, iniciales: "?" } : escudosPa.get(n) || { nombre: n, iniciales: "?" });
   const queSalio = (p) => (p.gf > p.gc ? "g" : p.gf < p.gc ? "p" : "e");
   async function verPartidos() {
     if (filtro === "solas") pintarPartidos();
     const d = await river.partidos().catch(() => null); if (!d) { if (filtro === "solas") return; $("paLista").innerHTML = '<li class="nota">No pude traer los partidos. ¿Hay internet?</li>'; return; }
-    partidos = d.partidos; escudosPa = new Map(((await river.escudos("lista", partidos.map(nombreDe)).catch(() => null)) || []).map((x) => [x.nombre, x]));
+    partidos = d.partidos; posiciones = d.ranking || []; escudosPa = new Map(((await river.escudos("lista", partidos.map(nombreDe)).catch(() => null)) || []).map((x) => [x.nombre, x]));
     if (!partidos.some((p) => p.id === elegido)) elegido = partidos[0]?.id || null;
     pintarPartidos();
   }
@@ -146,7 +146,8 @@
     const top = [...tabla].sort((a, b) => b[1] - a[1]).slice(0, 6), max = top[0]?.[1] || 1, t = Math.max(...ultimos.map((p) => Math.max(p.gf, p.gc)), 1);
     c.innerHTML = `<h3>Cómo venimos</h3><div class="pa-numeros"><span><b>${gana}%</b>ganados</span><span><b>${suma("gf")}</b>a favor</span><span><b>${suma("gc")}</b>en contra</span></div>
       <div class="pa-racha" role="img" aria-label="Los últimos ${ultimos.length}, del más viejo al más nuevo: ${ultimos.map((p) => COMO[queSalio(p)].toLowerCase()).join(", ")}">${ultimos.map((p) => `<i class="${queSalio(p)}" title="${esc(nombreDe(p))}: ${p.gf} - ${p.gc}"><u style="height:${8 + 40 * p.gf / t}px"></u><s style="height:${8 + 40 * p.gc / t}px"></s></i>`).join("")}</div>
-      ${top.length ? `<h3>Goleadores</h3><ol class="pa-top">${top.map(([n, g]) => `<li><span>${esc(n)}</span><i><b style="width:${Math.round(100 * g / max)}%"></b></i><strong>${g}</strong></li>`).join("")}</ol>` : ""}`;
+      ${top.length ? `<h3>Goleadores</h3><ol class="pa-top">${top.map(([n, g]) => `<li><span>${esc(n)}</span><i><b style="width:${Math.round(100 * g / max)}%"></b></i><strong>${g}</strong></li>`).join("")}</ol>` : ""}
+      ${posiciones.length ? `<h3 title="Sube el que rinde más de lo que se esperaba de él en cada partido con rec">Ranking del club</h3><ol class="pa-elo">${posiciones.map((x) => `<li><b>${x.puesto}</b><span>${esc(x.nombre)}</span><small class="${x.cambio > 0 ? "g" : x.cambio < 0 ? "p" : ""}">${x.cambio > 0 ? "+" : ""}${x.cambio}</small><strong>${x.elo}</strong></li>`).join("")}</ol>` : ""}`;
   }
   const cuando = (p, largo) => [`${TIPOS[p.tipo] || "Partido"}${p.liga && p.tipo === "ofi" ? " de la " + p.liga : ""}`, p.modo, new Date(p.ts * 1000).toLocaleDateString("es-AR", { day: "numeric", month: largo })].filter(Boolean).join(", ");
   // los números de la rec, acá mismo: comparación, dónde se pateó y cómo jugó cada uno de los nuestros

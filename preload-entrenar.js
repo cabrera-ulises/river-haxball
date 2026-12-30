@@ -16,6 +16,8 @@ contextBridge.exposeInMainWorld("entrenador", {
   parar: () => ipcRenderer.send("entrenar-parar"),
   jugada: () => ipcRenderer.invoke("entrenar-jugada"),
   consejos: () => ipcRenderer.invoke("entrenar-consejos"),
+  ensayo: (nombre) => ipcRenderer.invoke("entrenar-ensayo", nombre),
+  redPrueba: () => ipcRenderer.invoke("entrenar-red-prueba"),
   desafio: () => ipcRenderer.invoke("entrenar-desafio"),
   copiar: (t) => ipcRenderer.send("entrenar-copiar", t),
   quePasaba: (j, yo) => ipcRenderer.invoke("entrenar-que-pasaba", j, yo),

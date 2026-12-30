@@ -10,6 +10,10 @@ const { crearPartido } = require("./entrenar_motor");
 const quePasaba = require("./que_pasaba"); // «¿Y si pateaba?»
 const entrenador = require("./entrenador_ia"); // lo que la IA aprendió en esta PC
 
+// la red que River IA está entrenando en esta PC: la deja ahí el botón «Jugar contra ella». Sirve si tiene la forma que entiende red_jugador.js
+const esRed = (m) => { const [a, b] = m?.capas || [], n = m?.acciones; return [60, 90].includes(m?.obs) && a > 0 && b > 0 && n > 0 && Array.isArray(m.w) && m.w.length >= m.obs * a + a + a * b + b + b * n + n && m.w.every(Number.isFinite); };
+function redDePrueba(dir) { try { const f = path.join(dir, "River IA", "para_jugar.json"); if (fs.statSync(f).size > 3e7) return null; const m = JSON.parse(fs.readFileSync(f, "utf8")); return esRed(m) ? { obs: m.obs, capas: m.capas, acciones: m.acciones, salto: m.salto, w: m.w } : null; } catch { return null; } }
+
 const PASO = 1000 / 60;
 let vista = null, partido = null, reloj = null, teclas = 0, pausado = false;
 let ctx = { ventana: () => null, alCambiar: () => {}, perfil: () => ({}), haxball: async () => null, archivosHaxball: async () => null, alSalir: () => {}, sala: () => ({ enSala: false }), acomodar: () => {}, chatSala: () => {} };
@@ -210,6 +214,8 @@ function registrar(opciones) {
     return entrenador.leerEstado();
   });
   ipcMain.handle("entrenar-consejos", async (e) => (deLaVista(e) ? await ctx.consejos().catch(() => null) : null));
+  ipcMain.handle("entrenar-red-prueba", (e) => (deLaVista(e) ? redDePrueba(app.getPath("appData")) : null));
+  ipcMain.handle("entrenar-ensayo", async (e, nombre) => (deLaVista(e) ? await ctx.ensayo(typeof nombre === "string" ? nombre.slice(0, 60) : null).catch((x) => ({ error: String(x.message || x) })) : null));
   ipcMain.handle("entrenar-desafio", async (e) => (deLaVista(e) ? await ctx.desafio().catch((x) => ({ error: String(x.message || x) })) : null));
   ipcMain.on("entrenar-copiar", (e, t) => { if (deLaVista(e) && typeof t === "string") require("electron").clipboard.writeText(t.slice(0, 300)); });
   ipcMain.handle("entrenar-que-pasaba", async (e, j, yo) => {

@@ -414,14 +414,28 @@ ipcMain.on("ajustes-ya", (e) => { e.returnValue = ajustesParaJuego(); });  // el
 ipcMain.handle("version", () => app.getVersion());
 // modo Entrenar: partido contra la IA de River en una ventana aparte, con el nick y el avatar del perfil activo
 const partidosEnteros = new Map();
+const partidoEntero = async (id) => { if (!partidosEnteros.has(id)) { const r = await fetch(`${PAGINA_ARCHIVOS}/partidos/${id}.json`, { signal: AbortSignal.timeout(12000) }).catch(() => null); if (r?.ok) partidosEnteros.set(id, await r.json().catch(() => null)); } return partidosEnteros.get(id); };
 entrenar.registrar({
   mapas: () => misMapas,
   consejos: async () => {  // qué te conviene practicar, por tus últimos partidos (consejero.js)
     const nick = (ajustes.perfiles || []).find((x) => x.id === ajustes.perfilActivo)?.nombre; if (!nick) return { sinPerfil: true };
     await traerProximos(); if (!datosClub) return { error: true };
     const ids = (datosClub.resultados || []).filter((r) => /^\d{5,25}$/.test(String(r.id))).sort((a, b) => b.ts - a.ts).slice(0, 30).map((r) => String(r.id));
-    const l = await Promise.all(ids.map(async (id) => { if (!partidosEnteros.has(id)) { const r = await fetch(`${PAGINA_ARCHIVOS}/partidos/${id}.json`, { signal: AbortSignal.timeout(12000) }).catch(() => null); if (r?.ok) partidosEnteros.set(id, await r.json().catch(() => null)); } return partidosEnteros.get(id); }));
+    const l = await Promise.all(ids.map(partidoEntero));
     return { nick, ...require("./consejero").aconsejar(l.filter(Boolean), nick) };
+  },
+  // «Ensayar al rival» (ensayo.js): sin nombre, la lista (el próximo primero); con nombre, cómo juegan
+  ensayo: async (nombre) => {
+    await traerProximos(); if (!datosClub) return { error: "No se pudo traer la lista. Fijate si tenés internet." };
+    const llave = (t) => String(t || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+    const l = (datosClub.resultados || []).filter((r) => r.rec_pagina && /^\d{5,25}$/.test(String(r.id))), con = l.filter((r) => llave(r.rival)), prox = proximos.find((p) => p.ts * 1000 > Date.now() && llave(p.rival));
+    if (!nombre) {
+      const m = new Map(); for (const r of con) { const k = llave(r.rival), x = m.get(k) || { nombre: r.rival, pj: 0 }; x.pj++; m.set(k, x); }
+      const k = prox && llave(prox.rival); return { rivales: [...m].map(([q, x]) => ({ ...x, proximo: q === k })).sort((a, b) => b.proximo - a.proximo || b.pj - a.pj), sinDatos: prox && !m.has(k) ? prox.rival : null };
+    }
+    const todos = await Promise.all(l.slice(0, 40).map(async (r) => ({ r, modo: r.modo, d: await partidoEntero(String(r.id)) }))), k = llave(nombre);
+    const e = require("./ensayo").estilo(todos.filter((x) => x.d && llave(x.r.rival) === k), todos.filter((x) => x.d && llave(x.r.rival) !== k));
+    return e ? { nombre, ...e } : { error: "No pude traer los partidos contra ellos. Probá de nuevo." };
   },
   desafio: async () => {  // la jugada de la semana (desafio.js), siempre desde el que hizo el gol
     await traerProximos();
@@ -629,7 +643,7 @@ ipcMain.handle("rejugar", async (e, id, i) => {
 ipcMain.handle("partidos", async () => {
   await traerProximos();
   if (!datosClub) return null;
-  return { partidos: (datosClub.resultados || []).filter((r) => Number.isFinite(r.gf) && Number.isFinite(r.gc)).map((r) => ({ id: String(r.id), ts: r.ts, tipo: r.tipo, liga: r.liga, modo: r.modo, rival: r.rival, gf: r.gf, gc: r.gc,
+  return { ranking: (datosClub.ranking || []).slice(0, 10).map((x) => ({ puesto: Number(x.puesto) || 0, nombre: String(x.nombre || ""), elo: Number(x.elo) || 0, cambio: Number(x.cambio) || 0 })), partidos: (datosClub.resultados || []).filter((r) => Number.isFinite(r.gf) && Number.isFinite(r.gc)).map((r) => ({ id: String(r.id), ts: r.ts, tipo: r.tipo, liga: r.liga, modo: r.modo, rival: r.rival, gf: r.gf, gc: r.gc,
     df: !!r.df, figura: r.figura || "", posesion: r.posesion || null, rec: !!r.rec_pagina,
     goles: (r.goles_detalle || []).slice(0, 40).map((g) => ({ t: g.t, nuestro: !!g.river, autor: g.autor || "", asist: g.asist || "", contra: !!g.contra })),
     jugadas: r.rec_pagina ? (r.clips || []).filter((c) => c.g > c.d).map((c) => c.i) : [] })) };

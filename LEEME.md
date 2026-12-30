@@ -107,6 +107,10 @@ igual que en Haxball normal.
 - **¿Y si pateabas?** (`que_pasaba.js`): al terminar una jugada de «Rejugá tu jugada», la IA la juega 200 veces pateando, 200 pasándola
   y 200 llevándola, desde que tenías la pelota. Sólo dice que una convenía si la diferencia no puede ser suerte.
 - **Desafío de la semana** (`desafio.js`, en Entrenar): la misma jugada para todos, cinco intentos en dificultad 4. Cambia los lunes.
+- **Ensayar al rival** (`ensayo.js`, en Entrenar): la IA rival juega con lo que se vio de ellos en las recs públicas. Sólo usa los números
+  que, medidos en partidos simulados, cambian el juego: `costado` y la formación corrida (por dónde definen), `menteTiro` y `valLejos`
+  (desde dónde patean), `tenerla` y `techo` (si la tocan o la llevan). Con pocos tiros no afirma nada.
+- **La que se entrena** (Tipo de IA, en Entrenar): la red que River IA deja en `%APPDATA%\River IA\para_jugar.json` con su botón «Jugar contra ella».
 - **Entrenador que te conoce** (`consejero.js`, en Entrenar → Rutina): compara tus últimos partidos con el resto del club y te
   dice qué ejercicios te convienen. Necesita 3 partidos analizados con tu nick; los que jugaste al arco no cuentan.
 - **Ajustes** (un solo panel, con los temas a la izquierda: General, Cancha, Rendimiento, Chat, Clips, Discord, Teclas,

@@ -123,6 +123,7 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
 .resultado small.como-jugamos{font-size:14px;max-width:520px;margin:10px auto 0;line-height:1.35}
 .menu .cuerpo>.intentos{grid-column:1/-1}.intentos{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.intentos span{padding:16px 6px;border-radius:12px;text-align:center;font:600 20px var(--f-cancha);background:var(--tarjeta2);color:var(--gris)}.intentos .gol{background:var(--rojo);color:#fff}.intentos .no{color:var(--gris);opacity:.65}
 .menu .cuerpo>.consejos{grid-column:1/-1}.consejos{padding:14px 16px;border-radius:14px;background:var(--tarjeta2)}.consejos>b{font-size:16px}.consejos p{margin:4px 0 0;color:var(--gris);font-size:14px;line-height:1.4}.consejos>div{display:flex;align-items:center;gap:14px;margin-top:10px;font-size:14px;line-height:1.4}.consejos>div span{flex:1}.consejos .btn{white-space:nowrap}
+.menu .cuerpo>.ensayo{grid-column:1/-1}.ensayo{margin:0;padding:0;list-style:none;display:grid;gap:9px}.ensayo li{padding:13px 16px;border-radius:12px;background:var(--tarjeta2);font-size:16px;line-height:1.4}
 .fila.fila-ysi{grid-column:1/-1;align-items:start}.ysi{flex:1;min-width:0}.ysi p{margin:8px 0 0;font-size:14px;line-height:1.45;color:var(--gris)}
 .ysi-op{display:grid;grid-template-columns:minmax(0,1fr) 1.4fr 80px;gap:2px 12px;align-items:center;margin-top:10px;font-size:14px}.ysi-op b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ysi-op i{height:8px;border-radius:4px;background:var(--linea);overflow:hidden}.ysi-op u{display:block;height:100%;border-radius:4px;background:var(--gris)}.ysi-op.va u{background:var(--rojo)}
@@ -206,7 +207,8 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
       <div class="modos" id="modos"><button type="button" id="irMano"><b>Mano a mano</b><span id="manoDe">1 contra 1 con una red que aprendió sola.</span></button>
         <button type="button" id="irRutina"><b>Rutina de 30 minutos</b><span>Los ejercicios que más hacen mejorar, con reloj y contados solos.</span></button>
         <button type="button" id="irExt"><b>Encontrá tu extrapolation</b><span>Cinco pruebas cortas a ciegas: te dice con cuál jugaste mejor.</span></button>
-        <button type="button" id="irDesafio"><b>Desafío de la semana</b><span id="desafioDe">La misma jugada para todo el club. Tenés cinco intentos.</span></button></div>
+        <button type="button" id="irDesafio"><b>Desafío de la semana</b><span id="desafioDe">La misma jugada para todo el club. Tenés cinco intentos.</span></button>
+        <button type="button" id="irEnsayo"><b>Ensayar al rival</b><span>La IA juega como un rival de verdad: por dónde define, desde dónde patea y quién la mete.</span></button></div>
       <h2 class="tit-partido">Partido contra la IA</h2>
       <div class="fila"><label>Mapa</label><div class="chips" id="chMapa"></div></div>
       <div class="fila"><label>Tu equipo</label><div class="chips" id="chTuyos"></div></div>
@@ -218,7 +220,7 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
         <button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button>
         <button data-v="5">5</button><button data-v="max">Máximo</button></div></div>
       <div class="fila" id="filaQuien"><label>Tipo de IA</label><div class="chips" data-op="ia">
-        <button data-v="red" title="Aprendió jugando contra sí misma. Es la más difícil, pero no recibe indicaciones">La que aprendió sola</button><button data-v="reglas" title="Juega por puestos y hace caso a lo que le escribís con Enter">La que te hace caso</button></div></div>
+        <button data-v="red" title="Aprendió jugando contra sí misma. Es la más difícil, pero no recibe indicaciones">La que aprendió sola</button><button data-v="reglas" title="Juega por puestos y hace caso a lo que le escribís con Enter">La que te hace caso</button><button data-v="prueba" id="iaPrueba" title="La que River IA está entrenando en esta PC (la deja ahí su botón «Jugar contra ella»)" hidden>La que se entrena</button></div></div>
       <div class="fila"><label>Minutos</label><div class="chips" data-op="minutos">
         <button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></div></div>
       <div class="fila" id="filaIaPC"><label>La IA aprende en tu PC</label><div class="ia-pc">
@@ -288,6 +290,8 @@ function formacionesDe(n) { return Object.keys((window.JugadorIA && JugadorIA.FO
 function puestosDe(n, form) { const f = (window.JugadorIA && JugadorIA.FORMACIONES[n] || {})[form] || []; const vistos = {};
   return f.map((q, i) => { const nom = JugadorIA.NOMBRE_PUESTO[q[0]]; vistos[nom] = (vistos[nom] || 0) + 1;
     const total = f.filter((z) => z[0] === q[0]).length; return [i, total > 1 ? `${nom} ${vistos[nom]}` : nom]; }); }
+// la red que está entrenando River IA en esta PC: 0 si no hay; si no, cuántas cosas ve (60: hasta 4 por equipo; 90: hasta 7)
+let hayPrueba = 0, redPrueba = null;
 function pintarEquipos() {
   if (!formacionesDe(op.tuyos).includes(op.form)) op.form = formacionesDe(op.tuyos)[0] || "";
   if (!formacionesDe(op.rivales).includes(op.formRival)) op.formRival = formacionesDe(op.rivales)[0] || "";
@@ -303,9 +307,12 @@ function pintarEquipos() {
   chips($("chPuesto"), pts, op.puesto, (v) => g("puesto", v));
   chips($("chFormRival"), formacionesDe(op.rivales).map((f) => [f, f]), op.formRival, (v) => g("formRival", v));
   $("filaForm").hidden = op.tuyos < 2; $("filaPuesto").hidden = op.tuyos < 2; $("filaFormRival").hidden = op.rivales < 2;
-  $("filaQuien").hidden = ![2, 3].includes(Math.max(op.tuyos, op.rivales)); // en 2 contra 2 y 3 contra 3 hay de las dos
+  const mas = Math.max(op.tuyos, op.rivales), prueba = !!hayPrueba && mas > 1 && mas <= (hayPrueba === 90 ? 7 : 4);
+  $("filaQuien").hidden = !prueba && ![2, 3].includes(mas); $("iaPrueba").hidden = !prueba; // en 2 contra 2 y 3 contra 3 hay de las dos
+  const q = mas > 3 && op.ia !== "prueba" ? "reglas" : op.ia; $("filaQuien").querySelector("[data-v=red]").hidden = mas > 3; $("filaQuien").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === q)));
 }
 pintarEquipos();
+puente?.redPrueba?.().then((m) => { hayPrueba = m?.obs || 0; pintarEquipos(); }).catch(() => {});
 puente?.mapas?.().then((l) => { if (l?.length) MAPAS.push(...l); if (!MAPAS.some((m) => m[0] === op.mapa)) op.mapa = "x5_novato"; pintarEquipos(); }).catch(() => {});  // los de Ajustes → Mapas
 const aj = { estela: false, toque: false, teclas: true, mini: true, fps: false, nombres: true, sinSaltos: false, ocultarFalseo: false,
   avisarFalseo: false, cadaFrame: true, ultimoToque: false, lugarToque: "sc", ...leer("extras", {}) };
@@ -503,7 +510,7 @@ function decirleALaIA(texto) {
   const t = texto.toLowerCase();
   if (/olvid|resete|como antes|borra(r|) todo|de cero/.test(t)) {
     consejos = { "compañeros": {}, rivales: {} }; guardar("consejos", consejos);
-    for (const [pid, ia] of ias) if (ia.params) Object.assign(ia.params, paramsConConsejos(JugadorIA.paramsPara(recursos.cerebro, pid < 100 ? op.tuyos : op.rivales) || JugadorIA.PARAMS_BASE, pid < 100 ? 1 : 2));
+    for (const [pid, ia] of ias) if (ia.params) Object.assign(ia.params, paramsConConsejos(JugadorIA.paramsPara(recursos.cerebro, pid < 100 ? op.tuyos : op.rivales) || JugadorIA.PARAMS_BASE, pid < 100 ? 1 : 2), pid >= 100 && ensayo ? ensayo.params : {});
     return contesta("listo, volvemos a jugar como antes", "compañeros", "Se borraron los consejos: juegan como vienen de fábrica.");
   }
   lineaChat(nombres[YO] || "Vos", texto, "mia");
@@ -733,10 +740,45 @@ function cajaYSi() {
 puente?.alQuePasaba?.((v) => cajaYSi.van?.(v));
 // Quién maneja a un jugador: la red que aprendió sola si hay una para esa cantidad (recursos.redes), y si no la IA de reglas
 function crearIA({ nivel, campo, puestos, eq, n, cuantos }) {
+  if (op.ia === "prueba" && redPrueba && !jug && cuantos > 1 && cuantos <= (redPrueba.obs === 90 ? 7 : 4)) return JugadorRed.crearNivel(redPrueba, campo, nivel, Math.random, cuantos);
   const red = recursos.redes && recursos.redes[cuantos];
   if (red && window.JugadorRed && (cuantos === 1 || op.ia !== "reglas")) return JugadorRed.crearNivel(red, campo, nivel, Math.random, cuantos);
   return JugadorIA.crearCerebro({ nivel, campo, puestos, ordenes: eq === 1 ? ordenes : {},
-    params: paramsConConsejos(JugadorIA.paramsPara(recursos.cerebro, n) || JugadorIA.PARAMS_BASE, eq) });
+    params: { ...paramsConConsejos(JugadorIA.paramsPara(recursos.cerebro, n) || JugadorIA.PARAMS_BASE, eq), ...(eq === 2 && ensayo ? ensayo.params : {}) } });
+}
+// ---------- «Ensayar al rival»: la IA rival juega con lo que se vio de ellos en las recs (ensayo.js) ----------
+let ensayo = null;
+function cortarEnsayo() { if (!ensayo) return; Object.assign(op, ensayo.antes); ensayo = null; pintarEquipos(); }
+async function abrirEnsayo(nombre) {
+  volverAlMenu(); const espera = document.createElement("p"); espera.style.cssText = "margin:0;color:var(--gris)"; espera.setAttribute("role", "status"); espera.textContent = nombre ? "Mirando los partidos contra ellos…" : "Buscando los rivales…";
+  const volver = () => boton("Volver", false, () => (nombre ? abrirEnsayo() : volverAlMenu()));
+  mostrarMenu(nombre || "Ensayar al rival", nombre ? "" : "Elegí contra quién. La IA va a jugar con lo que se vio de ellos en las recs.", [espera, fila(volver())]);
+  const r = await puente.ensayo(nombre).catch(() => null); if (!espera.isConnected) return;  // ya se fue a otra cosa
+  if (!r || r.error) { espera.textContent = r?.error || "No se pudo traer. Probá de nuevo."; return; }
+  if (!nombre) {
+    const caja = document.createElement("div"); caja.className = "ejs"; if (!r.rivales.length) { espera.textContent = "Todavía no hay recs contra un rival con nombre."; return; }
+    for (const x of r.rivales) { const b = document.createElement("button"), t = document.createElement("b"), i = document.createElement("i"), s = document.createElement("span"); b.type = "button"; b.className = "ej"; t.textContent = x.nombre; i.textContent = x.proximo ? "El próximo" : ""; s.textContent = x.pj === 1 ? "1 partido con rec" : `${x.pj} partidos con rec`; b.append(t, i, s); b.onclick = () => abrirEnsayo(x.nombre); caja.append(b); }
+    const falta = document.createElement("p"); falta.style.cssText = "margin:0;color:var(--gris)"; falta.textContent = r.sinDatos ? `Contra ${r.sinDatos}, el próximo, todavía no hay ninguna rec.` : "";
+    return mostrarMenu("Ensayar al rival", "Elegí contra quién. La IA va a jugar con lo que se vio de ellos en las recs.", [...(r.sinDatos ? [falta] : []), caja, fila(volver())]);
+  }
+  const ul = document.createElement("ul"); ul.className = "ensayo"; for (const f of r.frases) { const li = document.createElement("li"); li.textContent = f; ul.append(li); }
+  const nota = document.createElement("p"); nota.style.cssText = "margin:0;color:var(--gris)";
+  nota.textContent = (r.distinto ? "" : "En lo demás juegan parecido a los otros rivales. ") + (r.pj === 1 ? "Sale de un solo partido, así que tomalo como una pista." : `Sale de ${r.pj} partidos.`) + ` Es ${r.n} contra ${r.n}, y la IA imita el estilo, no a cada jugador.`;
+  const nivel = document.createElement("div"); nivel.className = "fila"; nivel.innerHTML = '<label>Dificultad</label><div class="chips"></div>';
+  const pinta = () => chips(nivel.lastElementChild, [[1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"], ["max", "Máximo"]], op.nivel, (v) => { op.nivel = v; guardar("nivel", v); pinta(); }); pinta();
+  mostrarMenu(r.nombre, "Así jugaron contra nosotros.", [ul, nota, nivel, fila(volver(), boton("Jugar contra ellos", true, () => {
+    const h = document.createElement("i"); h.textContent = r.nombre;
+    ensayo = { ...r, html: h.innerHTML, antes: { mapa: op.mapa, tuyos: op.tuyos, rivales: op.rivales, form: op.form, formRival: op.formRival, puesto: op.puesto, ia: op.ia } };
+    Object.assign(op, { mapa: { 3: "x3_bazinga", 4: "x4_bazinga", 5: "x5_novato", 6: "x7_haxarg", 7: "x7_haxarg" }[r.n], tuyos: r.n, rivales: r.n, ia: "reglas" }); pintarEquipos(); empezar();
+  }))]);
+}
+// quién de ellos va en cada lugar de la formación, y la formación corrida para el lado por donde definen (ellos atacan hacia la izquierda: su izquierda es y positiva)
+function rivalesDelEnsayo(form) {
+  const quedan = [...ensayo.gente.campo], orden = { del: 0, med: 1, def: 2 }, nick = new Map();
+  if (ensayo.gente.arq) { const a = form.findIndex((q) => q[0] === "arq"); if (a >= 0) nick.set(a, ensayo.gente.arq); }
+  for (const [i] of form.map((q, i) => [i, q]).filter(([i]) => !nick.has(i) && form[i][0] !== "arq").sort((x, y) => orden[x[1][0]] - orden[y[1][0]])) if (quedan.length) nick.set(i, quedan.shift());
+  const corre = { del: 0.7, med: 0.56, def: 0.2, arq: 0 };
+  return form.map((q, i) => ({ nick: nick.get(i), q: [q[0], q[1], Math.max(-0.95, Math.min(0.95, q[2] + ensayo.lado * corre[q[0]]))] }));
 }
 // ---------- Solo: vos y la pelota en un cuadrado de pasto, sin arcos ----------
 let solo = false, zoomSolo = leer("zoomSolo", 4), enSala = false;
@@ -800,6 +842,7 @@ async function empezar(jugada) {
   $("velo").hidden = true; acomodarSala(); terminado = false; pausa = false; estela.length = 0; ultimoToque = 0;
   try {
     if (!recursos) recursos = await puente.recursos();
+    if (op.ia === "prueba") { redPrueba = await puente.redPrueba().catch(() => null); hayPrueba = redPrueba?.obs || 0; }  // siempre la última que dejó
     await prepararArchivos();
     cerrarSala();
     const api = apiHaxball();
@@ -872,7 +915,8 @@ async function empezar(jugada) {
     const libres = formTuya.map((q, i) => i).filter((i) => i !== op.puesto);
     sumar(YO, 1, perfil.nombre || "Vos", perfil.avatar || "", formTuya[op.puesto], false);
     for (let k = 1; k < op.tuyos; k++) { const q = formTuya[libres[k - 1]]; sumar(YO + k, 1, q ? JugadorIA.NOMBRE_PUESTO[q[0]] : `IA ${k + 1}`, String(k + 1), q, true); }
-    for (let k = 0; k < op.rivales; k++) { const q = formRival[k]; sumar(100 + k, 2, q ? JugadorIA.NOMBRE_PUESTO[q[0]] : `IA ${k + 1}`, String(k + 1), q, true); }
+    const ellos = ensayo && rivalesDelEnsayo(formRival);
+    for (let k = 0; k < op.rivales; k++) { const q = ellos?.[k]?.q || formRival[k]; sumar(100 + k, 2, ellos?.[k]?.nick || (q ? JugadorIA.NOMBRE_PUESTO[q[0]] : `IA ${k + 1}`), String(k + 1), q, true); }
     }
     historia = []; pendientes = []; vista = null; reloj = { t: performance.now(), f: 0 };
     for (const k in ordenes) delete ordenes[k];
@@ -884,7 +928,7 @@ async function empezar(jugada) {
     if (solo) { sala.gameState.state = 1; const y = sala.state.players.find((x) => x.id === YO)?.disc; if (y) { y.pos.x = -60; y.pos.y = 0; } traerPelota(); }
     if (jug) { ponerJugada(); pausa = true; sala.setSimulationSpeed(0); vista = sala.takeSnapshot(); cuentaAtras(turno); }
     cancha = true; jugando = true;
-    $("nomRival").textContent = jug?.gol.rival || "IA";
+    $("nomRival").textContent = jug?.gol.rival || ensayo?.nombre || "IA";
     $("marcador").hidden = $("reloj").hidden = !!ejer || solo; $("panelRutina").hidden = !ejer; aplicarAjustes(); if (ejer || solo) $("mini").hidden = true; if (solo) $("teclas").hidden = true;
   } catch (err) { // que nunca quede la pantalla negra: se vuelve al menú con lo que pasó
     cerrarSala(); cancha = null; jugando = false; solo = false; pintarSolo();
@@ -905,7 +949,7 @@ function pausar() { if (ejer) return pausarRutina(); pausa = true; apretadas = 0
   mostrarMenu("Pausa", "El partido está frenado. Podés cambiar la extrapolación o decirle a la IA qué tenía que hacer.", [charla, filaExtrapolacion(),
     fila(boton("Salir", false, salir), boton("Reiniciar", false, jug ? () => empezar(jug) : volverAlMenu), boton("Seguir", true, seguir))]); }
 function seguir() { historia = []; pendientes = []; pausa = false; sala?.setSimulationSpeed(1); $("velo").hidden = true; }
-function volverAlMenu() { jugando = false; ejer = null; solo = false; cancha = null; $("marcador").hidden = $("reloj").hidden = true; aplicarAjustes(); pintarSolo(); document.querySelectorAll("[data-modo]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.modo === "ia"))); $("panelRutina").hidden = true; cerrarSala(); mostrarMenu("Entrenar contra la IA", "Elegí y jugá otra.", menuInicial); }
+function volverAlMenu() { cortarEnsayo(); jugando = false; ejer = null; solo = false; cancha = null; $("marcador").hidden = $("reloj").hidden = true; aplicarAjustes(); pintarSolo(); document.querySelectorAll("[data-modo]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.modo === "ia"))); $("panelRutina").hidden = true; cerrarSala(); mostrarMenu("Entrenar contra la IA", "Elegí y jugá otra.", menuInicial); }
 function salir() { cerrarSala(); puente ? puente.salir() : window.close(); }
 
 // ---------- la rutina (rutina.js) y la prueba de extrapolation ----------
@@ -1035,7 +1079,7 @@ function pintarMano() {
 }
 $("irMano").onclick = () => { Object.assign(op, { mapa: "x1x2_bazinga", tuyos: 1, rivales: 1 }); pintarEquipos(); empezar(); };
 pintarMano();
-$("irRutina").onclick = abrirRutina; $("irExt").onclick = abrirPrueba; $("irDesafio").onclick = abrirDesafio; $("irDesafio").hidden = !puente?.desafio; pintarDesafio();
+$("irRutina").onclick = abrirRutina; $("irExt").onclick = abrirPrueba; $("irDesafio").onclick = abrirDesafio; $("irEnsayo").onclick = () => abrirEnsayo(); $("irEnsayo").hidden = !puente?.ensayo; $("irDesafio").hidden = !puente?.desafio; pintarDesafio();
 $("jugar").onclick = () => empezar();
 Sonidos.escuchar(document, "#lienzo");
 const modoPedido = new URLSearchParams(location.search).get("modo") === "ia" ? "ia" : "solo";
@@ -1051,11 +1095,11 @@ function alTerminar() {
   if (op.tuyos === 1 && op.rivales === 1 && r > a) { const k = NIVELES_IA.indexOf(op.nivel) + 1; if (k > leer("manoGanado", 0)) { guardar("manoGanado", k); pintarMano(); } }
   if (tanda1v1) return seguirTanda(r, a);
   const res = document.createElement("p"); res.className = "resultado t";
-  res.innerHTML = `${r} - ${a}<small>${r > a ? "Ganó River" : r < a ? "Ganó la IA" : "Empate"} · nivel ${op.nivel === "max" ? "Máximo" : op.nivel}</small>`;
+  res.innerHTML = `${r} - ${a}<small>${r > a ? "Ganó River" : r < a ? "Ganó " + (ensayo ? ensayo.html : "la IA") : "Empate"} · nivel ${op.nivel === "max" ? "Máximo" : op.nivel}</small>`;
   const como = comoJugamos();
   if (como) { const sm = document.createElement("small"); sm.className = "como-jugamos"; sm.textContent = como; res.appendChild(sm); }
   mostrarMenu(r > a ? "¡Ganaste!" : r < a ? "Perdiste" : "Empate", "Fin del partido.",
-    [res, fila(boton("Salir", false, salir), boton("Cambiar", false, () => mostrarMenu("Entrenar contra la IA", "Elegí y jugá otra.", menuInicial)), boton("Revancha", true, () => empezar()))]);
+    [res, fila(boton("Salir", false, salir), ensayo ? boton("Otro rival", false, () => abrirEnsayo()) : boton("Cambiar", false, () => mostrarMenu("Entrenar contra la IA", "Elegí y jugá otra.", menuInicial)), boton("Revancha", true, () => empezar()))]);
 }
 
 function festejo(eq, id) {
