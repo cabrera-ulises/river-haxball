@@ -23,6 +23,9 @@
     // cuánto vale tener la pelota en (x, y): más cerca y más de frente al arco, más
     // (cerca del arco crece rápido; en el resto de la cancha, avanzar también suma: si no, la toca para atrás sin parar)
     const valor = (x, y) => { const d = hypot(L - x, y * 0.9); return 0.015 + P.empuje * clamp((x + L) / (2 * L), 0, 1) + P.valArco * Math.exp(-d / (P.valLejos * L)) * (x > L - 60 && Math.abs(y) > A * 1.6 ? 0.55 : 1); };
+    // por qué costado ataca (P.costado, de -1 a 1: hacia la banda de y negativa o positiva; 0 = por donde haya lugar). Pesa desde la mitad
+    // de la cancha y se apaga llegando al arco, así no deja de definir. Con 0, nuestra() es valor()
+    const nuestra = (x, y) => (P.costado ? valor(x, y) + 0.12 * P.costado * clamp((2 * y) / H, -1, 1) * clamp((x + 0.35 * L) / (0.4 * L), 0, 1) * clamp((L - x) / (0.3 * L), 0, 1) : valor(x, y));
     // tenerla pegada a mi arco es un riesgo aunque sea nuestra: un rebote y es gol
     const peligro = (x, y) => P.peligro * Math.exp(-hypot(x + L, y * 0.8) / (0.2 * L));
     const valorDeEllos = (x, y) => valor(-x, y) + peligro(x, y);
@@ -57,7 +60,7 @@
       const regalo = P.regala * clamp((bx + 0.62 * L) / (0.2 * L), 0, 1);
       if (tm < 0 && tr < 0) return { v: -0.3 * P.tenerla - 0.6 * regalo, que: "nadie", x, y, p: 0, pared };
       const margen = tm < 0 ? -30 : tr < 0 ? 30 : tr - tm, p = P.techo * sig((margen - P.exige) / P.duda); // techo: ni el pase más fácil sale siempre
-      const mia = tm > 0 ? valor(xm, ym) * (1 - P.solo + P.solo * libre(xm, ym, suyos, 8) / 90) * (quien.id === yo.id ? 0.97 * car.encara : car.pasa) - peligro(xm, ym) - (quien.arq ? P.sinArquero * (0.03 + 0.5 * peligro(xm, ym)) : 0) : 0; // al arquero, sólo si no hay otra: deja el arco solo
+      const mia = tm > 0 ? nuestra(xm, ym) * (1 - P.solo + P.solo * libre(xm, ym, suyos, 8) / 90) * (quien.id === yo.id ? 0.97 * car.encara : car.pasa) - peligro(xm, ym) - (quien.arq ? P.sinArquero * (0.03 + 0.5 * peligro(xm, ym)) : 0) : 0; // al arquero, sólo si no hay otra: deja el arco solo
       const riv = valorDeEllos(tr > 0 ? xr : xm, tr > 0 ? yr : ym);
       return { v: p * (mia + P.tenerla) - (1 - p) * (riv * P.riesgo + P.tenerla + regalo), que: margen > 0 ? (quien.id === yo.id ? "mia" : "pase") : "rival", x: tm > 0 ? xm : xr, y: tm > 0 ? ym : yr, id: quien ? quien.id : null, p, pared };
     }
@@ -70,7 +73,7 @@
         for (const r of suyos) { const m = t < 10 ? t : 10; const g = hypot(r.x + r.vx * m - x, r.y + r.vy * m - y) - contacto - 3 - VEL * Math.max(0, t - 8) * 0.9; if (g < gap) gap = g; }
       }
       const av = vel * Math.max(0, T - tarda), x = b[0] + dx * av, y = b[1] + dy * av, p = sig((gap + P.confia) / 9);
-      return { v: (p * (valor(x, y) * (0.55 + 0.45 * libre(x, y, suyos, 15) / 90) - peligro(x, y) + P.tenerla) - (1 - p) * (valorDeEllos(b[0], b[1]) * P.riesgo + P.tenerla)) * (p > 0.5 ? car.encara : 1), p };
+      return { v: (p * (nuestra(x, y) * (0.55 + 0.45 * libre(x, y, suyos, 15) / 90) - peligro(x, y) + P.tenerla) - (1 - p) * (valorDeEllos(b[0], b[1]) * P.riesgo + P.tenerla)) * (p > 0.5 ? car.encara : 1), p };
     }
 
     // cuánto tardo en ponerme detrás de la pelota para mandarla a (dx, dy)
@@ -142,7 +145,7 @@
       if (meta && reloj < hasta && reloj > hasta - 30) return meta;
       hasta = reloj + 8;
       const bx = clamp(b[0] + lleva.vx * 14, -L, L), by = b[1] + lleva.vy * 14, otros = mios.filter((q) => q.id !== yo.id);
-      const vb = valor(bx, by), apuro = clamp(1.3 - libre(b[0], b[1], suyos, 6) / 110, 0.15, 1.2);
+      const vb = Math.max(0.01, nuestra(bx, by)), apuro = clamp(1.3 - libre(b[0], b[1], suyos, 6) / 110, 0.15, 1.2);
       const soga = P.soga * (rol === "del" ? 330 : rol === "med" ? 260 : 210); // cuánto se puede alejar de su puesto
       const puntaje = (x, y) => {
         if (Math.abs(y) > H - 22 || x > L - 25 || x < -L + 30) return -9;
@@ -151,7 +154,7 @@
         const ahi = { id: -1, x, y, vx: 0, vy: 0 };
         let r = 0;
         if (n > 50 && n < 560) { const s = imaginar(bx, by, (vx / n) * K, (vy / n) * K, 4, lleva, [ahi], suyos); // ser una opción de pase vale por sí mismo, y más si la jugada mejora respecto de donde está ahora
-          r = P.ofrece * s.p * clamp(valor(x, y) / vb, 0.5, 2.5) * (0.4 + 0.6 * libre(x, y, suyos, 12) / 90); }
+          r = P.ofrece * s.p * clamp(nuestra(x, y) / vb, 0.5, 2.5) * (0.4 + 0.6 * libre(x, y, suyos, 12) / 90); }
         let junto = 0; // no pisarse con los compañeros
         for (const q of otros) { const dq = hypot(q.x + q.vx * 14 - x, q.y + q.vy * 14 - y), lim = q.id === lleva.id ? 85 : 150; if (dq < lim) junto += (lim - dq) / lim;
           const suyo = hypot(q.x - x, q.y - y); if (q.id !== lleva.id && suyo < 170 && suyo < viaje - 15) junto += 0.6; } // ese espacio es de él

@@ -160,6 +160,8 @@
     valArco: 0.5,     // cuánto vale llegar cerca del arco de ellos
     valLejos: 0.36,   // desde qué tan lejos ya vale (parte de la cancha)
     reflejo: 7,       // cuántos cuadros cree que tarda un rival en reaccionar a su patada
+    costado: 0,       // por qué costado atacan (-1 a 1); lo usa «Ensayar al rival»
+    cuida: 0,         // qué costado cuidan más sin la pelota (-1 a 1); lo mueve adaptar.js según por dónde atacás
     duda: 5,          // cuánto desconfía de los pases justos
     solo: 0.45,       // cuánto le importa recibir solo
     vista: 42,        // cuántos cuadros mira adelante cuando piensa en llevarla
@@ -633,6 +635,7 @@
         const k = r === "def" ? P.cierra : P.cierra * 0.6, cx = b[0] + (-L - b[0]) * 0.35, cy = b[1] * 0.65;
         x = x * (1 - k) + cx * k; y = y * (1 - k) + cy * k;
       }
+      if (P.cuida && !tenemos && r !== "del") y = clamp(y + P.cuida * (r === "def" ? 0.22 : 0.16) * H, -H * 0.9, H * 0.9);
       if (tenemos && r === "del") x = Math.max(x, b[0] + 60);
       return [x, y, r];
     }
