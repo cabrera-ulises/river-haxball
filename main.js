@@ -63,7 +63,7 @@ if (![1, 0.75, 0.5].includes(ajustes.escala)) ajustes.escala = 1;
 app.commandLine.appendSwitch("disable-features", "WebRtcHideLocalIpsWithMdns,CalculateNativeWinOcclusion");
 // el juego crea y tira miles de objetos por segundo: con más lugar para los nuevos, frena mucho menos seguido a limpiar
 if (ajustes.memoriaJuego !== false) app.commandLine.appendSwitch("js-flags", "--max-semi-space-size=64 --min-semi-space-size=16");
-const video = require("./video"), MARCA_VIDEO = path.join(app.getPath("userData"), "probando-video");
+const { dosVentanas } = require("./ventanas"), video = require("./video"), MARCA_VIDEO = path.join(app.getPath("userData"), "probando-video");
 const arranqueVideo = video.alArrancar({ ...ajustes, grafica: ajustes.grafica || "auto" }, MARCA_VIDEO);
 if (arranqueVideo.volvio) { ajustes.grafica = "auto"; ajustes.placaPotente = false; ajustes.fps = 0; }
 for (const i of arranqueVideo.interruptores) app.commandLine.appendSwitch(...i);
@@ -228,6 +228,7 @@ function acomodar() {
   else juego.setBounds(zona);
   if (salaChica !== !!chica) { salaChica = !!chica; try { juego.setBorderRadius(salaChica ? 10 : 0); } catch { /* este Electron no lo tiene */ } aLosMarcos("sala-chica", salaChica); }
   aLosMarcos("completa", pantallaCompleta);
+  elegirVentana();
 }
 const esHaxball = (url) => { try { return /(^|\.)haxball\.com$/i.test(new URL(url).hostname) || url.startsWith(HAXBALL); } catch { return false; } };
 
@@ -343,20 +344,42 @@ ipcMain.handle("medir-juego", async () => {
   ajustes.medidasFps = [una, ...(Array.isArray(ajustes.medidasFps) ? ajustes.medidasFps : []).filter((x) => x.clave !== clave)].slice(0, 8); guardarAjustes();
   return { medidas: ajustes.medidasFps, ahora: clave };
 });
+// la ventana de los menús y la de la cancha (ventanas.js)
+let dos = null, tElegir = null;
+function elegirVentana() {
+  if (!videoAhora.libre || !dos) return;
+  clearTimeout(tElegir); tElegir = setTimeout(() => {
+    if (!ventana || ventana.isDestroyed() || ssAntes) return;
+    dos.pasar(enCancha || entrenar.activo() ? "libre" : "comun");
+  }, 60);
+}
 function crearVentana() {
   nativeTheme.themeSource = "dark";  // Windows dibuja la barra de arriba negra (no blanca ni del color de acento)
   const antes = video.dondeEstaba(ajustes.ventanaDonde, screen.getAllDisplays());
-  ventana = new BaseWindow({ width: 1440, height: 860, ...(antes || {}), minWidth: 1000, minHeight: 620, backgroundColor: "#0b0b0b",
-                             title: "River Haxball", autoHideMenuBar: true,
-                             icon: nativeImage.createFromPath(path.join(__dirname, "recursos", "icono.png")) });
-  ventana.setMenu?.(null);
+  dos = dosVentanas({ app, crear: (cual, show) => {
+    const w = new BaseWindow({ width: 1440, height: 860, ...(antes || {}), minWidth: 1000, minHeight: 620, backgroundColor: "#0b0b0b", show,
+                               title: "River Haxball", autoHideMenuBar: true,
+                               icon: nativeImage.createFromPath(path.join(__dirname, "recursos", "icono.png")) });
+    w.setMenu?.(null); eventosVentana(w); return w;
+  }, alPasar: (w, cual, foco) => {
+    ventana = w; ultimoEstadoBot = null; ponerBarraDeTareas(); acomodar();
+    interfaz?.webContents.send("libre", cual === "libre" ? Math.round(hzMonitor()) : 0);
+    if (foco) panelAbierto ? interfaz?.webContents.focus() : entrenar.activo() ? entrenar.enfocar() : juego?.webContents.focus();
+  } });
+  ventana = dos.empezar();
   if (ajustes.ventanaDonde?.maximizada) ventana.maximize();
   if (ajustes.abrirCompleta === true) { pantallaCompleta = true; ventana.setFullScreen(true); }
   // para abrir la próxima vez donde la dejaste
   let anotar = null;
   const donde = () => { clearTimeout(anotar); anotar = setTimeout(() => { if (!ventana || ventana.isDestroyed?.() || ventana.isFullScreen() || ventana.isMinimized()) return;
     if (ssAntes) return; ajustes.ventanaDonde = { ...ventana.getNormalBounds(), maximizada: ventana.isMaximized() }; guardarAjustes(); }, 800); };
-  for (const q of ["resize", "move", "maximize", "unmaximize"]) ventana.on(q, donde);
+  function eventosVentana(w) {
+    const mia = (f) => () => { if (w === ventana) f(); };
+    for (const q of ["resize", "move", "maximize", "unmaximize"]) w.on(q, mia(() => donde()));
+    w.on("resize", mia(acomodar)); w.on("focus", mia(() => w.flashFrame(false)));
+    for (const q of ["show", "restore"]) w.on(q, mia(elegirVentana));
+    w.on("closed", mia(() => alCerrarVentana()));
+  }
   interfaz = new WebContentsView({ webPreferences: { preload: path.join(__dirname, "preload-interfaz.js"), contextIsolation: true, sandbox: true,
                                                      backgroundThrottling: false } });  // los fundidos siguen aunque la ventana quede atrás
   interfaz.setBackgroundColor("#00000000");
@@ -366,7 +389,7 @@ function crearVentana() {
   juego.setBackgroundColor("#0b0b0b");  // mientras carga Haxball se ve el negro de River, no un blanco
   ventana.contentView.addChildView(juego);
   ventana.contentView.addChildView(interfaz);
-  interfaz.webContents.loadFile(path.join(__dirname, "interfaz.html"), videoAhora.libre ? { query: { ritmo: String(Math.round(hzMonitor())) } } : {});  // los menús, al ritmo del monitor
+  interfaz.webContents.loadFile(path.join(__dirname, "interfaz.html"));
   vigilarDescargas(juego.webContents.session);
   // las mejoras de River adentro del juego (parches_juego.js): sólo toca game-min.js; todo lo demás pasa igual
   try { parchesJuego.instalar(juego.webContents.session, { activo: () => ajustes.parchesJuego !== false, motor: paraMotor, liviana: () => ajustes.paginaLiviana !== false && !livianaFalla }); }
@@ -375,20 +398,18 @@ function crearVentana() {
     responder({ cancel: ajustes.sinAnuncios !== false }));
   juego.webContents.loadURL(HAXBALL);
   acomodar();
-  ventana.on("resize", acomodar);
-  ventana.on("focus", () => ventana?.flashFrame(false));
-  ventana.on("closed", () => {
+  function alCerrarVentana() {
     // con BaseWindow, Electron no cierra solo lo de adentro: si no, Haxball seguiría en la sala de fondo
     try { entrenar.cerrar(); } catch { /* que el cierre nunca quede a medias */ }
     for (const vista of [juego, interfaz]) { try { vista?.webContents.close(); } catch { /* ya estaba cerrada */ } }
-    ventana = interfaz = juego = null;
+    ventana = interfaz = juego = null; clearTimeout(tElegir); dos.cerrar();
     ssAntes = null; try { ssGuia?.destroy(); } catch { /* ya estaba */ } ssGuia = null;
     cartelAbierto = false;
     partido = { enSala: false, nombre: "", desde: null, rojo: 0, azul: 0, equipo: null };
     actualizarPresencia();
     amigos?.cerrar();
     if (!bandeja) app.quit();  // con «Arrancar con Windows» queda en la bandeja y sigue avisando de los partidos
-  });
+  }
   ponerBarraDeTareas();
 
   const afuera = (url) => { if (!esHaxball(url)) { abrirWeb(url); return true; } return false; };

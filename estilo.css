@@ -213,3 +213,5 @@ body[data-panel=jugar] .panel .cuerpo,body[data-panel=partidos] .panel .cuerpo{o
 .entrando-sala i::after{content:"";display:block;width:40%;height:100%;border-radius:5px;background:var(--e-rojo);animation:entrando-va 1s ease-in-out infinite alternate}
 @keyframes entrando-va{to{transform:translateX(150%)}}
 @media (prefers-reduced-motion:reduce){.entrando-sala i::after{animation:none;width:100%}}
+/* en la ventana de la cancha no hay límite de cuadros: un fundido de 0,2 s serían cientos de refrescos y le sacaría máquina al partido */
+html.con-ritmo *,html.con-ritmo *::before,html.con-ritmo *::after{transition-duration:.01ms!important;transition-delay:0s!important;animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important}

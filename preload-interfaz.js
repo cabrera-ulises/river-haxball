@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld("river", {
   crearSala: (pedido) => ipcRenderer.invoke("crear-sala", pedido),
   entrenar: (modo) => ipcRenderer.invoke("entrenar", modo),
   entrando: (si) => ipcRenderer.send("entrando", !!si),
+  alLibre: (fn) => ipcRenderer.on("libre", (e, hz) => fn(hz)),  // pasó a la ventana de la cancha (hz del monitor) o volvió a la de los menús (0)
   alEntrando: (fn) => ipcRenderer.on("entrando", () => fn()),
   haxballAjustes: (accion, cambios) => ipcRenderer.invoke("haxball-ajustes", accion, cambios),
   clubResumen: () => ipcRenderer.invoke("club-resumen"),

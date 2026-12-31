@@ -13,8 +13,8 @@ function alArrancar(ajustes, marca, sigueVivo = vive) {
   const i = [];
   if (ajustes.grafica !== "auto" && GRAFICAS.includes(ajustes.grafica)) i.push(["use-angle", ajustes.grafica]);
   if (ajustes.placaPotente === true) i.push(["force_high_performance_gpu"]);
-  // más cuadros que el monitor: Chromium arranca sin su límite y el tope lo pone el motor de la cancha (motor/nucleo.js)
-  if (libre) i.push(["disable-frame-rate-limit"], ["disable-gpu-vsync"]);
+  // más cuadros que el monitor: la placa no espera al monitor, y el límite de Chromium se saca sólo en la ventana de la cancha (ventanas.js)
+  if (libre) i.push(["disable-gpu-vsync"]);
   return { interruptores: i, libre, volvio: false };
 }
 const probar = (marca) => { try { fs.writeFileSync(marca, String(process.pid)); } catch { /* sin marca */ } };

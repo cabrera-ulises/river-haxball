@@ -213,6 +213,7 @@
     clearTimeout(tEntrando); if ($("entrandoSala").hidden === !si) { if (si) tEntrando = setTimeout(() => entrando(false), 12000); return; }
     $("entrandoSala").hidden = !si; river.entrando(si); if (si) tEntrando = setTimeout(() => entrando(false), 12000);
   }
+  river.alLibre?.((hz) => ponerRitmo(hz));
   river.alEntrando(() => entrando(true));
   $("entrandoCancelar").onclick = () => { entrando(false); river.sala(""); yendo = 0; vieja = false; abrir("jugar"); };
   window.entrarA = (codigo) => {

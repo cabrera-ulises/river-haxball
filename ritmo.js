@@ -1,15 +1,18 @@
-// Con los FPS en 120 o más, la app arranca sin el límite de Chromium (video.js) y todas las pantallas dibujan lo más rápido que pueden.
-// La cancha tiene su tope (motor/nucleo.js); los menús y Entrenar lo toman de acá: `?ritmo=<cuadros por segundo>`. Va antes que los demás scripts.
+// En la ventana de la cancha no hay límite de cuadros (ventanas.js), y ahí también se abren paneles y los menús de Entrenar: esto les pone un tope.
+// Entrenar lo trae en la dirección (`?ritmo=`); la interfaz lo prende y lo apaga con ponerRitmo(cuadros por segundo) al cambiar de ventana.
+// En la ventana de los menús va apagado: dibujan a la par del monitor, que es como se ve parejo. Va antes que los demás scripts.
 (() => {
-  const hz = Number(new URLSearchParams(location.search).get("ritmo")); if (!(hz > 0)) return;
-  document.documentElement.classList.add("con-ritmo");
-  const raf = window.requestAnimationFrame.bind(window), T = 1000 / hz; let cola = new Map(), id = 0, prox = 0, puesto = false;
+  const raf = window.requestAnimationFrame.bind(window), caf = window.cancelAnimationFrame.bind(window);
+  let T = 0, cola = new Map(), id = 0, prox = 0, puesto = 0;
   const paso = (t) => {
-    if (t < prox - 0.6) { raf(paso); return; }
-    puesto = false; prox = Math.max(prox + T, t); const l = cola; cola = new Map();
+    if (T && t < prox - 0.6) { puesto = raf(paso); return; }
+    puesto = 0; prox = Math.max(prox + T, t); const l = cola; cola = new Map();
     for (const f of l.values()) try { f(t); } catch (e) { reportError(e); }
   };
-  const programar = () => { if (puesto) return; puesto = true; const falta = prox - performance.now(); if (falta > 3) setTimeout(() => raf(paso), falta - 2); else raf(paso); };  // esperar sin gastar
-  window.requestAnimationFrame = (f) => { cola.set(++id, f); programar(); return id; };
-  window.cancelAnimationFrame = (n) => { cola.delete(n); };
+  const programar = () => { if (puesto) return; const falta = T ? prox - performance.now() : 0; puesto = -1; if (falta > 3) setTimeout(() => { puesto = raf(paso); }, falta - 2); else puesto = raf(paso); };  // esperar sin gastar
+  const tapado = (f) => { cola.set(++id, f); programar(); return -id; };
+  window.requestAnimationFrame = (f) => (T || cola.size ? tapado(f) : raf(f));
+  window.cancelAnimationFrame = (n) => { if (n < 0) cola.delete(-n); else caf(n); };
+  window.ponerRitmo = (hz) => { T = hz > 0 ? 1000 / hz : 0; if (!T) prox = 0; document.documentElement.classList.toggle("con-ritmo", !!T); };
+  const pedido = Number(new URLSearchParams(location.search).get("ritmo")); if (pedido > 0) ponerRitmo(pedido);
 })();
