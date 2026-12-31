@@ -220,7 +220,8 @@
     const t = String(codigo || "").trim(), sala = /[?&]c=[\w-]|^[\w-]{6,20}$/.test(t);
     if (!sala && !/^https?:\/\/([\w-]+\.)*haxball\.com(\/|$)/i.test(t)) return avisar("Eso no es un link de sala. Tiene que ser como haxball.com/play?c=… o el código solo.");
     yendo = Date.now(); if (sala) entrando(true); soltar(); window.cerrarInicio(); river.sala(codigo); pintarBarra(); };
-  window.irAEntrenar = (modo) => { yendo = Date.now(); soltar(); window.cerrarInicio(); river.entrenar(modo); };
+  // desde una sala es para calentar: va derecho a Solo. Desde los menús se elige
+  window.irAEntrenar = (modo = enSala ? "solo" : "elegir") => { yendo = Date.now(); soltar(); window.cerrarInicio(); river.entrenar(modo); };
   window.irAHaxball = () => {
     if (enSala) { cerrar(); return avisar("Estás en una sala: salí y ahí aparece la lista."); }
     vieja = true; soltar(); window.cerrarInicio(); river.sala(""); pintarBarra();

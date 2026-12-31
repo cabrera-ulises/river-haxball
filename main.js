@@ -63,7 +63,7 @@ if (![1, 0.75, 0.5].includes(ajustes.escala)) ajustes.escala = 1;
 app.commandLine.appendSwitch("disable-features", "WebRtcHideLocalIpsWithMdns,CalculateNativeWinOcclusion");
 // el juego crea y tira miles de objetos por segundo: con más lugar para los nuevos, frena mucho menos seguido a limpiar
 if (ajustes.memoriaJuego !== false) app.commandLine.appendSwitch("js-flags", "--max-semi-space-size=64 --min-semi-space-size=16");
-const { dosVentanas } = require("./ventanas"), video = require("./video"), MARCA_VIDEO = path.join(app.getPath("userData"), "probando-video");
+const { dosVentanas, mismoLugar } = require("./ventanas"), video = require("./video"), MARCA_VIDEO = path.join(app.getPath("userData"), "probando-video");
 const arranqueVideo = video.alArrancar({ ...ajustes, grafica: ajustes.grafica || "auto" }, MARCA_VIDEO);
 if (arranqueVideo.volvio) { ajustes.grafica = "auto"; ajustes.placaPotente = false; ajustes.fps = 0; }
 for (const i of arranqueVideo.interruptores) app.commandLine.appendSwitch(...i);
@@ -277,7 +277,7 @@ function atajo(tecla) {
   if (tecla === "clip" || tecla === "F9") return aLosMarcos("clip");
   // se le pregunta a la ventana si está en pantalla completa (con una variable propia se desincronizaba si salías con Esc
   // o desde Windows, y el F11 siguiente parecía no hacer nada)
-  if ((tecla === "completa" || tecla === "F11") && ventana && !ventana.isDestroyed?.()) { pantallaCompleta = !ventana.isFullScreen(); ventana.setFullScreen(pantallaCompleta); acomodar(); }
+  if ((tecla === "completa" || tecla === "F11") && ventana && !ventana.isDestroyed?.()) { pantallaCompleta = !ventana.isFullScreen(); dos?.anotar(); ventana.setFullScreen(pantallaCompleta); if (!pantallaCompleta) dos?.reponer(); acomodar(); }
 }
 function atajos(evento, tecla) {  // sólo en la barra y el panel de River (no en el juego)
   if (tecla.type !== "keyDown" || esperandoTecla || !/^F\d/.test(tecla.code) || tecla.alt) return;  // las otras se escriben
@@ -356,29 +356,34 @@ function elegirVentana() {
 function crearVentana() {
   nativeTheme.themeSource = "dark";  // Windows dibuja la barra de arriba negra (no blanca ni del color de acento)
   const antes = video.dondeEstaba(ajustes.ventanaDonde, screen.getAllDisplays());
+  // para abrir la próxima vez donde la dejaste
+  let anotar = null;
+  const guardarDonde = () => { clearTimeout(anotar); if (!ventana || ventana.isDestroyed?.() || ventana.isFullScreen() || ventana.isMinimized()) return;
+    if (ssAntes) return; ajustes.ventanaDonde = { ...mismoLugar(dos.lugar(), ajustes.ventanaDonde), maximizada: ventana.isMaximized() }; guardarAjustes(); };
+  const donde = () => { clearTimeout(anotar); anotar = setTimeout(guardarDonde, 800); };
   dos = dosVentanas({ app, crear: (cual, show) => {
     const w = new BaseWindow({ width: 1440, height: 860, ...(antes || {}), minWidth: 1000, minHeight: 620, backgroundColor: "#0b0b0b", show,
                                title: "River Haxball", autoHideMenuBar: true,
                                icon: nativeImage.createFromPath(path.join(__dirname, "recursos", "icono.png")) });
     w.setMenu?.(null); eventosVentana(w); return w;
   }, alPasar: (w, cual, foco) => {
-    ventana = w; ultimoEstadoBot = null; ponerBarraDeTareas(); acomodar();
+    ventana = w; ultimoEstadoBot = null; ponerBarraDeTareas(); acomodar(); donde();
     interfaz?.webContents.send("libre", cual === "libre" ? Math.round(hzMonitor()) : 0);
+    for (const ms of [90, 350, 900]) setTimeout(acomodar, ms);  // Windows a veces avisa el tamaño final un rato después de mostrarla
     if (foco) panelAbierto ? interfaz?.webContents.focus() : entrenar.activo() ? entrenar.enfocar() : juego?.webContents.focus();
   } });
   ventana = dos.empezar();
   if (ajustes.ventanaDonde?.maximizada) ventana.maximize();
-  if (ajustes.abrirCompleta === true) { pantallaCompleta = true; ventana.setFullScreen(true); }
-  // para abrir la próxima vez donde la dejaste
-  let anotar = null;
-  const donde = () => { clearTimeout(anotar); anotar = setTimeout(() => { if (!ventana || ventana.isDestroyed?.() || ventana.isFullScreen() || ventana.isMinimized()) return;
-    if (ssAntes) return; ajustes.ventanaDonde = { ...ventana.getNormalBounds(), maximizada: ventana.isMaximized() }; guardarAjustes(); }, 800); };
+  if (ajustes.abrirCompleta === true) { pantallaCompleta = true; dos.anotar(!!ajustes.ventanaDonde?.maximizada); ventana.setFullScreen(true); }
   function eventosVentana(w) {
     const mia = (f) => () => { if (w === ventana) f(); };
-    for (const q of ["resize", "move", "maximize", "unmaximize"]) w.on(q, mia(() => donde()));
-    w.on("resize", mia(acomodar)); w.on("focus", mia(() => w.flashFrame(false)));
+    for (const q of ["resize", "move", "maximize", "unmaximize"]) w.on(q, mia(donde));
+    let luego = null; w.on("resize", mia(() => { acomodar(); clearTimeout(luego); luego = setTimeout(acomodar, 120); }));  // el aviso puede llegar antes que el tamaño nuevo
+    w.on("focus", mia(() => w.flashFrame(false)));
     for (const q of ["show", "restore"]) w.on(q, mia(elegirVentana));
-    w.on("closed", mia(() => alCerrarVentana()));
+    // se puede salir de la pantalla completa sin F11 (Win + flecha, por ejemplo): si no se mira, la barra de arriba seguía escondida
+    for (const q of ["enter-full-screen", "leave-full-screen", "resize"]) w.on(q, mia(() => { const si = w.isFullScreen(); if (si !== pantallaCompleta) { pantallaCompleta = si; if (interfaz && juego) acomodar(); } }));
+    w.on("close", mia(guardarDonde)); w.on("closed", mia(() => alCerrarVentana()));
   }
   interfaz = new WebContentsView({ webPreferences: { preload: path.join(__dirname, "preload-interfaz.js"), contextIsolation: true, sandbox: true,
                                                      backgroundThrottling: false } });  // los fundidos siguen aunque la ventana quede atrás
@@ -522,6 +527,7 @@ function anotarCambio(cambios) {
 }
 ipcMain.handle("deshacer-ajuste", () => cambiosHechos.pop()?.antes || null);
 ipcMain.handle("guardar-ajustes", (e, cambios, deshaciendo) => {
+  if (!cambios || typeof cambios !== "object" || Array.isArray(cambios)) return esDelJuego(e) ? ajustesParaJuego() : { ...ajustes };
   if (!esDelJuego(e) && !deshaciendo) anotarCambio(cambios);
   Object.assign(ajustes, cambios);
   guardarAjustes();
@@ -714,7 +720,7 @@ async function armarSS() {
   if (!ventana || !partido.enSala) return { ok: false, mensaje: "Primero entrá a la sala: en la captura se tiene que ver su nombre y tu nick." };
   if (ssAntes) return { ok: true };
   mostrarVentana();
-  ssAntes = { completa: ventana.isFullScreen(), maximizada: ventana.isMaximized(), bounds: ventana.getNormalBounds(), minimo: ventana.getMinimumSize(), discord: null };
+  ssAntes = { completa: ventana.isFullScreen(), maximizada: dos.maximizada(), bounds: dos.lugar(), minimo: ventana.getMinimumSize(), discord: null };
   const pantalla = screen.getDisplayMatching(ventana.getBounds()), r = ss.repartir(pantalla.workArea);
   if (panelAbierto || visorAbierto) interfaz?.webContents.send("cerrar-todo");
   if (ssAntes.completa) { pantallaCompleta = false; ventana.setFullScreen(false); await new Promise((ok) => setTimeout(ok, 500)); }
@@ -746,6 +752,7 @@ async function volverDeSS() {
   ventana.setMinimumSize(...a.minimo); ventana.setBounds(a.bounds);
   if (a.maximizada) ventana.maximize();
   if (a.completa) { pantallaCompleta = true; ventana.setFullScreen(true); }
+  dos.quedar(a.completa, a.maximizada); elegirVentana();  // si saliste de la sala en el medio, recién ahora se cambia de ventana
   acomodar(); juego?.webContents.focus();
 }
 // la barra con la cámara va arriba de todas las apps, en el borde de arriba de la pantalla, y Windows no la deja salir en las capturas
@@ -865,7 +872,8 @@ ipcMain.handle("cantos-carpeta", async () => {
 ipcMain.on("canto-termino", () => { if (partido.enSala) cantar("partido"); });  // el que sigue, mientras estés en la sala
 
 ipcMain.on("juego", (e, evento) => {
-  if (evento?.tipo === "ss") return void armarSS().then((r) => { if (!r.ok && r.mensaje) aLosMarcos("nota-chat", r.mensaje); });
+  if (!evento?.tipo) return;
+  if (evento.tipo === "ss") return void armarSS().then((r) => { if (!r.ok && r.mensaje) aLosMarcos("nota-chat", r.mensaje); });
   if (process.env.RIVERHAX_DEBUG) console.log("[juego]", JSON.stringify(evento));
   interfaz?.webContents.send("juego", evento);
   if (evento.tipo === "silenciar") return silenciar(evento.nick, evento.quitar);
@@ -1447,13 +1455,17 @@ async function carpetaJuegoHaxball() {
 }
 async function archivosHaxball() {
   if (archivosHx) return archivosHx;
-  const carpeta = await carpetaJuegoHaxball();
-  if (!carpeta) return null;
-  const out = {};
+  const carpeta = await carpetaJuegoHaxball(), out = {};
   await Promise.all(Object.entries(ARCHIVOS_HAXBALL).map(async ([k, ruta]) => {
-    try { const r = await fetch(carpeta + ruta); if (r.ok) out[k] = new Uint8Array(await r.arrayBuffer()); } catch { /* sin ese archivo */ }
+    // de haxball.com; si no se pudo, los pisos están también en la página del club; y si no hay internet, los de la última vez
+    const guardado = path.join(app.getPath("userData"), "haxball", ruta.replace("/", "-"));
+    for (const de of [carpeta && carpeta + ruta, /^(grass|concrete)/.test(k) && `${PAGINA.replace(/\/$/, "")}/img/cancha/${k}.png`]) {
+      if (!de || out[k]) continue;
+      try { const r = await fetch(de, { signal: AbortSignal.timeout(6000) }); if (r.ok && !/html/.test(r.headers.get("content-type") || "")) out[k] = new Uint8Array(await r.arrayBuffer()); } catch { /* sin ese archivo */ }
+    }
+    try { if (out[k]) { fs.mkdirSync(path.dirname(guardado), { recursive: true }); fs.writeFileSync(guardado, out[k]); } else out[k] = new Uint8Array(fs.readFileSync(guardado)); } catch { /* sin copia */ }
   }));
-  if (Object.keys(out).length) archivosHx = out;
+  if (Object.keys(ARCHIVOS_HAXBALL).every((k) => out[k])) archivosHx = out;  // si faltó alguno, se prueba de nuevo la próxima vez
   return out;
 }
 

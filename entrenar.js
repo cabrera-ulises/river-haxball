@@ -129,7 +129,7 @@ function abrir(modo) {
       sandbox: true, backgroundThrottling: false } });
     vista.setBackgroundColor("#0b0b0b");
     hueco = null;
-    vista.webContents.loadFile(path.join(__dirname, "entrenar.html"), { query: { modo: modo === "ia" ? "ia" : "solo", ...(ctx.ritmo?.() ? { ritmo: String(ctx.ritmo()) } : {}) } });
+    vista.webContents.loadFile(path.join(__dirname, "entrenar.html"), { query: { modo: ["ia", "elegir"].includes(modo) ? modo : "solo", ...(ctx.ritmo?.() ? { ritmo: String(ctx.ritmo()) } : {}) } });
     v.contentView.addChildView(vista, 0);  // abajo de todo: arriba van la sala en vivo (si estás en una) y la interfaz
     ctx.alCambiar(true);
   }
@@ -164,7 +164,7 @@ function enfocar() { if (vista) vista.webContents.focus(); }
 function registrar(opciones) {
   ctx = { ...ctx, ...opciones };
   const deLaVista = (e) => vista && e.sender === vista.webContents;
-  ipcMain.handle("entrenar", (e, modo) => { if (!vista) vieneDe = "inicio"; else if (modo) mandar("entrenar-modo", modo === "ia" ? "ia" : "solo"); abrir(modo); });
+  ipcMain.handle("entrenar", (e, modo) => { if (!vista) vieneDe = "inicio"; else if (modo) { if (modo !== "elegir") mandar("entrenar-modo", modo === "ia" ? "ia" : "solo"); } abrir(modo); });
   ipcMain.handle("entrenar-sala", (e) => (deLaVista(e) ? ctx.sala() : null));
   ipcMain.on("entrenar-hueco", (e, h) => {
     if (!deLaVista(e)) return;

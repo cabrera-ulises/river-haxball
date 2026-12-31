@@ -249,7 +249,7 @@ canvas.mini{inset:auto;position:fixed;right:18px;bottom:18px;width:200px;height:
         <button type="button" data-v="si">↖</button><button type="button" data-v="sc">↑</button><button type="button" data-v="sd">↗</button>
         <button type="button" data-v="ii">↙</button><button type="button" data-v="ic">↓</button><button type="button" data-v="id">↘</button></div></div>
       <p class="ayuda"><span id="ayudaTeclas">Flechas o WASD para moverte, <kbd>X</kbd> o <kbd>Espacio</kbd> para patear</span> (las mismas que tenés en Haxball), <kbd>1</kbd>…<kbd>9</kbd> zoom (<kbd>0</kbd> la cancha entera), <kbd>F11</kbd> pantalla completa,
-        <kbd>Esc</kbd> pausa, <kbd>Enter</kbd> para decirle a la IA qué tenía que hacer. Hasta 3 contra 3 juega una red que aprendió sola, jugando contra sí misma: en los niveles bajos reacciona más tarde. Con más jugadores, la IA juega por puestos según la formación.</p>
+        <kbd>Esc</kbd> pausa, <kbd>Enter</kbd> para decirle a la IA qué tenía que hacer. Hasta 3 contra 3 juega una red que aprendió sola, jugando contra sí misma: en los niveles bajos reacciona más tarde. En 4 contra 4 y 5 contra 5 podés elegirla. Si no, la IA juega por puestos según la formación.</p>
       <div class="botones"><button class="btn" id="salir">Salir</button><button class="btn prim" id="jugar">Jugar</button></div>
     </div>
   </section>
@@ -1107,8 +1107,17 @@ pintarMano();
 $("irRutina").onclick = abrirRutina; $("irExt").onclick = abrirPrueba; $("irDesafio").onclick = abrirDesafio; $("irEnsayo").onclick = () => abrirEnsayo(); $("irEnsayo").hidden = !puente?.ensayo; $("irDesafio").hidden = !puente?.desafio; pintarDesafio();
 $("jugar").onclick = () => empezar();
 Sonidos.escuchar(document, "#lienzo");
-const modoPedido = new URLSearchParams(location.search).get("modo") === "ia" ? "ia" : "solo";
-if (puente?.jugada) { puente.jugada().then((j) => (j ? rejugar(j) : modoPedido === "solo" && ponerModo("solo"))).catch(() => {}); puente.alJugar((j) => rejugar(j)); }
+const modoPedido = ((m) => (m === "ia" || m === "elegir" ? m : "solo"))(new URLSearchParams(location.search).get("modo"));
+function elegirModo() {
+  const caja = document.createElement("div"); caja.className = "ejs";
+  for (const [m, nombre, que] of [["solo", "Solo", "Vos y la pelota, sin nadie más. Para calentar o practicar pases contra la pared."], ["ia", "Con la IA", "Un partido contra la IA, el mano a mano, la rutina, el desafío de la semana y ensayar al rival."]]) {
+    const b = document.createElement("button"), t = document.createElement("b"), s = document.createElement("span"); b.type = "button"; b.className = "ej"; t.textContent = nombre; s.textContent = que;
+    b.append(t, s); b.onclick = () => { ponerModo(m); if (m === "ia") mostrarMenu("Entrenar contra la IA", subInicial, menuInicial); }; caja.append(b);
+  }
+  mostrarMenu("Entrenar", "¿Cómo querés entrenar?", [caja, fila(boton("Salir", false, salir))]);
+}
+const subInicial = $("subMenu").textContent;
+if (puente?.jugada) { puente.jugada().then((j) => (j ? rejugar(j) : modoPedido === "solo" ? ponerModo("solo") : modoPedido === "elegir" && elegirModo())).catch(() => {}); puente.alJugar((j) => rejugar(j)); }
 puente?.alModo?.((m) => { if (m === "ia" ? solo : !jugando && !solo) ponerModo(m); });
 document.querySelectorAll("[data-modo]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.modo === modoPedido)));
 $("salir").onclick = salir;

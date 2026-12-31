@@ -111,8 +111,10 @@ async function colorDeEscudo(x) {
     const l = g.createRadialGradient(700, 500, 40, 700, 500, 640); l.addColorStop(0, "rgba(255,250,230,.2)"); l.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = l; g.fillRect(-400, -400, 2200, 1100);
     g.globalCompositeOperation = "source-over";
   }
+  // el fondo se dibuja una vez; si la ventana cambió de tamaño mientras no se veía (al volver de Entrenar), se estiraba el de antes
+  function revisarFijo() { const r = Math.min(devicePixelRatio || 1, 1.5); if (fijo.clientWidth && (fijo.width !== Math.round(fijo.clientWidth * r) || fijo.height !== Math.round(fijo.clientHeight * r))) dibujarFijo(); }
   function dibujarVivo(t) {
-    if (!vivo.clientWidth) return;
+    if (!vivo.clientWidth) return; revisarFijo();
     const [g] = medir(vivo); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, vivo.width, vivo.height); g.restore();
     if (!gol) return;
     // el gol, a 30 cuadros por segundo con lo del medio completado; al terminar espera un toque y vuelve a empezar
@@ -158,7 +160,7 @@ async function colorDeEscudo(x) {
   const arrancar = () => { if (!dibujando && abierto) { dibujando = true; requestAnimationFrame(cuadro); } };
   // el estadio llega hasta el borde de abajo del cartel de «Listo para el ofi»
   function acomodarCancha() { if (!abierto) return; $("nCancha").style.height = $("nHeroe").offsetHeight + "px"; dibujarFijo(); arrancar(); }
-  new ResizeObserver(acomodarCancha).observe($("nHeroe"));
+  const mirar = new ResizeObserver(acomodarCancha); mirar.observe($("nHeroe")); mirar.observe(fijo);
   N.addEventListener("mousemove", (e) => { if (quieto) return; const r = N.getBoundingClientRect(); N.style.setProperty("--mx", ((e.clientX / r.width) * 2 - 1).toFixed(3)); N.style.setProperty("--my", (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3)); });
 
   // ---------- el partido ----------
